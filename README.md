@@ -46,11 +46,13 @@ Web hiển thị số lõi, độ lệch lúc bắt đầu và thứ tự nhận
 Từ ESP-IDF Terminal tại thư mục dự án, đóng IDF Monitor và Heap Lab desktop, rồi nạp firmware demo. Thay `COM7` bằng cổng UART của bo nếu cần.
 
 ```powershell
-Set-Location -LiteralPath 'B:\OS\os-btl'
+# Chạy tại thư mục gốc của repo (thư mục chứa CMakeLists.txt). Trên máy Tùng: Set-Location -LiteralPath 'B:\OS\os-btl'
 $demoConfig = Join-Path $PWD 'build/camera-demo/sdkconfig'
 idf.py -B build/camera-demo -D "SDKCONFIG=$demoConfig" -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.camera.defaults" -p COM7 flash
 python tools/camera_demo.py --com COM7
 ```
+
+*Bổ sung (Minh): `tools/camera_demo.py` cần Python 3.10 trở lên và pySerial. Sau mỗi lượt chạy đủ, bo in thêm một dòng `CAMERA_DIAG,stack_free_bytes,...` cho biết số byte stack còn trống ít nhất của từng task; web bỏ qua dòng này, xem bằng IDF Monitor hoặc log UART.*
 
 Mở [http://127.0.0.1:8765](http://127.0.0.1:8765), dùng ảnh mẫu hoặc chọn một ảnh trên máy, rồi bấm **Chạy so sánh trên bo**. Ảnh mẫu lấy từ ví dụ LCD JPEG trong bản ESP-IDF đã cài khi có biến `IDF_PATH`. Firmware báo `CAMERA_DEMO_READY,3` khi bắt đầu nhận lệnh và dùng 115200 baud. Dùng **Quét lại** sau khi cắm bo.
 

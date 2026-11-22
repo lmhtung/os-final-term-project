@@ -92,8 +92,17 @@ class Uart:
                 or any(size <= 0 or size % alignment for size in sizes)
                 or sum(sizes) != state["arena"] or len(cells) * alignment != state["arena"]
                 or set(cells).difference(COLORS)
-                or len(state["groups"]) != 2 or len(state["blocks"]) != state["live"]):
+                or len(state["groups"]) != 2 or not Uart.blocks_consistent(state)):
             raise ValueError("Dữ liệu bản đồ bộ nhớ không nhất quán.")
+
+    @staticmethod
+    def blocks_consistent(state):
+        # Allocator không tính block trong vùng bị cách ly (ô "X") vào "live", nhưng firmware
+        # vẫn liệt kê handle của chúng. Khi đó chỉ đòi live <= số handle, để GUI vẫn hiện
+        # được bản đồ và trạng thái CORRUPT thay vì ngắt kết nối.
+        if "X" in state["cells"]:
+            return state["live"] <= len(state["blocks"])
+        return state["live"] == len(state["blocks"])
 
 
 class HeapLab:
@@ -460,9 +469,8 @@ class HeapLab:
         else:
             self.status_text.set(f"{self.connection.connection.port} · {self.baud} baud")
             self.render(state)
-            if state["code"] == "OK" and label in MODES:
-                self.mode.set(state["mode"])
-            if label == "Kết nối":
+            if label in MODES or label == "Kết nối":
+                # Kể cả khi đổi chính sách thất bại (ví dụ BUSY): ô chọn phải hiện chính sách bo đang chạy.
                 self.mode.set(state["mode"])
             detail = f"{state['completed']}/{state['requested']} cấp phát thành công" if state["requested"] else "OK"
             if state["code"] != "OK":

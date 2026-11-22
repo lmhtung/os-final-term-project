@@ -1,5 +1,10 @@
 """Serve the camera comparison and relay measurements from ESP32-S3 over UART."""
 
+import sys
+
+if sys.version_info < (3, 10):
+    sys.exit("camera_demo.py cần Python 3.10 trở lên (đang chạy %d.%d)." % tuple(sys.version_info[:2]))
+
 import argparse
 from dataclasses import dataclass, field
 from http import HTTPStatus

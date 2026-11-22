@@ -287,3 +287,27 @@ Tách từ `9e50b2a` (camera demo của Tùng). Chỉ cần gộp nhánh này, f
 - Vòng nhận ACK chạy trong task chính (ưu tiên 1, lõi 0), cùng lõi với lane SHARED (ưu tiên 3); SHARED cần 2 lô, ADAPTIVE cần 3 lô qua UART chung. Dòng "chính sách nào gửi đủ ảnh trước" có thể lệch vì lõi và UART, không phải vì heap. Nhờ Tùng chạy thêm một lượt đổi lõi hai lane.
 - SHARED mất mẫu nhiệt độ vì sau 30 tile chỉ dư 16 byte, nhỏ hơn block 32 byte của B. Đổi cỡ tile hoặc guard có thể làm mất hiện tượng này, báo cáo nên ghi rõ điều kiện.
 - Lặt vặt: README lại có `B:\OS\os-btl`; `tools/heap_lab.py` dòng 463 không đặt lại chính sách trên GUI khi lệnh MODE trả `BUSY`; `camera_demo.py` cần Python ≥ 3.10; nên in `uxTaskGetStackHighWaterMark` của hai task lọc ảnh (stack 4096 byte).
+
+---
+
+## Nhánh `minh/d19-demo-tool-fixes` (22/11/2026): các điểm nhỏ trong demo và tool (Đ19)
+
+Tách từ `minh/d16-instance-api`, nên **chứa luôn Đ16**. Tùng chỉ cần gộp nhánh này (fast-forward từ `9e50b2a`, không xung đột).
+
+| File | Thay đổi |
+|---|---|
+| `README.md` | Phần camera demo: dòng `Set-Location -LiteralPath 'B:\OS\os-btl'` thành chú thích "chạy tại thư mục gốc của repo", vẫn giữ nguyên chữ của Tùng trong chú thích. Thêm ghi chú: `camera_demo.py` cần Python 3.10 + pySerial, và dòng `CAMERA_DIAG` bên dưới. Các chỗ `B:\` khác chưa đụng |
+| `tools/heap_lab.py` | (1) Phản hồi lệnh MODE, kể cả khi `BUSY`, và lệnh kết nối luôn đặt ô chọn về chính sách bo đang chạy. Trước đây đổi chính sách thất bại thì GUI vẫn hiện chính sách mới. (2) `Uart.blocks_consistent`: allocator không tính block trong vùng bị cách ly vào `live`, nhưng firmware vẫn liệt kê handle của chúng. Khi map có ô `X` thì chỉ đòi `live ≤ số handle`, để GUI hiện được bản đồ và `CORRUPT` thay vì báo "không nhất quán" rồi ngắt kết nối |
+| `tools/camera_demo.py` | Kiểm tra Python ≥ 3.10 trước mọi import khác (file dùng `int \| None`), báo rõ thay vì lỗi khó hiểu |
+| `main/camera_demo.c` | Hàm `diag()`: dòng `CAMERA_DIAG,...` ghi qua cùng driver UART với `emit()`, nên không chen vào bản tin; `camera_demo.py` bỏ qua vì không có tiền tố `CAMERA,<id>,`. Sau mỗi lượt chạy đủ in `stack_free_bytes` (byte stack còn trống ít nhất) của 2 task lọc ảnh, task nhiệt độ, task chính. Cảnh báo phục hồi của Đ16 cũng chuyển sang `diag()` thay cho `ESP_LOGW` (vì log ESP đi đường stdout, có thể chen vào bản tin của driver UART) |
+
+**Đã kiểm chứng (trên PC, không phải bo):**
+
+- Test mới cho hai tool (harness `native/test_host_tools.py`, ngoài repo, pySerial được thay bằng module giả): 9 test PASS. Trên `9e50b2a` gốc, đúng 3 test của các điểm trên FAIL, 6 test còn lại PASS.
+- Compile kiểm tra `main/camera_demo.c` và `main/heap_lab.c` bằng header giả của ESP-IDF (`native/esp_stub/`, `gcc -fsyntax-only`): PASS. Thử gọi một hàm không tồn tại thì bị bắt. Cách này **không** thay được `idf.py build`.
+- Toàn bộ bộ test native (kể cả `instance_test` của Đ16) PASS.
+
+**Nhờ Tùng:**
+
+- [ ] `idf.py build` cấu hình camera demo và cấu hình Heap Lab.
+- [ ] Chạy camera demo một lượt, gửi Minh dòng `CAMERA_DIAG,stack_free_bytes,...` trong log UART. Nếu task lọc ảnh còn dưới khoảng 512 byte thì nên tăng `STACK_BYTES`.

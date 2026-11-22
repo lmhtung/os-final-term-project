@@ -101,6 +101,24 @@ static void emit(uint32_t id, const char *format, ...)
     uart_write_bytes(uart, line, (size_t)(prefix + length + 1));
 }
 
+/* Diagnostic line for people reading the UART log. It has no "CAMERA,<id>," prefix, so
+ * tools/camera_demo.py skips it, and it goes through the UART driver like emit(), so it
+ * cannot interleave with a protocol record. Long lines are cut, never aborted. */
+static void diag(const char *format, ...) __attribute__((format(printf, 1, 2)));
+static void diag(const char *format, ...)
+{
+    char line[160];
+    const int prefix = snprintf(line, sizeof(line), "CAMERA_DIAG,");
+    va_list args;
+    va_start(args, format);
+    int length = vsnprintf(line + prefix, sizeof(line) - (size_t)prefix - 1, format, args);
+    va_end(args);
+    if (length < 0) return;
+    if ((size_t)(prefix + length) > sizeof(line) - 2) length = (int)(sizeof(line) - 2) - prefix;
+    line[prefix + length] = '\n';
+    uart_write_bytes(uart, line, (size_t)(prefix + length + 1));
+}
+
 static int clamp(int index, int length)
 {
     if (index < 0) return 0;
@@ -366,7 +384,7 @@ static ah_result_t reset_lane_heap(const lane_t *lane)
 {
     ah_result_t result = ah_instance_reset(lane->heap, lane->policy);
     if (result != AH_BUSY) return result;
-    ESP_LOGW(TAG, "%s heap still held after the previous run; releasing groups A and B", lane->name);
+    diag("heap_recovery,mode=%s,reason=BUSY,action=reset_group_A_B", lane->name);
     const ah_result_t a = ah_instance_reset_group(lane->heap, AH_A);
     const ah_result_t b = ah_instance_reset_group(lane->heap, AH_B);
     if (a != AH_OK || b != AH_OK) return a != AH_OK ? a : b;
@@ -438,6 +456,12 @@ static void run_comparison(uint32_t id, uint32_t expected_crc, line_reader_t *re
         emit(id, "{\"event\":\"error\",\"reason\":\"TELEMETRY_FINISH\"}");
         return;
     }
+    /* Smallest free stack seen so far, in bytes (ESP-IDF stacks are byte-sized). The two
+     * image workers run filter_tile + emit/vsnprintf in 4096-byte stacks, so check headroom. */
+    diag("stack_free_bytes,%s=%u,%s=%u,temperature=%u,main=%u",
+         lanes[0].name, (unsigned)uxTaskGetStackHighWaterMark(lanes[0].worker),
+         lanes[1].name, (unsigned)uxTaskGetStackHighWaterMark(lanes[1].worker),
+         (unsigned)uxTaskGetStackHighWaterMark(sensor_task), (unsigned)uxTaskGetStackHighWaterMark(NULL));
     emit(id, "{\"event\":\"complete\"}");
 }
 
