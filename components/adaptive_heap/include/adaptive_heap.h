@@ -47,11 +47,20 @@ ah_result_t ah_instance_reset(ah_instance_t *instance, ah_policy_t policy);
 ah_result_t ah_instance_alloc(ah_instance_t *instance, ah_group_t group, size_t bytes, void **out);
 ah_result_t ah_instance_free(ah_instance_t *instance, ah_group_t group, void *ptr);
 ah_result_t ah_instance_get_stats(ah_instance_t *instance, ah_stats_t *out);
+/* Per-instance forms of the recovery, check and control calls below; same semantics as the
+ * ah_* versions, which act on instance 0. Without these an instance other than 0 that hits
+ * AH_CORRUPT cannot be recovered: ah_instance_reset stays AH_BUSY while bytes are stranded
+ * in a quarantined region. */
+ah_result_t ah_instance_reset_group(ah_instance_t *instance, ah_group_t group);
+ah_result_t ah_instance_validate(ah_instance_t *instance);
+ah_result_t ah_instance_get_map(ah_instance_t *instance, ah_map_t *out);
+ah_result_t ah_instance_set_limit(ah_instance_t *instance, ah_group_t group, size_t charged_bytes);
+ah_result_t ah_instance_inject_every(ah_instance_t *instance, uint32_t n, uint32_t group_mask);
 
 /* Init once before workers. APIs are task-context only; pointer outputs must be valid. */
 bool ah_init(void);
 /* Workers must be quiescent. Refuses reset while any allocation is live, including bytes
- * stranded in a quarantined region (release them with ah_reset_group first). */
+ * stranded in a quarantined region (release them with ah_reset_group / ah_instance_reset_group first). */
 ah_result_t ah_reset(ah_policy_t policy);
 ah_result_t ah_alloc(ah_group_t group, size_t bytes, void **out);
 ah_result_t ah_free(ah_group_t group, void *ptr);

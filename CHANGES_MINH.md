@@ -257,3 +257,33 @@ Số này tính bằng một mô hình tính tay (`native/model_scenarios.py`, n
 - *(Bổ sung 14/11.)* Gộp bằng `git merge --ff-only` hay qua pull request? Minh không tự đụng vào `main`.
   *(Cập nhật cùng ngày: Minh đã quyết định đưa thẳng lên `main` để mọi người mở link repo là thấy code; xem ghi chú ở đầu mục "Đọc trước". Nếu Tùng không đồng ý, báo Minh để `git revert`.)*
 - *(Bổ sung sau commit 4.)* Mục 1 Minh đã làm ở nhánh `minh/d10-region-isolation`. Tùng xem thiết kế guard + `ah_reset_group` có ổn không, nhất là việc guard lấy 16 byte trong mỗi vùng.
+
+---
+
+## Nhánh `minh/d16-instance-api` (22/11/2026): API phục hồi theo từng instance (Đ16)
+
+Tách từ `9e50b2a` (camera demo của Tùng). Chỉ cần gộp nhánh này, fast-forward, không xung đột.
+
+**Vấn đề.** Từ `9e50b2a`, khi build camera demo có 2 instance: instance 0 cho SHARED, instance 1 cho ADAPTIVE. Nhưng `ah_reset_group`, `ah_validate`, `ah_set_limit`, `ah_inject_every`, `ah_get_map` vẫn ghi cứng `&instances[0]`. Nếu instance 1 hỏng metadata thì `free` trả `CORRUPT`, `ah_instance_reset` trả `BUSY` mãi (byte kẹt trong vùng bị cách ly), và không hàm nào gỡ được. Mọi lượt RUN sau đó báo `HEAP_START` cho đến khi khởi động lại bo. Đã tái hiện trên PC.
+
+| File | Thay đổi |
+|---|---|
+| `components/adaptive_heap/adaptive_heap.c` | Thêm `ah_instance_reset_group`, `ah_instance_validate`, `ah_instance_get_map`, `ah_instance_set_limit`, `ah_instance_inject_every`. Thân hàm giữ nguyên, chỉ nhận `instance` thay vì `&instances[0]` và từ chối `NULL`. `ah_instance_inject_every` trả `ah_result_t` (bản cũ là `void`). Năm hàm `ah_*` cũ thành wrapper một dòng cho instance 0, **không đổi hành vi** của suite, Heap Lab, self-test |
+| `components/adaptive_heap/include/adaptive_heap.h` | Khai báo 5 hàm mới |
+| `main/camera_demo.c` | Hàm `reset_lane_heap()`: nếu reset đầu lượt RUN trả `BUSY` thì in `ESP_LOGW`, gọi `ah_instance_reset_group` cho A và B, reset lại một lần. An toàn vì lúc đó không task nào giữ con trỏ: `process_frame` luôn giải phóng mọi tile trước khi bật cờ DONE, task nhiệt độ xin rồi trả ngay và đã dừng. `camera_demo.py` bỏ qua dòng không có tiền tố `CAMERA <seq>` nên giao thức không đổi |
+
+**Đã kiểm chứng (trên PC, không phải bo):**
+
+- Test mới `native/instance_test.c` (harness ngoài repo), build với `-DCONFIG_APP_CAMERA_DEMO=1` và shim FreeRTOS đa luồng: 42 kiểm tra PASS ở cả hai chế độ validate. Gồm: hai lane chạy song song 300 vòng cùng luồng nhiệt độ, không ghi đè dữ liệu, không rò block; con trỏ chéo instance bị từ chối; injection và hạn mức của instance 1 không lan sang instance 0; vùng hỏng của instance 1 bị cách ly và hiện ô `X` trên map, instance 0 không; `ah_reset_group` cũ vẫn chỉ tác động instance 0; `ah_instance_reset_group(instance 1, A)` cứu được instance 1.
+- Toàn bộ bộ test native (self-test, fuzz 1,8 triệu thao tác, suite 60 case + `analyze_results`, 10 test Python) PASS trên nhánh này.
+
+**Chưa kiểm chứng, nhờ Tùng:**
+
+- [ ] `idf.py build` cấu hình camera demo (máy Minh chưa có ESP-IDF, nên `camera_demo.c` chưa được compile).
+- [ ] Chạy camera demo một lượt trên bo để chắc không đổi kết quả.
+
+**Ghi chú review `9e50b2a` (không sửa trong nhánh này, chờ Tùng):**
+
+- Vòng nhận ACK chạy trong task chính (ưu tiên 1, lõi 0), cùng lõi với lane SHARED (ưu tiên 3); SHARED cần 2 lô, ADAPTIVE cần 3 lô qua UART chung. Dòng "chính sách nào gửi đủ ảnh trước" có thể lệch vì lõi và UART, không phải vì heap. Nhờ Tùng chạy thêm một lượt đổi lõi hai lane.
+- SHARED mất mẫu nhiệt độ vì sau 30 tile chỉ dư 16 byte, nhỏ hơn block 32 byte của B. Đổi cỡ tile hoặc guard có thể làm mất hiện tượng này, báo cáo nên ghi rõ điều kiện.
+- Lặt vặt: README lại có `B:\OS\os-btl`; `tools/heap_lab.py` dòng 463 không đặt lại chính sách trên GUI khi lệnh MODE trả `BUSY`; `camera_demo.py` cần Python ≥ 3.10; nên in `uxTaskGetStackHighWaterMark` của hai task lọc ảnh (stack 4096 byte).

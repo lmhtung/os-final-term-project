@@ -328,10 +328,9 @@ done:
     return result;
 }
 
-ah_result_t ah_reset_group(ah_group_t group)
+ah_result_t ah_instance_reset_group(ah_instance_t *instance, ah_group_t group)
 {
-    ah_instance_t *instance = &instances[0];
-    if (!instance->lock || !group_ok(group)) return AH_INVALID;
+    if (!instance || !instance->lock || !group_ok(group)) return AH_INVALID;
     xSemaphoreTake(instance->lock, portMAX_DELAY);
     ah_result_t result = AH_OK;
     if (!instance->ready) { result = AH_INVALID; goto done; }
@@ -410,29 +409,26 @@ ah_result_t ah_instance_get_stats(ah_instance_t *instance, ah_stats_t *out)
     return result;
 }
 
-ah_result_t ah_get_map(ah_map_t *out)
+ah_result_t ah_instance_get_map(ah_instance_t *instance, ah_map_t *out)
 {
-    ah_instance_t *instance = &instances[0];
-    if (!instance->lock || !out) return AH_INVALID;
+    if (!instance || !instance->lock || !out) return AH_INVALID;
     xSemaphoreTake(instance->lock, portMAX_DELAY);
     ah_result_t result = instance->ready ? snapshot_locked(instance, &out->stats, out) : AH_INVALID;
     xSemaphoreGive(instance->lock);
     return result;
 }
 
-ah_result_t ah_validate(void)
+ah_result_t ah_instance_validate(ah_instance_t *instance)
 {
-    ah_instance_t *instance = &instances[0];
-    if (!instance->lock) return AH_INVALID;
+    if (!instance || !instance->lock) return AH_INVALID;
     xSemaphoreTake(instance->lock, portMAX_DELAY);
     ah_result_t r = !instance->ready ? AH_INVALID : validate_locked(instance) ? AH_OK : AH_CORRUPT;
     xSemaphoreGive(instance->lock); return r;
 }
 
-ah_result_t ah_set_limit(ah_group_t group, size_t bytes)
+ah_result_t ah_instance_set_limit(ah_instance_t *instance, ah_group_t group, size_t bytes)
 {
-    ah_instance_t *instance = &instances[0];
-    if (!instance->lock || !group_ok(group)) return AH_INVALID;
+    if (!instance || !instance->lock || !group_ok(group)) return AH_INVALID;
     xSemaphoreTake(instance->lock, portMAX_DELAY);
     ah_result_t r = AH_OK;
     if (!instance->ready || bytes < reserve(instance) || bytes > maximum(instance)) r = AH_INVALID;
@@ -441,13 +437,13 @@ ah_result_t ah_set_limit(ah_group_t group, size_t bytes)
     xSemaphoreGive(instance->lock); return r;
 }
 
-void ah_inject_every(uint32_t n, uint32_t mask)
+ah_result_t ah_instance_inject_every(ah_instance_t *instance, uint32_t n, uint32_t mask)
 {
-    ah_instance_t *instance = &instances[0];
-    if (!instance->lock) return;
+    if (!instance || !instance->lock) return AH_INVALID;
     xSemaphoreTake(instance->lock, portMAX_DELAY);
     instance->inject_n = n; instance->inject_mask = mask; memset(instance->inject_count, 0, sizeof(instance->inject_count));
     xSemaphoreGive(instance->lock);
+    return AH_OK;
 }
 
 bool ah_init(void)
@@ -474,6 +470,13 @@ ah_result_t ah_get_stats(ah_stats_t *out)
 {
     return ah_instance_get_stats(&instances[0], out);
 }
+
+/* Single-instance wrappers kept for the experiment suite and Heap Lab. */
+ah_result_t ah_reset_group(ah_group_t group) { return ah_instance_reset_group(&instances[0], group); }
+ah_result_t ah_get_map(ah_map_t *out) { return ah_instance_get_map(&instances[0], out); }
+ah_result_t ah_validate(void) { return ah_instance_validate(&instances[0]); }
+ah_result_t ah_set_limit(ah_group_t group, size_t bytes) { return ah_instance_set_limit(&instances[0], group, bytes); }
+void ah_inject_every(uint32_t n, uint32_t mask) { (void)ah_instance_inject_every(&instances[0], n, mask); }
 
 bool ah_validate_each_call(void) { return AH_VALIDATE_EACH_CALL != 0; }
 

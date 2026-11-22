@@ -358,6 +358,21 @@ static void route_ack(const char *line)
     }
 }
 
+/* An earlier run that failed can leave tiles held or a region quarantined, and then
+ * ah_instance_reset stays AH_BUSY and every later RUN would fail with HEAP_START until a
+ * reboot. Workers and the sensor task are idle here, so both groups are released and the
+ * reset is retried once. */
+static ah_result_t reset_lane_heap(const lane_t *lane)
+{
+    ah_result_t result = ah_instance_reset(lane->heap, lane->policy);
+    if (result != AH_BUSY) return result;
+    ESP_LOGW(TAG, "%s heap still held after the previous run; releasing groups A and B", lane->name);
+    const ah_result_t a = ah_instance_reset_group(lane->heap, AH_A);
+    const ah_result_t b = ah_instance_reset_group(lane->heap, AH_B);
+    if (a != AH_OK || b != AH_OK) return a != AH_OK ? a : b;
+    return ah_instance_reset(lane->heap, lane->policy);
+}
+
 static void run_comparison(uint32_t id, uint32_t expected_crc, line_reader_t *reader)
 {
     emit(id, "{\"event\":\"ready\"}");
@@ -373,7 +388,7 @@ static void run_comparison(uint32_t id, uint32_t expected_crc, line_reader_t *re
     for (size_t i = 0; i < LANE_COUNT; ++i) {
         lane_t *lane = &lanes[i];
         ah_stats_t initial;
-        if (ah_instance_reset(lane->heap, lane->policy) != AH_OK ||
+        if (reset_lane_heap(lane) != AH_OK ||
             ah_instance_get_stats(lane->heap, &initial) != AH_OK) {
             emit(id, "{\"event\":\"error\",\"mode\":\"%s\",\"reason\":\"HEAP_START\"}", lane->name);
             return;
