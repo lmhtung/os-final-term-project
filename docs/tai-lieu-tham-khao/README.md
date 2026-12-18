@@ -2,13 +2,13 @@
 
 Danh sách nguồn dùng trong `docs/de-xuat-kernel/DeXuat_PhatTrien_Kernel.pdf`. BibTeX: `docs/de-xuat-kernel/references.bib`.
 
-Repo **không chứa PDF bài báo**: thư mục này có `.gitignore` bỏ qua `*.pdf`, nên bản toàn văn ai tải về thì chỉ nằm trên máy người đó. Mở các bài qua DOI hoặc thư viện trường.
+Chỉ có **một** bài được tải toàn văn và để trong thư mục này (bài Tock). Các nguồn còn lại là trang tài liệu đọc trực tuyến, hoặc bài báo mới đọc abstract / metadata; mở chúng qua DOI hoặc thư viện trường.
 
 ## Bài báo
 
 | Khóa BibTeX | Bài | Mức đã đọc | Tệp / liên kết |
 |---|---|---|---|
-| `levy2017tock` | Levy et al. (2017). *Multiprogramming a 64 kB Computer Safely and Efficiently*. SOSP '17. | Toàn văn (§3–4: grants) | https://doi.org/10.1145/3132747.3132786 |
+| `levy2017tock` | Levy et al. (2017). *Multiprogramming a 64 kB Computer Safely and Efficiently*. SOSP '17. | Toàn văn (§3–4: grants) | [`levy2017tock_Multiprogramming-64kB-Computer_SOSP17.pdf`](levy2017tock_Multiprogramming-64kB-Computer_SOSP17.pdf) · https://doi.org/10.1145/3132747.3132786 |
 | `rajkumar1997resource` | Rajkumar et al. (1997). *Resource Kernels: A Resource-Centric Approach to Real-Time and Multimedia Systems*. | Abstract | https://doi.org/10.1117/12.298417 |
 | `lipari2003partitioning` | Lipari & Bini (2003). *Resource Partitioning among Real-Time Applications*. ECRTS. | Abstract | https://doi.org/10.1109/EMRTS.2003.1212738 |
 | `masmano2004tlsf` | Masmano et al. (2004). *TLSF: A New Dynamic Memory Allocator for Real-Time Systems*. ECRTS. | Abstract | https://doi.org/10.1109/EMRTS.2004.1311009 |
@@ -28,3 +28,7 @@ Repo **không chứa PDF bài báo**: thư mục này có `.gitignore` bỏ qua 
 | `threadx_ch3` | Eclipse ThreadX docs, Chapter 3: Memory Byte Pools | Mục Memory Byte Pools | https://github.com/eclipse-threadx/rtos-docs/blob/main/rtos-docs/threadx/chapter3.md |
 | `linux_cgroupv2` | Linux: Control Group v2, Memory controller | Mục Memory | https://docs.kernel.org/admin-guide/cgroup-v2.html |
 | `espidf_src` | ESP-IDF source: `components/freertos` (`heap_idf.c`, `tasks.c`, `idf_additions.h`), `esp_cpu.h`, `esp_heap_caps.h` | Mã nguồn nhánh `master` (18/12/2026) | https://github.com/espressif/esp-idf |
+
+## Bản quyền
+
+Bài Tock: © 2017 các tác giả. Thông báo trên trang 1 của bài cho phép sao chép để dùng cá nhân hoặc trong lớp học, không vì mục đích thương mại, với điều kiện bản sao giữ nguyên thông báo bản quyền và trích dẫn đầy đủ ở trang đầu. Tệp trong thư mục này là bản gốc, còn nguyên thông báo đó, và chỉ dùng cho bài tập lớn của nhóm.
