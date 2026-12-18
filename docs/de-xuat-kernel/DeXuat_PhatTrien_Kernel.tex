@@ -1,0 +1,769 @@
+% !TEX program = xelatex
+% Đề xuất phát triển đề tài: Memory domain trong nhân FreeRTOS trên ESP32-S3
+% Biên dịch: xelatex DeXuat_PhatTrien_Kernel.tex (chạy 2 lần để có mục lục)
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------- Fonts & layout
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10-regular.otf}[ItalicFont=lmmono10-italic.otf,BoldFont=lmmonolt10-bold.otf,Scale=0.95]
+\usepackage[a4paper,left=2.2cm,right=2.2cm,top=2.4cm,bottom=2.2cm,headheight=15pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds,calc}
+\usepackage[most]{tcolorbox}
+\usepackage{fvextra}
+\usepackage{float}
+\usepackage{ragged2e}
+\usepackage{booktabs,tabularx,array,longtable,multirow}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\urlstyle{same}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.08}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\sloppy
+\AtBeginDocument{\RaggedRight}
+\setlength{\RaggedRightParindent}{0pt}
+\setlist{itemsep=0.15em,topsep=0.3em}
+
+% ---------------------------------------------------------------- Vietnamese names
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\contentsname}{Mục lục}
+\captionsetup{font=small,labelfont=bf}
+
+% ---------------------------------------------------------------- Layer colours
+\definecolor{kred}{RGB}{190,30,45}     % KERNEL
+\definecolor{kblue}{RGB}{33,102,172}   % ỨNG DỤNG
+\definecolor{kamber}{RGB}{200,120,0}   % SDK
+\definecolor{kgray}{RGB}{110,110,110}
+
+\DeclareRobustCommand{\tagbox}[2]{\tikz[baseline=(t.base)]\node[fill=#1,text=white,rounded corners=2pt,
+  inner xsep=3pt,inner ysep=1.5pt,font=\sffamily\bfseries\scriptsize](t){#2};}
+\DeclareRobustCommand{\KTAG}{\tagbox{kred}{KERNEL}}
+\DeclareRobustCommand{\ATAG}{\tagbox{kblue}{ỨNG DỤNG}}
+\DeclareRobustCommand{\STAG}{\tagbox{kamber}{SDK · GIỮ NGUYÊN}}
+\DeclareRobustCommand{\NOTK}{\tagbox{kgray}{KHÔNG PHẢI KERNEL}}
+\newcommand{\co}[1]{\texttt{\detokenize{#1}}}
+
+% Hộp theo tầng
+\newtcolorbox{kernelbox}[1][]{enhanced,breakable,colback=kred!4,colframe=kred,
+  boxrule=0.6pt,leftrule=5pt,arc=1.5pt,fonttitle=\sffamily\bfseries\small,
+  coltitle=white,colbacktitle=kred,title={\textbf{TẦNG KERNEL}\ \textbar\ #1},
+  before skip=8pt,after skip=8pt}
+\newtcolorbox{appbox}[1][]{enhanced,breakable,colback=kblue!4,colframe=kblue,
+  boxrule=0.6pt,leftrule=5pt,arc=1.5pt,fonttitle=\sffamily\bfseries\small,
+  coltitle=white,colbacktitle=kblue,title={\textbf{TẦNG ỨNG DỤNG}\ \textbar\ #1},
+  before skip=8pt,after skip=8pt}
+\newtcolorbox{sdkbox}[1][]{enhanced,breakable,colback=kamber!6,colframe=kamber,
+  boxrule=0.6pt,leftrule=5pt,arc=1.5pt,fonttitle=\sffamily\bfseries\small,
+  coltitle=white,colbacktitle=kamber,title={\textbf{TẦNG SDK — GIỮ NGUYÊN}\ \textbar\ #1},
+  before skip=8pt,after skip=8pt}
+\newtcolorbox{notebox}[1][]{enhanced,breakable,colback=gray!6,colframe=kgray,
+  boxrule=0.5pt,arc=1.5pt,fonttitle=\sffamily\bfseries\small,coltitle=white,
+  colbacktitle=kgray,title={#1},before skip=8pt,after skip=8pt}
+
+% Code theo tầng (fvextra Verbatim: hiển thị đúng tiếng Việt, tự xuống dòng)
+\fvset{fontsize=\footnotesize,breaklines=true,breakanywhere=false,breaksymbolleft={\tiny\ensuremath{\hookrightarrow}}}
+\newtcolorbox{kernelcode}[1]{enhanced,breakable,colback=kred!3,colframe=kred,
+  boxrule=0.6pt,leftrule=5pt,arc=1.5pt,fonttitle=\sffamily\bfseries\footnotesize,coltitle=white,
+  colbacktitle=kred,title={KERNEL — \detokenize{#1}},before skip=6pt,after skip=6pt}
+\newtcolorbox{appcode}[1]{enhanced,breakable,colback=kblue!3,colframe=kblue,
+  boxrule=0.6pt,leftrule=5pt,arc=1.5pt,fonttitle=\sffamily\bfseries\footnotesize,coltitle=white,
+  colbacktitle=kblue,title={ỨNG DỤNG — \detokenize{#1}},before skip=6pt,after skip=6pt}
+
+% ---------------------------------------------------------------- Headings & header
+\titleformat{\section}{\sffamily\bfseries\large}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\bfseries\normalsize}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\small}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.1em}{0.5em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.35em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\scriptsize Đề xuất phát triển — Memory domain trong nhân FreeRTOS (ESP32-S3)}
+\fancyhead[R]{\scriptsize\KTAG\ \STAG\ \ATAG}
+\fancyfoot[C]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\hypersetup{pdftitle={Đề xuất phát triển đề tài: Memory domain trong nhân FreeRTOS trên ESP32-S3},
+  pdfsubject={Bài tập lớn Hệ điều hành — Nhóm 3, lớp 175695},
+  pdfauthor={Nhóm 3 (soạn với công cụ AI hỗ trợ)}}
+
+\begin{document}
+
+% ================================================================= TRANG ĐẦU
+\begin{center}
+{\sffamily\small ĐẠI HỌC BÁCH KHOA HÀ NỘI\\[1pt] Học phần Hệ điều hành — Lớp 175695 — Nhóm 3\\[1pt]
+GVHD: TS. Phạm Doãn Tĩnh}\\[10pt]
+{\sffamily\bfseries\Large ĐỀ XUẤT PHÁT TRIỂN ĐỀ TÀI}\\[4pt]
+{\sffamily\bfseries\large Memory domain trong nhân FreeRTOS trên ESP32-S3:\\
+tính phí đối tượng kernel theo nhóm tác vụ, dự trữ cho tác vụ quan trọng\\
+và cấp phát chờ tích hợp bộ lập lịch}\\[6pt]
+{\small Bản tóm tắt nghiên cứu (ARS \texttt{deep-research}, chế độ quick) — 18/12/2026\\
+Áp dụng cho repo \texttt{lmhtung/os-final-term-project}, nhánh \texttt{main} @ \texttt{9e50b2a}}
+\end{center}
+
+\begin{tcolorbox}[enhanced,colback=white,colframe=black!70,boxrule=0.8pt,arc=2pt,
+  title={\sffamily\bfseries QUY ƯỚC MÀU — ĐỌC TRƯỚC},colbacktitle=black!75,coltitle=white]
+Toàn bộ tài liệu dùng ba màu, mỗi màu ứng với \textbf{một tầng phần mềm}. Thứ gì không mang nhãn \KTAG{} thì \textbf{không} được tính là tác động vào kernel.
+
+\smallskip
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\KTAG & \textbf{Sửa mã nguồn nhân FreeRTOS} của ESP-IDF (component \co{freertos}: \co{tasks.c}, \co{heap_idf.c}, header của kernel, tệp mới \co{memdom.c}). Đây là phần \textbf{đáp ứng yêu cầu môn học}. Hộp viền \textcolor{kred}{\textbf{đỏ}}.\\
+\STAG & Thành phần ESP-IDF nằm \emph{dưới} kernel (\co{heap_caps}, driver, \co{esp_cpu}). Chỉ \textbf{gọi lại}, \textbf{không sửa}. Hộp viền \textcolor{kamber}{\textbf{cam}}.\\
+\ATAG & Mã trong \co{main/}, \co{components/adaptive_heap}, \co{tools/}: \textbf{dùng} kernel qua API chứ không sửa kernel. Hộp viền \textcolor{kblue}{\textbf{xanh}}.\\
+\NOTK & Những việc dễ bị nhầm là ``sửa kernel'' nhưng thực ra không phải (mục~\ref{sec:notkernel}).\\
+\end{tabularx}
+\end{tcolorbox}
+
+\subsection*{Đọc nhanh trong một bảng: phần nào là kernel?}
+\begingroup\small\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\multicolumn{1}{c}{\cellcolor{kred}\color{white}\sffamily\bfseries KERNEL — SỬA} &
+\multicolumn{1}{c}{\cellcolor{kamber}\color{white}\sffamily\bfseries SDK — GIỮ NGUYÊN} &
+\multicolumn{1}{c}{\cellcolor{kblue}\color{white}\sffamily\bfseries ỨNG DỤNG — DÙNG KERNEL}\\
+\cellcolor{kred!6}\textbf{K1} Thêm domain vào TCB và vòng đời task (\co{tasks.c}) &
+\cellcolor{kamber!8}\co{heap_caps_malloc/free}: backend RAM nội và PSRAM &
+\cellcolor{kblue!6}Lane A xử lý ảnh, task B đọc nhiệt độ (\co{main/camera_demo.c})\\
+\cellcolor{kred!6}\textbf{K2} Admission tại \co{pvPortMalloc}/\co{vPortFree} (\co{heap_idf.c}) &
+\cellcolor{kamber!8}Driver: \co{temperature_sensor}, UART, Wi-Fi &
+\cellcolor{kblue!6}Bộ test mới \co{main/kernel_domain_tests.c} (chỉ gọi API chuẩn)\\
+\cellcolor{kred!6}\textbf{K3} Cấp phát chờ: task Blocked trên hàng đợi chờ ngân sách &
+\cellcolor{kamber!8}\co{esp_cpu_set_watchpoint} (chỉ dùng ở K6) &
+\cellcolor{kblue!6}Lệnh console \co{memtop} (đọc số liệu từ K5)\\
+\cellcolor{kred!6}\textbf{K4} Pool dự trữ vật lý cho B (\co{memdom.c}) &
+\cellcolor{kamber!8}Khởi tạo PSRAM, cache &
+\cellcolor{kblue!6}\co{adaptive_heap}: giữ làm baseline hồi quy\\
+\cellcolor{kred!6}\textbf{K5} Thêm domain và lý do chặn vào \co{TaskStatus_t} &
+\cellcolor{kamber!8}— &
+\cellcolor{kblue!6}\co{tools/}: thu và phân tích log\\
+\end{tabularx}
+\endgroup
+
+\begin{notebox}[Tóm tắt]
+Mã hiện có trong repo nằm \textbf{hoàn toàn ở tầng ứng dụng}: allocator \co{adaptive_heap} nhận nhóm truyền tay (\co{AH_A}/\co{AH_B}), còn task và queue của demo đều tạo \emph{tĩnh}, nên nhân FreeRTOS không biết tới nhóm bộ nhớ. Đề xuất đưa chính sách \textbf{vào trong nhân}: TCB mang domain (K1); mọi đối tượng kernel động bị tính phí tại một điểm là \co{pvPortMalloc}/\co{vPortFree} (K2); task vượt ngân sách chuyển sang \emph{Blocked} và được scheduler đánh thức khi domain đó free (K3); K4–K5 bổ trợ. Tiền lệ: Tock grants, Zephyr, ThreadX, cgroup v2. Thực nghiệm là ablation M0–M4, mỗi bước thêm đúng một cơ chế kernel.
+\end{notebox}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ================================================================= 1
+\section{Hiện trạng và lý do phải đưa cơ chế vào kernel}
+
+\subsection{Repo hiện tại hoàn toàn ở tầng ứng dụng}
+Kết quả rà soát nhánh \co{main} (commit \co{9e50b2a}, 18/12/2026):
+
+\begin{appbox}[Hiện trạng mã nguồn — \NOTK]
+\begin{itemize}
+\item \co{components/adaptive_heap}: arena 8192~B, first-fit, ba chính sách SHARED/STATIC/ADAPTIVE. Nhóm được \textbf{truyền tay} qua tham số, ví dụ \co{ah_instance_alloc(lane->heap, AH_A, TILE_BYTES, &buffer)} (\co{main/camera_demo.c}, dòng 198) và \co{ah_instance_alloc(lane->heap, AH_B, ...)} (dòng 244).
+\item Đối tượng kernel của demo đều tạo \textbf{tĩnh}: \co{xQueueCreateStatic} (dòng 466), \co{xTaskCreateStaticPinnedToCore} (dòng 471) và \co{xTaskCreateStatic} cho task nhiệt độ (dòng 478). Với đối tượng tĩnh, caller tự cấp vùng nhớ nên kernel \textbf{không cấp phát gì}.
+\item \co{sdkconfig.defaults}: \co{CONFIG_FREERTOS_HZ=100}, PSRAM tắt (\texttt{\# CONFIG\_SPIRAM is not set}).
+\item Repo không có \co{components/freertos}, và không có chỗ nào sửa \co{tasks.c} hay \co{heap_idf.c}. README cũng ghi rõ: ``Allocator không thay thế heap hệ thống''.
+\end{itemize}
+\end{appbox}
+
+Theo yêu cầu môn học, sản phẩm cần có \textbf{bản vá nhân thật, được liên kết vào firmware và quan sát được qua API chuẩn}. Báo cáo PDF hiện tại đã có thiết kế cho phần này, nhưng phạm vi rộng (22 ca kiểm chứng, 8 kịch bản, 6 mode, controller động). Rủi ro lớn nhất vì thế là đến hạn vẫn chưa có dòng patch kernel nào chạy được.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,
+  layer/.style={draw,rounded corners=2pt,minimum width=7.2cm,minimum height=1.25cm,align=center,text width=6.9cm,inner sep=3pt}]
+\node[font=\sffamily\bfseries] at (0,6.25) {HIỆN TẠI (main @ 9e50b2a)};
+\node[layer,fill=kblue!12,draw=kblue,line width=0.8pt] at (0,5.2)
+  {\textbf{Ứng dụng}: main/ + adaptive\_heap\\ \footnotesize nhóm truyền tay \texttt{AH\_A}/\texttt{AH\_B}; chính sách nằm ở đây};
+\node[layer,fill=gray!8,draw=gray,dashed,line width=0.8pt] at (0,3.7)
+  {\textbf{FreeRTOS (kernel) — KHÔNG SỬA}\\ \footnotesize task/queue tạo tĩnh; kernel không biết nhóm};
+\node[layer,fill=kamber!14,draw=kamber] at (0,2.2) {\textbf{SDK ESP-IDF}\\ \footnotesize heap\_caps, driver};
+\node[layer,fill=gray!22,draw=gray!70] at (0,0.7) {\textbf{ESP32-S3}: 2 lõi LX7, SRAM nội\\ \footnotesize PSRAM đang tắt};
+\node[font=\sffamily\bfseries,text=kred] at (8.2,6.25) {ĐỀ XUẤT};
+\node[layer,fill=kblue!12,draw=kblue,line width=0.8pt] at (8.2,5.2)
+  {\textbf{Ứng dụng}: demo, test, memtop\\ \footnotesize chỉ gọi API chuẩn và API domain};
+\node[layer,fill=kred!14,draw=kred,line width=2pt] at (8.2,3.7)
+  {\textbf{\textcolor{kred}{KERNEL (có patch)}}\\ \footnotesize components/freertos: K1 · K2 · K3 · K4 · K5};
+\node[layer,fill=kamber!14,draw=kamber] at (8.2,2.2) {\textbf{SDK ESP-IDF — giữ nguyên}\\ \footnotesize heap\_caps, driver};
+\node[layer,fill=gray!22,draw=gray!70] at (8.2,0.7) {\textbf{ESP32-S3}: 2 lõi LX7, SRAM nội\\ \footnotesize + PSRAM 8~MB};
+\draw[-{Latex[length=3mm]},line width=1.4pt,kred] (3.75,3.7) -- (4.45,3.7);
+\end{tikzpicture}
+\caption{Chính sách bộ nhớ chuyển từ tầng ứng dụng (trái) xuống tầng kernel (phải). Chỉ khối viền đỏ là phần sửa nhân.}
+\label{fig:before-after}
+\end{figure}
+
+\subsection{Một chi tiết của ESP-IDF giúp việc sửa kernel gọn}
+Mã nguồn ESP-IDF (nhánh \co{master}, đã đọc ngày 18/12/2026) cho thấy:
+\begin{itemize}
+\item \co{components/freertos/heap_idf.c}: \co{pvPortMalloc()} gọi \co{heap_caps_malloc(xWantedSize, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)}, còn \co{vPortFree()} gọi \co{heap_caps_free()}. Mọi đối tượng kernel động của FreeRTOS (task, queue, semaphore, timer, event group, stream buffer) đều đi qua cặp hàm này. \textbf{Chỉ cần một điểm chặn là quản được toàn bộ đối tượng kernel.}
+\item \co{tasks.c} (FreeRTOS V10.5.1, bản SMP của ESP-IDF): struct \co{tskTaskControlBlock} gồm \co{pxTopOfStack}, \co{xStateListItem}, \co{xEventListItem}, \co{uxPriority}, \co{pxStack}, \co{pcTaskName}, \co{xCoreID}, …, \co{ucStaticallyAllocated}. \textbf{Không có trường chủ sở hữu bộ nhớ nào.}
+\item Header \co{esp_heap_caps.h} chỉ cung cấp callback báo lỗi (\co{heap_caps_register_failed_alloc_callback}) và hook quan sát (\co{CONFIG_HEAP_USE_HOOKS}). \textbf{Không có cơ chế hạn mức hay chờ theo nhóm tác vụ.}
+\end{itemize}
+
+% ================================================================= 2
+\section{Câu hỏi nghiên cứu và phạm vi}
+
+\begin{notebox}[Câu hỏi nghiên cứu chính]
+Có thể bổ sung vào nhân FreeRTOS/ESP-IDF trên ESP32-S3 một cơ chế memory domain gồm: TCB mang domain, admission duy nhất tại heap port, và hàng đợi chờ ngân sách tích hợp bộ lập lịch, sao cho đối tượng kernel tạo bằng API chuẩn bị tính phí đúng chủ sở hữu, tác vụ quan trọng B giữ được tỷ lệ đúng hạn khi nhóm A quá tải, với chi phí kernel đo được và chấp nhận được hay không?
+\end{notebox}
+
+\begin{itemize}
+\item \textbf{RQ1 — tính đúng} \KTAG: phí của TCB, stack, queue, semaphore, timer, event group và stream buffer có được tính đúng owner không, kể cả khi task tạo, task sở hữu và task giải phóng (thường là Idle) là ba task khác nhau?
+\item \textbf{RQ2 — tác động lên lập lịch} \KTAG: khi A cạn ngân sách, việc \emph{chặn A trên hàng đợi chờ} thay vì \emph{trả NULL} thay đổi ra sao tỷ lệ đúng hạn của B, tỷ lệ drop và throughput của A, và độ trễ đánh thức?
+\item \textbf{RQ3 — chi phí} \KTAG: bản vá làm tăng bao nhiêu kích thước TCB, thời gian \co{xTaskCreate}/\co{vTaskDelete}/\co{xQueueCreate}, độ trễ \co{pvPortMalloc}/\co{vPortFree} và footprint metadata, khi so với ESP-IDF gốc?
+\end{itemize}
+
+\textbf{Trong phạm vi}: bản vá component \co{freertos}; ba domain SYSTEM, A, B; đối tượng kernel trong SRAM nội; buffer lớn của A trong PSRAM qua API domain; đo trên ESP32-S3-N16R8.
+\textbf{Ngoài phạm vi (sau MVP)}: controller động theo tải; cách ly địa chỉ bằng phần cứng; cơ chế truyền owner cho callback bất đồng bộ; driver Wi-Fi và camera tự cấp phát qua \co{heap_caps_*} (chỉ quan sát, không cưỡng chế).
+
+% ================================================================= 3
+\section{Kiến trúc phân tầng sau khi phát triển}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize,
+  box/.style={draw,rounded corners=2pt,align=center,inner sep=3pt,minimum height=1.1cm},
+  kbox/.style={box,fill=white,draw=kred,line width=0.9pt,text width=3.55cm},
+  abox/.style={box,fill=white,draw=kblue,line width=0.8pt,text width=3.55cm},
+  sbox/.style={box,fill=white,draw=kamber,line width=0.8pt,text width=3.55cm},
+  side/.style={rotate=90,anchor=south,font=\sffamily\bfseries\scriptsize,align=center},
+  arr/.style={-{Latex[length=2.2mm]},line width=0.8pt},
+  lab/.style={font=\sffamily\tiny,fill=white,inner sep=1pt}]
+% Ứng dụng
+\node[abox] (a1) at (0,9.6) {\textbf{Lane A — xử lý ảnh}\\ main/camera\_demo.c};
+\node[abox] (a2) at (4.6,9.6) {\textbf{Task B — nhiệt độ}\\ (tác vụ quan trọng)};
+\node[abox] (a3) at (9.2,9.6) {\textbf{memtop}, \textbf{kernel\_domain\_tests.c}\\ chỉ API chuẩn / API domain};
+\begin{scope}[on background layer]
+\node[fill=kblue!10,draw=kblue,rounded corners=3pt,fit=(a1)(a3),inner sep=6pt] (A) {};
+\end{scope}
+\node[side,text=kblue] at (A.west) {ỨNG DỤNG};
+% Kernel
+\node[kbox] (k1) at (0,7.0) {\textbf{K1} TCB + vòng đời\\ tasks.c: \texttt{uxMemDomain},\\ \texttt{prvInitialiseNewTask}, \texttt{prvDeleteTCB}};
+\node[kbox] (k3) at (4.6,7.0) {\textbf{K3} Hàng đợi chờ ngân sách\\ \texttt{pvMemDomainAlloc},\\ event list của scheduler};
+\node[kbox] (k5) at (9.2,7.0) {\textbf{K5} Quan sát\\ \texttt{TaskStatus\_t} + domain,\\ lý do chặn, thống kê};
+\node[kbox,draw=gray,dashed] (sch) at (0,5.0) {Scheduler FreeRTOS\\ (giữ thuật toán; thêm\\ một lý do chặn mới)};
+\node[kbox] (k2) at (4.6,5.0) {\textbf{K2} Admission + record\\ heap\_idf.c:\\ \texttt{pvPortMalloc} / \texttt{vPortFree}};
+\node[kbox] (k4) at (9.2,5.0) {\textbf{K4} Pool dự trữ cho B\\ memdom.c: $k$ khối × $s$ byte,\\ free-list O(1)};
+\begin{scope}[on background layer]
+\node[fill=kred!10,draw=kred,line width=2.2pt,rounded corners=3pt,fit=(k1)(k5)(sch)(k4),inner sep=7pt] (K) {};
+\end{scope}
+\node[side,text=kred,font=\sffamily\bfseries\small] at (K.west) {KERNEL (có patch)};
+% SDK
+\node[sbox] (s2) at (0,2.75) {Driver: temperature\_sensor,\\ UART, Wi-Fi};
+\node[sbox] (s1) at (4.6,2.75) {\texttt{heap\_caps\_malloc/free}\\ SRAM nội · PSRAM};
+\node[sbox] (s3) at (9.2,2.75) {\texttt{esp\_cpu\_set\_watchpoint}\\ (chỉ dùng ở K6)};
+\begin{scope}[on background layer]
+\node[fill=kamber!12,draw=kamber,rounded corners=3pt,fit=(s1)(s2)(s3),inner sep=6pt] (S) {};
+\end{scope}
+\node[side,text=kamber!80!black] at (S.west) {SDK (giữ nguyên)};
+% HW
+\node[box,fill=gray!22,draw=gray!70,text width=12.6cm,minimum height=0.8cm] (hw) at (4.6,1.05) {\textbf{ESP32-S3-N16R8}: 2 lõi Xtensa LX7 · SRAM nội · PSRAM 8~MB · flash 16~MB};
+\node[side,text=gray!70!black] at (hw.west) {PHẦN CỨNG};
+% Mũi tên
+\draw[arr] (a1.south) -- node[lab,right]{\texttt{xTaskCreate…InDomain()}} (k1.north);
+\draw[arr] (a2.south) -- node[lab,right]{\texttt{pvMemDomainAlloc()}} (k3.north);
+\draw[arr] (a3.south) -- node[lab,right]{\texttt{memdom\_get\_stats()}} (k5.north);
+\draw[arr,kred] (k3.south) -- node[lab,right,text=kred]{thử cấp phát} (k2.north);
+\draw[arr,kred] (k1.south) -- node[lab,right,text=kred]{TCB} (sch.north);
+\draw[arr,kred] (k3.south west) -- node[lab,above,sloped,text=kred]{Blocked $\rightleftarrows$ Ready} (sch.north east);
+\draw[arr] (k2.east) -- node[lab,above]{B, $n\le s$} (k4.west);
+\draw[arr] (k2.south) -- node[lab,right]{gọi xuống} (s1.north);
+\draw[arr,dashed,gray] (k4.south) -- node[lab,right]{K6} (s3.north);
+\end{tikzpicture}
+\caption{Kiến trúc đích. Khối viền đỏ là \textbf{toàn bộ phần sửa nhân}. Tầng SDK (cam) chỉ được gọi lại, còn tầng ứng dụng (xanh) chỉ dùng API.}
+\label{fig:arch}
+\end{figure}
+
+Hình~\ref{fig:arch} nêu một nguyên tắc dùng trong toàn bộ tài liệu: \textbf{mọi quyết định về owner, hạn mức và chờ đều do kernel đưa ra}. Ứng dụng không còn truyền nhóm bằng tay. Domain được đọc từ TCB của task đang chạy.
+
+% ================================================================= 4
+\section{Các thay đổi trong nhân (patch series K1–K6)}
+\label{sec:kernel}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}c>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.6cm}c@{}}
+\toprule
+\textbf{Mã} & \textbf{Thay đổi trong nhân} & \textbf{Tệp / hàm (audit lại trên SDK đã khóa)} & \textbf{Khái niệm HĐH} & \textbf{Ưu tiên}\\
+\midrule
+\rowcolor{kred!6}\textbf{K1} & Domain trong TCB; gán trước khi vào ready list; kế thừa; hoàn phí khi Idle dọn TCB & \co{tasks.c}: \co{TCB_t}, \co{prvInitialiseNewTask}, \co{prvAddNewTaskToReadyList}, \co{prvDeleteTCB}; \co{FreeRTOS.h}: \co{StaticTask_t} & TCB/PCB, vòng đời & MVP\\
+\rowcolor{kred!6}\textbf{K2} & Admission và bảng record tại heap port; free hoàn phí cho \emph{owner}, không cho \emph{caller} & \co{heap_idf.c}: \co{pvPortMalloc}, \co{vPortFree}, \co{pvPortMallocStack}/\co{vPortFreeStack} & Quản lý bộ nhớ, accounting & MVP\\
+\rowcolor{kred!6}\textbf{K3} & Cấp phát chờ: hàng đợi chờ cho mỗi domain, task Blocked rồi được đánh thức khi có free & Hàm mới trong phần mở rộng của \co{tasks.c} (\co{esp_additions}); dùng \co{vTaskPlaceOnEventList}, \co{xTaskRemoveFromEventList}, \co{xTaskCheckForTimeOut} & Trạng thái Blocked, hàng đợi chờ, deadlock & MVP+\\
+\rowcolor{kred!6}\textbf{K4} & Reserve vật lý cho B: pool khối cố định do kernel sở hữu & \co{memdom.c} (mới, trong component \co{freertos}); \co{vPortFree} nhận diện theo dải địa chỉ & Phân vùng bộ nhớ, phân mảnh & MVP+\\
+\rowcolor{kred!6}\textbf{K5} & Quan sát: domain và lý do chặn trong \co{TaskStatus_t}; API thống kê & \co{task.h}, \co{tasks.c}: \co{uxTaskGetSystemState}, \co{vTaskGetInfo} & Giám sát hệ thống & MVP\\
+\rowcolor{kred!3}\textbf{K6} & (a) Điều tiết khi vượt soft target, tương tự \co{memory.high}; (b) watchpoint bảo vệ header pool B & Trong \co{pvMemDomainAlloc}; \co{esp_cpu_set_watchpoint} (vùng $2^n$, căn tự nhiên, $\le$ \co{SOC_CPU_WATCHPOINT_MAX_REGION_SIZE}) & QoS, bảo vệ bộ nhớ & Tùy chọn\\
+\bottomrule
+\end{tabularx}
+\caption{Patch series. Mọi dòng đều thuộc tầng \KTAG. ``MVP'' là phần tối thiểu để chứng minh có tác động vào kernel.}
+\label{tab:patch}
+\end{table}
+
+\begin{kernelbox}[Cách đưa bản vá vào build mà không sửa SDK dùng chung]
+Sao chép \co{$IDF_PATH/components/freertos} của đúng phiên bản ESP-IDF đã khóa vào \co{components/freertos} của repo. Theo build system của ESP-IDF, component của dự án trùng tên sẽ được ưu tiên hơn component của IDF (cần kiểm tra lại trên phiên bản đã khóa). Cách làm này cho các lợi ích sau:
+\begin{itemize}
+\item Patch nằm trong repo nhóm, xem được bằng \co{git diff} và gắn với SHA của SDK.
+\item Bật/tắt bằng Kconfig riêng của component, ví dụ \co{CONFIG_FREERTOS_MEMDOM}, ánh xạ sang \co{configUSE_MEM_DOMAINS}. Khi tắt, firmware phải hành xử giống M0.
+\item Giảng viên có thể chạy \co{git diff --stat} giữa thư mục này và bản gốc để thấy đúng các dòng đã sửa trong nhân.
+\end{itemize}
+\end{kernelbox}
+
+% ---------------------------------------------------------------- K1
+\subsection{\texorpdfstring{\KTAG\ }{}K1 — Domain trong TCB và vòng đời task}
+
+\begin{kernelcode}{components/freertos/FreeRTOS-Kernel/tasks.c (struct TCB)}
+\begin{Verbatim}
+/* Thêm vào CUỐI typedef struct tskTaskControlBlock.
+ * Không đụng pxTopOfStack: port assembly yêu cầu nó là thành viên đầu tiên. */
+#if ( configUSE_MEM_DOMAINS == 1 )
+    UBaseType_t uxMemDomain;     /* owner của task và đối tượng do task tạo  */
+    UBaseType_t uxChargeTo;      /* domain nhận phí cho lần cấp phát hiện tại */
+    uint8_t     ucMemWaitReason; /* MEMWAIT_NONE | MEMWAIT_QUOTA (cho K5)     */
+#endif
+\end{Verbatim}
+\end{kernelcode}
+
+\begin{kernelbox}[K1 — các điểm sửa và lý do]
+\begin{itemize}
+\item \textbf{\co{StaticTask_t}} trong \co{FreeRTOS.h} phải thêm số trường giả tương ứng. Lý do: FreeRTOS kiểm tra \co{sizeof(StaticTask_t) == sizeof(TCB_t)} khi tạo task tĩnh. Sau khi sửa phải build sạch lại.
+\item \textbf{Owner khi tạo task.} Stack và TCB được cấp phát \emph{trước khi} TCB mới tồn tại, nên domain đích được truyền qua \co{uxChargeTo} của \emph{task đang tạo}. Trường này nằm trong TCB riêng của từng task, nên vẫn an toàn khi task tạo bị preempt hoặc khi hai lõi cùng tạo task. Trước khi scheduler chạy, hoặc trong ISR, owner là SYSTEM.
+\item \textbf{\co{prvInitialiseNewTask}} gán \co{uxMemDomain} \emph{trước} \co{prvAddNewTaskToReadyList}. Trên SMP, task mới có thể chạy ngay ở lõi kia, nên domain phải có trước thời điểm đó.
+\item \textbf{\co{prvDeleteTCB}} chạy trong Idle, nhưng phí stack và TCB vẫn được hoàn cho owner ghi trong record, không phải cho Idle.
+\item \textbf{API mới}: \co{xTaskCreatePinnedToCoreInDomain(..., uxDomain)} và \co{xTaskGetMemoryDomain(xHandle)}. \co{xTaskCreate} cũ kế thừa domain của task gọi.
+\item \textbf{Cần audit}: theo \co{idf_additions.h}, họ hàm \co{...WithCaps} luôn đặt TCB ở RAM nội, còn stack thì theo caps. Nhiều khả năng các hàm này cấp phát thẳng bằng \co{heap_caps_*} rồi gọi bản tạo tĩnh, tức là \textbf{đi vòng qua \co{pvPortMalloc}}. Cần vá riêng hoặc ghi rõ là ngoài phạm vi.
+\end{itemize}
+\end{kernelbox}
+
+% ---------------------------------------------------------------- K2
+\subsection{\texorpdfstring{\KTAG\ }{}K2 — Admission duy nhất tại heap port}
+
+\begin{kernelcode}{components/freertos/heap_idf.c}
+\begin{Verbatim}
+void *pvPortMalloc(size_t n) {
+    memdom_t *d = memdom_charge_target(); /* uxChargeTo của task hiện tại; SYSTEM nếu chưa có scheduler */
+    size_t q = memdom_round(n);           /* q(n,a) như PT (3.1) của báo cáo   */
+    token_t t;
+    if (!memdom_reserve(d, q, &t)) {      /* khóa ngắn: U + P + q <= L          */
+        memdom_trace(d, n, QUOTA);  return NULL;
+    }
+    void *p = heap_caps_malloc(n, portFREERTOS_HEAP_CAPS); /* gọi xuống SDK, không sửa */
+    if (p == NULL) { memdom_rollback(&t); memdom_trace(d, n, NO_BLOCK); return NULL; }
+    memdom_commit(&t, p);                 /* record {p, owner=d, q, kind} trong bảng tĩnh */
+    return p;
+}
+
+void vPortFree(void *p) {
+    if (p == NULL) return;
+    rec_t r = memdom_retire(p);   /* tra owner theo record, KHÔNG theo caller */
+    heap_caps_free(p);            /* gọi xuống SDK */
+    memdom_release(&r);           /* U[owner] -= q */
+    memdom_wake_waiters(r.owner); /* K3 */
+}
+\end{Verbatim}
+\end{kernelcode}
+
+\begin{kernelbox}[K2 — vì sao đây là thay đổi kernel quan trọng nhất]
+\begin{itemize}
+\item \co{xQueueCreate}, \co{xSemaphoreCreate*}, \co{xTimerCreate}, \co{xEventGroupCreate}, \co{xStreamBufferCreate} \textbf{không cần sửa}: tất cả đều đi qua \co{pvPortMalloc}. Vì vậy chỉ cần một test dùng API chuẩn mà vẫn bị từ chối do QUOTA là đủ chứng minh cơ chế nằm trong kernel.
+\item Giữ nguyên các quy tắc đã có trong báo cáo: không giữ policy lock khi gọi backend, không log UART khi đang giữ khóa, free dựa vào token cũ chứ không tra lại theo con trỏ, và bất biến $0 \le U+P \le L \le H$.
+\item Buffer ứng dụng (tile ảnh, buffer PSRAM) không đi qua \co{pvPortMalloc}. Với loại này, ứng dụng gọi API domain \co{pvMemDomainAlloc} (K3). Hàm này cũng nằm trong kernel và lấy owner từ TCB.
+\end{itemize}
+\end{kernelbox}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize,
+  st/.style={draw,rounded corners=2pt,align=center,text width=3.9cm,minimum height=0.8cm,inner sep=2.5pt,fill=white},
+  arr/.style={-{Latex[length=2mm]},line width=0.7pt}]
+% Làn
+\fill[kblue!8] (-2.3,0.2) rectangle (2.3,-10.6);
+\fill[kred!9] (2.5,0.2) rectangle (8.9,-10.6);
+\fill[kamber!10] (9.1,0.2) rectangle (13.7,-10.6);
+\draw[kred,line width=1.6pt] (2.5,0.2) rectangle (8.9,-10.6);
+\node[font=\sffamily\bfseries,text=kblue] at (0,-0.15) {ỨNG DỤNG};
+\node[font=\sffamily\bfseries,text=kred] at (5.7,-0.15) {KERNEL (bản vá)};
+\node[font=\sffamily\bfseries,text=kamber!80!black] at (11.4,-0.15) {SDK (giữ nguyên)};
+% Tạo đối tượng
+\node[st,draw=kblue] (a1) at (0,-1.0) {Task A gọi \texttt{xQueueCreate(8, 32)}\\(API chuẩn, không đổi)};
+\node[st,draw=gray] (k0) at (5.7,-1.0) {\texttt{queue.c}: \texttt{xQueueGenericCreate}\\(không sửa)};
+\node[st,draw=kred,line width=1pt] (k1) at (5.7,-2.35) {\textbf{K2} \texttt{pvPortMalloc}: owner = TCB(A).\texttt{uxChargeTo}\\ admission $U\!+\!P\!+\!q \le L$ ?};
+\node[st,draw=kamber] (s1) at (11.4,-5.05) {\texttt{heap\_caps\_malloc}\\(\texttt{INTERNAL|8BIT})};
+\node[st,draw=kred,line width=1pt,text width=2.6cm] (k2) at (7.35,-5.05) {commit record\\ \{p, owner = A, q\}};
+\node[st,draw=kred,line width=1pt,text width=2.9cm] (k3) at (4.15,-3.75) {QUOTA: trả \texttt{NULL}, ghi lý do (A \emph{không} lấn sang ngân sách B)};
+\node[st,draw=kblue] (a2) at (0,-5.05) {nhận handle queue};
+\node[st,draw=kblue] (a3) at (0,-3.75) {\texttt{xQueueCreate} trả \texttt{NULL}\\ đúng contract SDK};
+% Giải phóng
+\node[st,draw=kblue] (a4) at (0,-6.6) {Task bất kỳ (B, Idle) gọi\\ \texttt{vQueueDelete}};
+\node[st,draw=kred,line width=1pt] (k4) at (5.7,-6.6) {\textbf{K2} \texttt{vPortFree}: tra record\\ $\Rightarrow$ owner = A (không phải caller)};
+\node[st,draw=kamber] (s2) at (11.4,-7.9) {\texttt{heap\_caps\_free}};
+\node[st,draw=kred,line width=1pt] (k5) at (5.7,-7.9) {$U_A \leftarrow U_A - q$};
+\node[st,draw=kred,line width=1pt] (k6) at (5.7,-9.3) {\textbf{K3} đánh thức task của A đang\\ Blocked vì thiếu ngân sách $\Rightarrow$ Ready};
+% Mũi tên
+\draw[arr] (a1) -- (k0);
+\draw[arr] (k0) -- (k1);
+\draw[arr] (k1.east) -| node[pos=0.25,above]{đạt} (s1.north);
+\draw[arr] (s1) -- (k2);
+\draw[arr] (k2) -- (a2);
+\draw[arr] (k1.south -| k3.north) -- node[left,pos=0.3]{không đạt} (k3.north);
+\draw[arr] (k3) -- (a3);
+\draw[arr] (a4) -- (k4);
+\draw[arr] (k4.east) -| (s2.north);
+\draw[arr] (s2) -- (k5);
+\draw[arr] (k5) -- (k6);
+\end{tikzpicture}
+\caption{Luồng tạo và hủy một queue, chia theo tầng. Ứng dụng chỉ gọi API chuẩn. Mọi quyết định về owner, hạn mức và đánh thức đều nằm trong làn đỏ.}
+\label{fig:swimlane}
+\end{figure}
+
+% ---------------------------------------------------------------- K3
+\subsection{\texorpdfstring{\KTAG\ }{}K3 — Cấp phát chờ tích hợp bộ lập lịch}
+
+\begin{kernelcode}{API kernel mới (phần mở rộng của tasks.c / memdom.c)}
+\begin{Verbatim}
+void *pvMemDomainAlloc(size_t n, uint32_t caps, TickType_t xTicksToWait) {
+    /* Không gọi từ ISR, Idle, Timer Service, hoặc khi scheduler đang bị suspend */
+    configASSERT(xTaskGetSchedulerState() == taskSCHEDULER_RUNNING);
+    TimeOut_t to; vTaskSetTimeOutState(&to);
+    for (;;) {
+        void *p; err_t e = memdom_try_alloc(cur_domain(), n, caps, &p);
+        if (e == OK)        return p;
+        if (e != ERR_QUOTA) return NULL;  /* chỉ chờ khi thiếu NGÂN SÁCH của chính domain */
+        if (xTaskCheckForTimeOut(&to, &xTicksToWait)) return NULL;
+        /* Kiểm tra lại và đưa task vào hàng đợi chờ dưới CÙNG khóa với memdom_release,
+         * để tránh lost wake-up trên 2 lõi. Đi theo mẫu khóa của xQueueSemaphoreTake(). */
+        memdom_block_on_budget(cur_domain(), n, xTicksToWait); /* vTaskPlaceOnEventList(...) */
+        portYIELD_WITHIN_API();
+    }
+}
+\end{Verbatim}
+\end{kernelcode}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\small,
+  s/.style={draw,rounded corners=4pt,minimum width=2.6cm,minimum height=0.95cm,align=center,line width=0.8pt,fill=white},
+  arr/.style={-{Latex[length=2.4mm]},line width=0.8pt}]
+\node[s] (rd) at (0,0) {Ready};
+\node[s] (rn) at (5.2,0) {Running};
+\node[s] (bl) at (2.6,-2.5) {Blocked\\ \footnotesize(queue, semaphore, delay)};
+\node[s,draw=kred,line width=2pt,fill=kred!8,text width=3.8cm] (bm) at (10.2,-2.5) {\textbf{\textcolor{kred}{Blocked — thiếu ngân sách}}\\ \footnotesize \texttt{MEMWAIT\_QUOTA} (\textbf{mới}, K3)};
+\draw[arr] (rd) to[bend left=18] node[above]{scheduler chọn} (rn);
+\draw[arr] (rn) to[bend left=18] node[below]{preempt / yield} (rd);
+\draw[arr] (rn.south) -- node[right]{chờ sự kiện} (bl.north east);
+\draw[arr] (bl.north west) -- node[left]{sự kiện / timeout} (rd.south);
+\draw[arr,kred,line width=1.4pt] (rn.east) -| node[pos=0.3,above,font=\sffamily\footnotesize]{\texttt{pvMemDomainAlloc} trả QUOTA} (bm.north);
+\draw[arr,kred,line width=1.4pt] (bm.south) -- ++(0,-0.6) -| node[pos=0.3,below,font=\sffamily\footnotesize]{\texttt{vPortFree} cùng domain / timeout} ($(rd.south west)+(0.25,0)$);
+\end{tikzpicture}
+\caption{Máy trạng thái task. Chuyển trạng thái màu đỏ là phần \textbf{K3 thêm vào nhân}. Thuật toán chọn task của scheduler giữ nguyên, nhưng task có thêm một lý do bị chặn.}
+\label{fig:states}
+\end{figure}
+
+\begin{kernelbox}[K3 — thiết kế và phân tích deadlock]
+\begin{itemize}
+\item \textbf{Thứ tự đánh thức.} Event list của FreeRTOS được sắp theo độ ưu tiên, và \co{xTaskRemoveFromEventList} đánh thức task đứng đầu, tức task ưu tiên cao nhất. MVP nên \textbf{đánh thức tất cả} waiter của domain rồi để chúng thử lại (đơn giản và đúng). Phương án chỉ đánh thức một task (tương tự FIFO cộng \emph{prioritize} của ThreadX) có thể làm ablation.
+\item \textbf{Không phá contract.} \co{xQueueCreate} và các API chuẩn khác vẫn trả lỗi ngay khi bị từ chối. Chỉ API mới mới được phép chờ.
+\item \textbf{Deadlock} (gắn với chương deadlock của môn học). Cấp phát chờ tạo ra điều kiện \emph{hold-and-wait}, và thiết kế không thu hồi block đang dùng (\emph{no preemption}). Có ba biện pháp:
+  \begin{enumerate}
+  \item Chỉ chờ khi lỗi là QUOTA của \emph{chính domain}. Lỗi NO\_BLOCK ở heap chung trả về ngay, nên cạnh chờ không vượt ra ngoài domain.
+  \item Timeout là bắt buộc trong mọi test (không dùng \co{portMAX_DELAY}).
+  \item Bộ phát hiện trong Idle hook: nếu \emph{mọi} task của một domain đều Blocked với \co{MEMWAIT_QUOTA} thì domain đó đang deadlock, cần ghi sự kiện.
+  \end{enumerate}
+\item \textbf{Rủi ro đảo ưu tiên theo ngân sách.} Task A-cao có thể phải chờ ngân sách mà chỉ task A-thấp mới trả được, trong khi A-thấp lại bị task của domain khác chiếm CPU. Cần ghi đây là giới hạn. Hướng tương lai là ``kế thừa ưu tiên theo ngân sách''.
+\end{itemize}
+\end{kernelbox}
+
+% ---------------------------------------------------------------- K4, K5, K6
+\subsection{\texorpdfstring{\KTAG\ }{}K4 — Reserve vật lý cho tác vụ B}
+\begin{kernelbox}[K4 — pool khối cố định do kernel sở hữu (\co{memdom.c})]
+\begin{itemize}
+\item Pool gồm $k$ khối, mỗi khối $s$ byte, đặt trong SRAM nội (mảng tĩnh). Free-list có độ phức tạp O(1). Chỉ domain B được lấy khối từ pool này. Yêu cầu của B có kích thước $\le s$ được phục vụ từ pool trước, nếu không đủ thì mới sang heap chung có quota.
+\item \textbf{Bảo đảm cần chứng minh}: B luôn cấp phát thành công tối đa $k$ yêu cầu đồng thời có kích thước $\le s$, \emph{dù heap chung phân mảnh thế nào}. Chứng minh dựa trên bất biến ``A không bao giờ nhận được địa chỉ thuộc pool B''. Quota thuần không bảo đảm được điều này (báo cáo §2.5 đã nêu).
+\item \co{vPortFree} và \co{vMemDomainFree} nhận diện con trỏ thuộc pool bằng phép so sánh dải địa chỉ, và không bao giờ đưa con trỏ đó sang \co{heap_caps_free}.
+\item Khác với \co{components/demo_pool} hiện có (\ATAG, cũng là pool 256~B × 32 khối): pool K4 nằm \emph{trong} heap port của kernel, nên kernel tự định tuyến dựa vào domain trong TCB. Ứng dụng không phải gọi hàm riêng.
+\end{itemize}
+\end{kernelbox}
+
+\subsection{\texorpdfstring{\KTAG\ }{}K5 — Quan sát từ trong nhân}
+\begin{kernelbox}[K5 — mở rộng \co{TaskStatus_t} và API thống kê]
+\begin{itemize}
+\item Thêm \co{uxMemDomain} và \co{ucMemWaitReason} vào \co{TaskStatus_t} (bật/tắt bằng Kconfig). Thêm \co{memdom_get_stats(id, &s)} trả về used, pending, limit, số lần từ chối theo lý do, số lần chờ, tổng thời gian chờ và largest free.
+\item Lệnh \co{memtop} (\ATAG) chỉ \emph{đọc} các số liệu này và in ra theo kiểu \co{top} của Linux: mỗi dòng là một task, gồm domain, trạng thái và lý do chặn. Đây là phần demo trực quan nhất. Mọi số liệu đều do kernel sinh ra.
+\end{itemize}
+\end{kernelbox}
+
+\subsection{\texorpdfstring{\KTAG\ }{}K6 — Mở rộng tùy chọn}
+\begin{kernelbox}[K6 — chỉ làm khi K1–K5 đã đạt]
+\begin{itemize}
+\item \textbf{(a) Điều tiết khi vượt soft target.} Tương tự \co{memory.high} của cgroup v2: domain vượt mục tiêu mềm sẽ bị \emph{trễ} trong \co{pvMemDomainAlloc} thay vì bị từ chối. Phần này thay thế controller ADAPTIVE\_DYNAMIC chạy ngoài nhân trong báo cáo cũ.
+\item \textbf{(b) Watchpoint.} \co{esp_cpu_set_watchpoint} (\STAG) theo dõi header hoặc guard của pool B. Vùng theo dõi phải có kích thước $2^n$ byte, căn tự nhiên và $\le$ \co{SOC_CPU_WATCHPOINT_MAX_REGION_SIZE}. ESP-IDF có thể đã dùng một watchpoint để phát hiện tràn stack, nên cần kiểm tra số watchpoint còn trống.
+\end{itemize}
+\end{kernelbox}
+
+% ================================================================= 5
+\section{Thay đổi ở tầng ứng dụng (không tính là kernel)}
+
+\begin{appbox}[\co{main/camera_demo.c} — để kernel ``nhìn thấy'' workload]
+\begin{itemize}
+\item Lane A: chuyển \co{xTaskCreateStaticPinnedToCore} sang API mới\\ \co{xTaskCreatePinnedToCoreInDomain(..., DOMAIN_A)}, và chuyển \co{xQueueCreateStatic} sang \co{xQueueCreate}. Đối tượng \emph{động} mới đi qua \co{pvPortMalloc} (K2). Nếu vẫn tạo tĩnh, kernel không có gì để tính phí.
+\item Tile ảnh 256~B: thay \co{ah_instance_alloc(lane->heap, AH_A, ...)} bằng \co{pvMemDomainAlloc(TILE_BYTES, caps, timeout)}. \textbf{Không truyền nhóm}, vì kernel đọc nhóm từ TCB.
+\item Task B (nhiệt độ): tạo trong \co{DOMAIN_B}. Gói \co{sensor_packet_t} được lấy từ pool K4. Có thể giữ cấu hình ``B cấp phát trước toàn bộ'' làm đối chứng.
+\item Giữ \co{components/adaptive_heap} và các test cũ (\co{allocator_tests.c}, \co{experiments.c}) làm \textbf{baseline hồi quy}. Không xóa.
+\end{itemize}
+\end{appbox}
+
+\begin{appcode}{main/camera_demo.c (minh họa sau khi đổi)}
+\begin{Verbatim}
+/* Trước: ah_instance_alloc(lane->heap, AH_A, TILE_BYTES, &buffer);  -- nhóm truyền tay */
+void *buffer = pvMemDomainAlloc(TILE_BYTES, MALLOC_CAP_8BIT, pdMS_TO_TICKS(50));
+if (buffer == NULL) { /* hết ngân sách sau 50 ms: bỏ tile/frame theo quy tắc đã công bố */ }
+\end{Verbatim}
+\end{appcode}
+
+\begin{appbox}[Tệp mới và cấu hình]
+\begin{itemize}
+\item \co{main/kernel_domain_tests.c}: T01–T28. \textbf{Chỉ dùng API chuẩn và API domain}, không gọi \co{ah_*}.
+\item \co{sdkconfig.defaults}: \co{CONFIG_FREERTOS_HZ=1000} (100~Hz quá thô cho deadline 10~ms của B), bật \co{CONFIG_SPIRAM}, bật \co{CONFIG_FREERTOS_MEMDOM}. Giữ nguyên cấu hình này cho mọi mode.
+\item \co{.gitignore} đang bỏ qua \co{*.map}. Để lưu linker map của mốc nghiệm thu làm bằng chứng, cần \co{git add -f} hoặc lưu bản sao có đuôi khác trong \co{results/}.
+\end{itemize}
+\end{appbox}
+
+\subsection{Những việc \emph{không} được tính là tác động kernel}
+\label{sec:notkernel}
+\begin{notebox}[\NOTK\ — tránh nhầm khi trình bày với giảng viên]
+\begin{itemize}
+\item Bọc thêm lớp \co{ah_alloc}, hoặc gọi API FreeRTOS từ \co{main/}. Đó là \emph{dùng} kernel, không phải \emph{sửa} kernel.
+\item Chỉ thêm log trong trace hook, \co{CONFIG_HEAP_USE_HOOKS} hoặc \co{heap_caps_register_failed_alloc_callback}. Những cách này chỉ quan sát, không đổi hành vi của nhân.
+\item Đặt tên một component là ``kernel'' nhưng object FreeRTOS được liên kết vào firmware vẫn là bản gốc. Báo cáo PDF hiện tại cũng đã nêu tiêu chí này.
+\end{itemize}
+\end{notebox}
+
+% ================================================================= 6
+\section{Tầng SDK được dùng lại, không sửa}
+\begin{sdkbox}[Phụ thuộc của bản vá]
+\begin{itemize}
+\item \co{heap_caps_malloc}/\co{heap_caps_free}/\co{heap_caps_malloc_prefer}: backend vật lý cho cả RAM nội và PSRAM. K2 chỉ bọc \emph{trước} và \emph{sau} lời gọi.
+\item \co{heap_caps_get_free_size}, \co{heap_caps_get_largest_free_block}, \co{heap_caps_get_minimum_free_size}: dùng để đo inventory và phân mảnh.
+\item Driver \co{temperature_sensor}, UART, Wi-Fi: tự cấp phát qua \co{heap_caps_*}, nằm ngoài phạm vi cưỡng chế. Phải liệt kê trong bảng audit.
+\item SHA của ESP-IDF phải được khóa và ghi vào manifest. Mọi đường dẫn tệp kernel trong tài liệu này cần đối chiếu lại với đúng SHA đó.
+\end{itemize}
+\end{sdkbox}
+
+% ================================================================= 7
+\section{Cơ sở tài liệu cho hướng kernel}
+
+\begin{enumerate}[label=\textbf{PH\arabic*.},leftmargin=3.2em]
+\item \textbf{Tính phí đối tượng kernel vào phần bộ nhớ của người yêu cầu là thiết kế đã được kiểm chứng.} Tock: ``Grants act as a dynamic kernel heap that is partitioned among processes, so processes cannot starve each other''. Ngoài ra, ``grant allocations for one process do not affect the kernel's ability to allocate for other processes'' (Levy et al., 2017, §3–4). Zephyr: một số system call cần cấp phát heap thì lấy bộ nhớ từ \emph{resource pool} của chính thread, gán bằng \co{k_thread_heap_assign()} (Zephyr Project, n.d.-b). \emph{Ứng với K1, K2.} Bằng chứng: mạnh.
+\item \textbf{Chờ bộ nhớ là dịch vụ kernel tiêu chuẩn của RTOS, nhưng FreeRTOS không có.} ThreadX: thread có thể ``suspend while waiting for memory bytes from a pool'', được phục vụ theo FIFO, và có dịch vụ \emph{prioritize} (Eclipse Foundation, n.d.). Zephyr \co{k_heap_alloc} nhận timeout: ``The heap supports blocking operation, allowing threads to go to sleep until memory is available'' (Zephyr Project, n.d.-a). \emph{Ứng với K3.} Bằng chứng: mạnh.
+\item \textbf{Ba ngưỡng bảo vệ, điều tiết và trần cứng.} Trong cgroup v2, \co{memory.min} là ``Hard memory protection''. Với \co{memory.high}, nếu vượt thì ``the processes of the cgroup are throttled and put under heavy reclaim pressure''. Với \co{memory.max}, nếu vượt thì OOM (Linux Kernel Documentation, n.d.). Bộ ba này ứng với reserve, soft target và hard cap. \emph{Ứng với K4, K6a.} Bằng chứng: trung bình.
+\item \textbf{Thời gian cấp phát phải bị chặn trên.} Puaut (2002) cho thấy giới hạn trường hợp xấu nhất của nhiều allocator rất khác so với thời gian trung bình. TLSF được thiết kế để có thời gian đáp ứng bị chặn (Masmano et al., 2004). \emph{Hệ quả: admission phải là O(1), và cần đo P50/P99/max.} Bằng chứng: mạnh.
+\item \textbf{Đã có tiền lệ sửa nhân FreeRTOS mà vẫn giữ nguyên API.} Inam et al. (2011) hiện thực Hierarchical Scheduling Framework trên FreeRTOS ``with the emphasis of doing minimal changes to the underlying FreeRTOS kernel and keeping its API intact'', và có đo overhead. Ở góc độ lý thuyết, đây là cùng dòng resource reservation với resource kernel (Rajkumar et al., 1997) và phân hoạch tài nguyên (Lipari \& Bini, 2003). \emph{Ứng với phương pháp đánh giá.} Bằng chứng: trung bình.
+\end{enumerate}
+
+% ================================================================= 8
+\section{Kiểm chứng và thực nghiệm}
+
+\subsection{Mode thực nghiệm: mỗi mode thêm đúng một cơ chế kernel}
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Mode} & \textbf{Cấu hình} & \textbf{Phép so sánh trả lời câu hỏi gì}\\
+\midrule
+M0 NATIVE & ESP-IDF gốc, bật PSRAM, \co{CONFIG_FREERTOS_MEMDOM=n} & Mốc gốc\\
+\rowcolor{kred!5} M1 TRACK & \KTAG\ K1 + K2, chỉ tính phí & M1$-$M0: \textbf{overhead thuần của bản vá kernel} (RQ3)\\
+\rowcolor{kred!5} M2 QUOTA\_FAIL & + hạn mức, vượt thì trả \co{NULL} & M2$-$M1: tác dụng của quota\\
+\rowcolor{kred!5} M3 QUOTA\_WAIT & + \KTAG\ K3 & M3$-$M2: \textbf{tác dụng của việc tích hợp scheduler} (RQ2)\\
+\rowcolor{kred!5} M4 QUOTA\_WAIT\_RES & + \KTAG\ K4 & M4$-$M3: tác dụng của reserve vật lý\\
+\bottomrule
+\end{tabularx}
+\caption{Ablation M0–M4. Mode cuối cùng (ADAPTIVE trong \co{adaptive_heap}) vẫn được chạy làm baseline tầng ứng dụng.}
+\end{table}
+
+\begin{itemize}
+\item \textbf{W1 — bão đối tượng kernel}: A tạo task, queue, semaphore và timer liên tục bằng \emph{API chuẩn}. B định kỳ tạo và xóa một queue và xin một buffer. Mục đích là chứng minh RQ1: điều này \textbf{không làm được với \co{ah_alloc}}.
+\item \textbf{W2 — demo ảnh và nhiệt độ}: dựa trên \co{camera_demo.c}, có hoặc không có máy nhận chậm. Đo throughput tile, drop, thời gian A bị chặn và tỷ lệ đúng hạn của B. Ở M3 trở đi, backpressure do \emph{nhân} tạo ra.
+\item \textbf{W3 — phân mảnh}: A cấp phát với kích thước và vòng đời đan xen. Đo NO\_BLOCK so với QUOTA và largest free block cho từng pool.
+\item \textbf{Microbenchmark kernel} (đếm chu kỳ CPU, $\ge$ 10.000 lần, báo P50/P99/max): \co{xTaskCreate}+\co{vTaskDelete}, \co{xQueueCreate}+\co{vQueueDelete}, \co{pvPortMalloc}/\co{vPortFree} với kích thước từ 32 đến 1024~B, độ trễ từ lúc free tới lúc waiter chạy lại (K3), và thời gian context switch. Nếu không thêm hook vào đường chuyển ngữ cảnh thì giá trị này phải bằng M0, và đây là một kiểm tra tốt.
+\item Giữ nguyên giao thức thống kê của báo cáo cũ: seed ghép cặp, CI 95\% bằng bootstrap, khóa ngưỡng trước khi chạy.
+\end{itemize}
+
+\subsection{Ca kiểm chứng bổ sung cho K3}
+\begin{kernelbox}[T23–T28: kiểm chứng hành vi mới của nhân]
+\begin{description}[leftmargin=3.2em,style=nextline]
+\item[T23] A1 bị chặn, A2 free, A1 được đánh thức. Trong lúc chờ, \co{eTaskGetState} = Blocked và lý do chặn là QUOTA.
+\item[T24] Timeout trả \co{NULL} đúng hạn (sai số $\pm 1$ tick), không rò record hay pending.
+\item[T25] Ba waiter có ưu tiên khác nhau thì thứ tự được phục vụ đúng như chính sách đã chọn.
+\item[T26] Stress lost wake-up trên hai lõi: wait ở lõi 0, release ở lõi 1, $10^5$ vòng.
+\item[T27] \co{vTaskDelete} một task đang chờ ngân sách thì task được gỡ khỏi hàng đợi, không để lại con trỏ treo.
+\item[T28] Gọi API chờ từ ISR, Idle hoặc khi scheduler bị suspend phải bị từ chối hoặc assert.
+\end{description}
+\end{kernelbox}
+
+\subsection{Bằng chứng ``đã tác động vào kernel'' cần nộp}
+\begin{kernelbox}[Checklist nghiệm thu tầng kernel]
+\begin{enumerate}
+\item \co{git diff --stat} giữa \co{components/freertos} và bản gốc của ESP-IDF cùng SHA. Các thay đổi phải nằm đúng trong các tệp của K1–K5.
+\item Linker map cho thấy \co{tasks.c.obj} và \co{heap_idf.c.obj} được build từ \co{components/freertos} \emph{của dự án}.
+\item \co{sizeof(TCB_t)} tăng đúng số byte dự kiến, và \co{static_assert} kích thước \co{StaticTask_t} vẫn đạt.
+\item Test W1/T04: \co{xQueueCreate} trả \co{NULL} vì QUOTA, trong khi test \textbf{không có lời gọi \co{ah_*} nào}.
+\item \co{memtop} hiển thị task đang \textbf{Blocked với lý do \co{MEMWAIT_QUOTA}}. Trạng thái này không thể xuất hiện nếu nhân không bị sửa.
+\item Khi tắt \co{CONFIG_FREERTOS_MEMDOM}, số đo trùng với M0, tức là bản vá điều khiển được bằng Kconfig.
+\end{enumerate}
+\end{kernelbox}
+
+% ================================================================= 9
+\section{Phản biện và rủi ro}
+\begin{enumerate}
+\item \textbf{``Vẫn chỉ là thiết kế''.} Đây là rủi ro nghiêm trọng nhất. Một bản vá nhỏ nhưng chạy được (K1 + K2) giá trị hơn 22 ca kiểm chứng trên giấy, nên phải có code chạy trên board từ tuần 2.
+\item \textbf{Lời khẳng định về phạm vi}: chỉ nên nói ``đối tượng kernel cấp phát qua \co{pvPortMalloc} đều được quản lý''. Driver và họ hàm \co{...WithCaps} có thể đi vòng qua đường này, nên cần một bảng audit.
+\item \textbf{Đổi TCB làm hỏng ABI}: ảnh hưởng \co{StaticTask_t}, công cụ debug hiểu FreeRTOS (đọc offset trong TCB) và các thư viện đã biên dịch sẵn. Thêm trường ở cuối struct và build sạch lại sẽ giảm rủi ro.
+\item \textbf{Lựa chọn giải thích khác cho kết quả}: B tốt lên có thể nhờ độ ưu tiên CPU hoặc nhờ ít tranh chấp bus/cache, chứ không nhờ cơ chế bộ nhớ. Dùng cấu hình ``B cấp phát trước toàn bộ'' để tách hai yếu tố.
+\item \textbf{Đánh đổi của cấp phát chờ}: A có thể bị chặn lâu hơn. Phải báo cáo cả thời gian A bị chặn và throughput của A, không chỉ kết quả của B.
+\item \textbf{Giới hạn của tài liệu tham khảo}: Tock, Zephyr, ThreadX và cgroup chỉ chứng minh ý tưởng là hợp lý. Hiệu quả trên ESP32-S3 chỉ được kết luận từ số đo của nhóm.
+\end{enumerate}
+
+% ================================================================= 10
+\section{Lộ trình}
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{}c>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+\textbf{Tuần} & \textbf{Công việc (tầng)} & \textbf{Đầu ra / minh chứng}\\
+\midrule
+1 & \STAG\ Cài và khóa SHA ESP-IDF; build M0 có PSRAM. \KTAG\ Tạo override \co{components/freertos} (chưa sửa); grep mọi nơi gọi \co{pvPortMalloc}/\co{heap_caps_*} & Manifest, linker map, microbenchmark M0\\
+\rowcolor{kred!5} 2 & \KTAG\ K1 + K2 + \co{StaticTask_t}; T01–T06, T11, T16 & M1, M2 chạy được; T04 chứng minh quota có tác dụng qua API chuẩn\\
+\rowcolor{kred!5} 3 & \KTAG\ K3 + K5; \ATAG\ \co{memtop}; T23–T28 & M3; demo task Blocked vì thiếu ngân sách\\
+4 & \KTAG\ K4; \ATAG\ chuyển \co{camera_demo.c} sang tạo động và dùng API domain & M4; log của lane A và task B\\
+5 & \ATAG\ Chạy W1–W3 và microbenchmark; viết lại báo cáo & Bảng kết quả, CI, đồ thị\\
+\bottomrule
+\end{tabularx}
+\caption{Nếu hạn nộp gấp, \textbf{MVP tối thiểu là K1 + K2 + K5 cùng W1}. Riêng phần này đã đủ chứng minh có tác động vào kernel.}
+\end{table}
+
+% ================================================================= 11
+\section{Giới hạn của bản đề xuất}
+\begin{itemize}
+\item Tài liệu này dùng chế độ quick của ARS: mỗi truy vấn lấy tối đa 6 kết quả cho mỗi nguồn, tìm trong một phiên, không phải systematic review. Một số nguồn mới chỉ được đọc ở mức metadata (xem Phụ lục~A), và không có nhận định nào về phương pháp của các nguồn đó được đưa vào.
+\item Mã ESP-IDF được đọc trên nhánh \co{master}, chưa phải trên commit v6.1 mà nhóm dùng. Chưa đọc được đoạn \co{prvCreateTask}/\co{xTaskCreatePinnedToCore} trong \co{tasks.c}, nên thứ tự cấp phát stack và TCB cần kiểm tra lại.
+\item Các nhánh \co{minh/*} của repo chưa được rà soát. Chưa có thử nghiệm nào trên board, và mọi con số thực nghiệm đều phải do nhóm tự đo.
+\end{itemize}
+
+\begin{notebox}[Công bố sử dụng AI]
+Bản đề xuất được soạn với công cụ AI hỗ trợ: Claude Code cùng bộ skill ARS (academic-research-skills: \texttt{deep-research} chế độ quick, \texttt{academic-paper} chế độ format-convert) và \texttt{paper-search}. Các phần tìm tài liệu, đọc mã nguồn ESP-IDF, đề xuất thiết kế và định dạng do AI thực hiện. Mỗi nhận định về tài liệu đều ghi nguồn và mức đã đọc. Nhóm chịu trách nhiệm kiểm tra, quyết định và đo đạc thực tế.
+\end{notebox}
+
+% ================================================================= Phụ lục
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+
+\section{Tài liệu tham khảo (APA 7) và mức đã đọc}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Nguồn} & \textbf{Mức đã đọc} & \textbf{Dùng cho}\\
+\midrule
+Levy et al. (2017) & Toàn văn (§3–4) & PH1; K1, K2\\
+Zephyr Project (n.d.-a, n.d.-b) & Toàn trang & PH1, PH2\\
+Eclipse Foundation (n.d.) & Mục Memory Byte Pools & PH2; K3\\
+Linux Kernel Documentation (n.d.) & Mục Memory controller & PH3; K4, K6a\\
+Espressif Systems (2026) & Mã nguồn (\co{tasks.c} đọc một phần) & Mục 1.2; K1–K6\\
+Puaut (2002); Masmano et al. (2004) & Abstract & PH4\\
+Inam et al. (2011); Rajkumar et al. (1997); Lipari \& Bini (2003) & Abstract & PH5\\
+Musaddiq et al. (2018) & Abstract & Bối cảnh\\
+Kim, C. H. et al. (2018); Kim, H. \& Rajkumar (2013); Giannessi et al. (2024) & Chỉ metadata & Đọc thêm, \textbf{chưa trích nội dung}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begingroup
+\small
+\setlength{\parskip}{0.35em}
+\setlength{\leftskip}{1.5em}\setlength{\parindent}{-1.5em}
+
+Eclipse Foundation. (n.d.). \emph{Eclipse ThreadX RTOS documentation, Chapter 3: Functional components of ThreadX — Memory byte pools}. GitHub. \url{https://github.com/eclipse-threadx/rtos-docs/blob/main/rtos-docs/threadx/chapter3.md}
+
+Espressif Systems. (2026). \emph{ESP-IDF source code: components/freertos (heap\_idf.c, FreeRTOS-Kernel/tasks.c, esp\_additions/include/freertos/idf\_additions.h), components/esp\_hw\_support/include/esp\_cpu.h, components/heap/include/esp\_heap\_caps.h} [Source code, master branch, accessed 2026-12-18]. GitHub. \url{https://github.com/espressif/esp-idf}
+
+Giannessi, R., Biondi, A., \& Biasci, A. (2024). RT-Mimalloc: A new look at dynamic memory allocation for real-time systems. In \emph{Proceedings of the IEEE Real-Time and Embedded Technology and Applications Symposium (RTAS 2024)}. \url{https://doi.org/10.1109/RTAS61025.2024.00022}
+
+Inam, R., Mäki-Turja, J., Sjödin, M., Ashjaei, M., \& Afshar, S. (2011). Support for hierarchical scheduling in FreeRTOS. In \emph{Proceedings of the IEEE 16th Conference on Emerging Technologies \& Factory Automation (ETFA 2011)}. \url{https://doi.org/10.1109/ETFA.2011.6059016}
+
+Kim, C. H., Kim, T., Choi, H., Gu, Z., Lee, B., Zhang, X., \& Xu, D. (2018). Securing real-time microcontroller systems through customized memory view switching. In \emph{Proceedings of the Network and Distributed System Security Symposium (NDSS 2018)}. \url{https://doi.org/10.14722/ndss.2018.23107}
+
+Kim, H., \& Rajkumar, R. (2013). Memory reservation and shared page management for real-time systems. \emph{Journal of Systems Architecture}. \url{https://doi.org/10.1016/j.sysarc.2013.07.002}
+
+Levy, A., Campbell, B., Ghena, B., Giffin, D. B., Pannuto, P., Dutta, P., \& Levis, P. (2017). Multiprogramming a 64 kB computer safely and efficiently. In \emph{Proceedings of the 26th Symposium on Operating Systems Principles (SOSP '17)}. ACM. \url{https://doi.org/10.1145/3132747.3132786}
+
+Linux Kernel Documentation. (n.d.). \emph{Control Group v2 — Memory}. \url{https://docs.kernel.org/admin-guide/cgroup-v2.html}
+
+Lipari, G., \& Bini, E. (2003). Resource partitioning among real-time applications. In \emph{Proceedings of the 15th Euromicro Conference on Real-Time Systems (ECRTS 2003)}. \url{https://doi.org/10.1109/EMRTS.2003.1212738}
+
+Masmano, M., Ripoll, I., Crespo, A., \& Real, J. (2004). TLSF: A new dynamic memory allocator for real-time systems. In \emph{Proceedings of the 16th Euromicro Conference on Real-Time Systems (ECRTS 2004)}. \url{https://doi.org/10.1109/EMRTS.2004.1311009}
+
+Musaddiq, A., Zikria, Y. B., Hahm, O., Yu, H., Bashir, A. K., \& Kim, S. W. (2018). A survey on resource management in IoT operating systems. \emph{IEEE Access}, \emph{6}. \url{https://doi.org/10.1109/ACCESS.2018.2808324}
+
+Puaut, I. (2002). Real-time performance of dynamic memory allocation algorithms. In \emph{Proceedings of the 14th Euromicro Conference on Real-Time Systems (ECRTS 2002)}. \url{https://doi.org/10.1109/EMRTS.2002.1019184}
+
+Rajkumar, R., Juvva, K., Molano, A., \& Oikawa, S. (1997). Resource kernels: A resource-centric approach to real-time and multimedia systems. In \emph{Proceedings of SPIE — Multimedia Computing and Networking 1998}. \url{https://doi.org/10.1117/12.298417}
+
+Zephyr Project. (n.d.-a). \emph{Memory heaps}. \url{https://docs.zephyrproject.org/latest/kernel/memory_management/heap.html}
+
+Zephyr Project. (n.d.-b). \emph{Memory protection design: Memory domains and thread resource pools}. \url{https://docs.zephyrproject.org/latest/kernel/usermode/memory_domain.html}
+
+\endgroup
+
+\section{Bản đồ tệp trong repo theo tầng}
+
+\begingroup\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.0cm}c>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+\textbf{Đường dẫn} & \textbf{Tầng} & \textbf{Hiện trạng} & \textbf{Đề xuất}\\
+\midrule
+\endhead
+\rowcolor{kred!7}\co{components/freertos/} \textbf{(mới)} & \KTAG & chưa có & Override từ IDF đã khóa + patch K1–K5\\
+\rowcolor{kred!7}\quad \co{FreeRTOS-Kernel/tasks.c} & \KTAG & — & K1, K3, K5\\
+\rowcolor{kred!7}\quad \co{heap_idf.c} & \KTAG & — & K2 (gọi K4)\\
+\rowcolor{kred!7}\quad \co{FreeRTOS.h}, \co{task.h} (thư mục \co{include/freertos/}) & \KTAG & — & \co{StaticTask_t}, \co{TaskStatus_t}, API mới\\
+\rowcolor{kred!7}\quad \co{memdom.c}, \co{memdom.h} \textbf{(mới)} & \KTAG & — & Bảng domain, record, pool B, hàng đợi chờ\\
+\rowcolor{kred!7}\quad \co{Kconfig} của component & \KTAG & — & \co{CONFIG_FREERTOS_MEMDOM*}\\
+\rowcolor{kblue!6}\co{components/adaptive_heap/} & \ATAG & Allocator 8~KiB & Giữ làm baseline hồi quy\\
+\rowcolor{kblue!6}\co{components/demo_pool/} & \ATAG & Pool 256~B × 32 & Giữ (so sánh với K4)\\
+\rowcolor{kblue!6}\co{main/camera_demo.c} & \ATAG & \co{ah_*}, task/queue tĩnh & Tạo động trong domain; \co{pvMemDomainAlloc}\\
+\rowcolor{kblue!6}\co{main/kernel_domain_tests.c} \textbf{(mới)} & \ATAG & — & T01–T28, chỉ API chuẩn\\
+\rowcolor{kblue!6}\co{main/main.c}, \co{Kconfig.projbuild} & \ATAG & Chọn chế độ & Thêm chế độ M0–M4, W1–W3\\
+\rowcolor{kblue!6}\co{main/allocator_tests.c}, \co{experiments.c}, \co{heap_lab.c}, \co{legacy_pool_demo.c} & \ATAG & Test và thực nghiệm cũ & Giữ nguyên\\
+\rowcolor{kblue!6}\co{tools/} & \ATAG & Thu và phân tích log & Thêm parser cho log kernel\\
+\co{sdkconfig.defaults} & cấu hình & HZ=100, SPIRAM tắt & HZ=1000, bật SPIRAM, bật MEMDOM\\
+\rowcolor{kamber!8}\co{$IDF_PATH} (ESP-IDF) & \STAG & v6.1 (chưa khóa SHA) & Khóa SHA, không sửa\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Nhật ký tìm kiếm (để tái lập)}
+\small
+\begin{itemize}
+\item \textbf{Công cụ}: \texttt{paper-search} (openags/paper-search-mcp, cài cục bộ), ngày 18/12/2026. Nguồn: OpenAlex, Crossref, DBLP, Semantic Scholar (Semantic Scholar bị giới hạn tốc độ 429). Tối đa 6 kết quả mỗi nguồn cho mỗi truy vấn.
+\item \textbf{Truy vấn}: resource kernels resource-centric approach real-time multimedia systems; TLSF dynamic storage allocator real-time systems; multiprogramming a 64kB computer safely and efficiently Tock; compartmentalization microcontroller memory isolation RTOS; FreeRTOS kernel memory protection isolation tasks; dynamic memory allocation real-time embedded systems per-task memory partition; memory reservation real-time operating system; FreeRTOS ESP32 memory management; real-time performance of dynamic memory allocation algorithms; ACES automatic compartments for embedded systems; dynamic storage allocation a survey and critical review; hierarchical scheduling FreeRTOS implementation; priority inversion dynamic memory allocation real-time blocking; mixed-criticality memory isolation embedded operating system; memory cgroup kernel memory accounting isolation containers; external memory PSRAM microcontroller heap allocation.
+\item \textbf{Tiêu chí chọn}: liên quan trực tiếp tới (a) tính phí hoặc phân vùng bộ nhớ ở mức kernel, (b) cấp phát chờ hoặc thời gian bị chặn, (c) tiền lệ sửa FreeRTOS.
+\item \textbf{Đọc trực tiếp}: bài Tock (PDF toàn văn); tài liệu Zephyr, ThreadX, cgroup v2; mã ESP-IDF; repo \co{lmhtung/os-final-term-project} @ \co{9e50b2a}.
+\end{itemize}
+
+\end{document}
