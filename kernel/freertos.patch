@@ -1,0 +1,1051 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -59,6 +59,9 @@
+ # Add common source files
+ list(APPEND srcs
+     "heap_idf.c")
++if(CONFIG_FREERTOS_MEMDOM)
++    list(APPEND srcs "memdom.c")
++endif()
+ 
+ if((arch STREQUAL "xtensa") OR (arch STREQUAL "riscv"))
+     list(APPEND srcs
+--- a/FreeRTOS-Kernel/include/freertos/FreeRTOS.h
++++ b/FreeRTOS-Kernel/include/freertos/FreeRTOS.h
+@@ -1330,6 +1330,14 @@
+     #if ( configUSE_POSIX_ERRNO == 1 )
+         int iDummy22;
+     #endif
++#if CONFIG_FREERTOS_MEMDOM
++    UBaseType_t uxDummyDomain, uxDummyCharge;
++    uint8_t ucDummyWait;
++#if CONFIG_FREERTOS_MEMDOM_MODE >= 6
++    uint8_t ucDummyBudget;
++    void *pxDummyDomain[2];
++#endif
++#endif
+ } StaticTask_t;
+ 
+ /*
+--- a/FreeRTOS-Kernel/include/freertos/task.h
++++ b/FreeRTOS-Kernel/include/freertos/task.h
+@@ -179,6 +179,10 @@
+     #if ( configTASKLIST_INCLUDE_COREID == 1 )
+         BaseType_t xCoreID;                       /**< Core this task is pinned to (0, 1, or tskNO_AFFINITY). If configNUMBER_OF_CORES == 1, this will always be 0. */
+     #endif
++#if CONFIG_FREERTOS_MEMDOM
++    UBaseType_t uxMemDomain;
++    uint8_t ucMemWaitReason;
++#endif
+ } TaskStatus_t;
+ 
+ /** Possible return values for eTaskConfirmSleepModeStatus(). */
+--- a/FreeRTOS-Kernel/tasks.c
++++ b/FreeRTOS-Kernel/tasks.c
+@@ -374,7 +374,22 @@
+  * Place the task represented by pxTCB into the appropriate ready list for
+  * the task.  It is inserted at the end of the list.
+  */
++#if CONFIG_FREERTOS_MEMDOM
++    #define memdomClearWait(tcb) ( (tcb)->ucMemWaitReason = 0 )
++#else
++    #define memdomClearWait(tcb) ( (void) 0 )
++    #define prvMemDomainTaskAdded(tcb) ( (void) 0 )
++    #define prvMemDomainTaskRemoved(tcb) ( (void) 0 )
++    #define prvMemDomainTaskSuspended(tcb) ( (void) 0 )
++#endif
++/* Giving back a mutex must not cancel a priority lent for memory budget. */
++#if CONFIG_FREERTOS_MEMDOM && CONFIG_FREERTOS_MEMDOM_MODE >= 6
++    #define memdomBasePriority(tcb, base) ( (tcb)->ucBudgetPriority > (base) ? (tcb)->ucBudgetPriority : (base) )
++#else
++    #define memdomBasePriority(tcb, base) ( base )
++#endif
+ #define prvAddTaskToReadyList( pxTCB )                                                                 \
++    memdomClearWait( pxTCB ); \
+     traceMOVED_TASK_TO_READY_STATE( pxTCB );                                                           \
+     taskRECORD_READY_PRIORITY( ( pxTCB )->uxPriority );                                                \
+     listINSERT_END( &( pxReadyTasksLists[ ( pxTCB )->uxPriority ] ), &( ( pxTCB )->xStateListItem ) ); \
+@@ -484,11 +499,26 @@
+     #if ( configUSE_POSIX_ERRNO == 1 )
+         int iTaskErrno;
+     #endif
++#if CONFIG_FREERTOS_MEMDOM
++    UBaseType_t uxMemDomain, uxChargeTo;
++    uint8_t ucMemWaitReason;
++#if CONFIG_FREERTOS_MEMDOM_MODE >= 6
++    uint8_t ucBudgetPriority;
++    struct tskTaskControlBlock *pxDomainNext, *pxDomainPrev;
++#endif
++#endif
+ } tskTCB;
+ 
+ /* The old tskTCB name is maintained above then typedefed to the new TCB_t name
+  * below to enable the use of older kernel aware debuggers. */
+ typedef tskTCB TCB_t;
++#if CONFIG_FREERTOS_MEMDOM
++    #include "freertos/memdom.h"
++    _Static_assert(sizeof(StaticTask_t) == sizeof(TCB_t), "Static TCB layout mismatch");
++    static void prvMemDomainTaskAdded(TCB_t *task);
++    static void prvMemDomainTaskRemoved(TCB_t *task);
++    static void prvMemDomainTaskSuspended(TCB_t *task);
++#endif
+ 
+ /*lint -save -e956 A manual analysis and inspection has been used to determine
+  * which static variables must be declared volatile. */
+@@ -1037,6 +1067,15 @@
+         uxPriority &= ~portPRIVILEGE_BIT;
+     #endif /* portUSING_MPU_WRAPPERS == 1 */
+ 
++    #if CONFIG_FREERTOS_MEMDOM
++        pxNewTCB->uxMemDomain = uxMemDomainChargeTarget();
++        pxNewTCB->uxChargeTo = pxNewTCB->uxMemDomain;
++        pxNewTCB->ucMemWaitReason = MEMWAIT_NONE;
++        #if MEMDOM_MODE >= 6
++            pxNewTCB->ucBudgetPriority = 0;
++        #endif
++    #endif
++
+     /* Avoid dependency on memset() if it is not required. */
+     #if ( tskSET_NEW_STACKS_TO_KNOWN_VALUE == 1 )
+     {
+@@ -1237,6 +1276,7 @@
+     taskENTER_CRITICAL( &xKernelLock );
+     {
+         uxCurrentNumberOfTasks++;
++        prvMemDomainTaskAdded( pxNewTCB );
+ 
+         if( uxCurrentNumberOfTasks == ( UBaseType_t ) 1 )
+         {
+@@ -1373,6 +1413,8 @@
+             {
+                 mtCOVERAGE_TEST_MARKER();
+             }
++
++            prvMemDomainTaskRemoved( pxTCB );
+ 
+             /* Increment the uxTaskNumber also so kernel aware debuggers can
+              * detect that the task lists need re-generating.  This is done before
+@@ -1998,6 +2040,7 @@
+             }
+ 
+             vListInsertEnd( &xSuspendedTaskList, &( pxTCB->xStateListItem ) );
++            prvMemDomainTaskSuspended( pxTCB );
+ 
+             #if ( configUSE_TASK_NOTIFICATIONS == 1 )
+             {
+@@ -4650,6 +4693,10 @@
+         prvENTER_CRITICAL_SMP_ONLY( &xKernelLock );
+         {
+             pxTaskStatus->xHandle = ( TaskHandle_t ) pxTCB;
++            #if CONFIG_FREERTOS_MEMDOM
++                pxTaskStatus->uxMemDomain = pxTCB->uxMemDomain;
++                pxTaskStatus->ucMemWaitReason = pxTCB->ucMemWaitReason;
++            #endif
+             pxTaskStatus->pcTaskName = ( const char * ) &( pxTCB->pcTaskName[ 0 ] );
+             pxTaskStatus->uxCurrentPriority = pxTCB->uxPriority;
+             pxTaskStatus->pxStackBase = pxTCB->pxStack;
+@@ -5181,7 +5228,7 @@
+                         /* Disinherit the priority before adding the task into the
+                          * new  ready list. */
+                         traceTASK_PRIORITY_DISINHERIT( pxTCB, pxTCB->uxBasePriority );
+-                        pxTCB->uxPriority = pxTCB->uxBasePriority;
++                        pxTCB->uxPriority = memdomBasePriority( pxTCB, pxTCB->uxBasePriority );
+ 
+                         /* Reset the event list item value.  It cannot be in use for
+                          * any other purpose if this task is running, and it must be
+@@ -5254,6 +5301,8 @@
+                 {
+                     uxPriorityToUse = pxTCB->uxBasePriority;
+                 }
++
++                uxPriorityToUse = memdomBasePriority( pxTCB, uxPriorityToUse );
+ 
+                 /* Does the priority need to change? */
+                 if( pxTCB->uxPriority != uxPriorityToUse )
+@@ -6481,3 +6530,7 @@
+     #endif
+ 
+ #endif /* if ( configINCLUDE_FREERTOS_TASK_C_ADDITIONS_H == 1 ) */
++
++#if CONFIG_FREERTOS_MEMDOM
++    #include "memdom_tasks.inc"
++#endif
+--- a/Kconfig
++++ b/Kconfig
+@@ -631,3 +631,23 @@
+         default 2 if !FREERTOS_UNICORE
+ 
+ endmenu # FreeRTOS
++
++menu "Kernel memory domains"
++    config FREERTOS_MEMDOM
++        bool "FreeRTOS memory domains on ESP32-S3"
++        depends on IDF_TARGET_ESP32S3 && !FREERTOS_UNICORE && !FREERTOS_SMP
++        default y
++        select FREERTOS_USE_TRACE_FACILITY
++    config FREERTOS_MEMDOM_MODE
++        int "1 track, 2 quota, 3 wait, 4 reserve, 5 adaptive PSRAM, 6 priority inheritance"
++        depends on FREERTOS_MEMDOM
++        range 1 6
++        default 5
++    config FREERTOS_MEMDOM_GUARD
++        bool "Hardware watchpoints around the reserve pool (debug)"
++        depends on FREERTOS_MEMDOM && FREERTOS_MEMDOM_MODE > 3
++        default n
++        help
++            Uses both CPU watchpoints of each core, so a debugger cannot use them.
++            FREERTOS_WATCHPOINT_END_OF_STACK keeps one for itself.
++endmenu
+--- a/esp_additions/idf_additions.c
++++ b/esp_additions/idf_additions.c
+@@ -19,6 +19,14 @@
+ #include "freertos/message_buffer.h"
+ #include "freertos/idf_additions.h"
+ #include "esp_heap_caps.h"
++#if CONFIG_FREERTOS_MEMDOM
++    #include "freertos/memdom.h"
++    #define memdomCapsMalloc pvMemDomainAllocCaps
++    #define memdomCapsFree vMemDomainFree
++#else
++    #define memdomCapsMalloc heap_caps_malloc
++    #define memdomCapsFree heap_caps_free
++#endif
+ #include "esp_log.h"
+ #include "freertos/portmacro.h"
+ 
+@@ -47,7 +55,7 @@
+ 
+         /* Allocate memory for the task's stack using the provided memory caps
+          * */
+-        pxStack = heap_caps_malloc( ( ( size_t ) usStackDepth ) * sizeof( StackType_t ), ( uint32_t ) uxMemoryCaps );
++        pxStack = memdomCapsMalloc( ( ( size_t ) usStackDepth ) * sizeof( StackType_t ), ( uint32_t ) uxMemoryCaps );
+ 
+         if( ( pxTaskBuffer == NULL ) || ( pxStack == NULL ) )
+         {
+@@ -71,7 +79,7 @@
+         return pdPASS;
+ 
+ err:
+-        heap_caps_free( pxStack );
++        memdomCapsFree( pxStack );
+         vPortFree( pxTaskBuffer );
+         return pdFAIL;
+     }
+@@ -134,7 +142,7 @@
+         configASSERT( puxStackBuffer != NULL );
+         configASSERT( pxTaskBuffer != NULL );
+ 
+-        heap_caps_free( puxStackBuffer );
++        memdomCapsFree( puxStackBuffer );
+         vPortFree( pxTaskBuffer );
+     }
+ 
+@@ -187,6 +195,9 @@
+              *
+              * 2. Have a post deletion hook/callback from the IDLE task to notify higher layers when it is safe to
+              *    perform activities such as clearing up the TCB and stack memories. (IDF-10522) */
++            #if CONFIG_FREERTOS_MEMDOM
++                ( void ) uxMemDomainSetChargeTarget( DOMAIN_SYSTEM );
++            #endif
+             if( xTaskCreatePinnedToCore( ( TaskFunction_t ) prvTaskDeleteWithCapsTask, "prvTaskDeleteWithCapsTask", configMINIMAL_STACK_SIZE, xCurrentTaskHandle, uxTaskPriorityGet( xTaskToDelete ), NULL, xPortGetCoreID() ) != pdFAIL )
+             {
+                 /* Although the current task should get preemted immediately when prvTaskDeleteWithCapsTask is created,
+@@ -225,7 +236,7 @@
+         uint8_t * pucQueueStorageBuffer;
+ 
+         /* Allocate memory for the queue using the provided memory caps */
+-        pxQueueBuffer = heap_caps_malloc( sizeof( StaticQueue_t ), ( uint32_t ) uxMemoryCaps );
++        pxQueueBuffer = memdomCapsMalloc( sizeof( StaticQueue_t ), ( uint32_t ) uxMemoryCaps );
+ 
+         if( uxItemSize == 0 )
+         {
+@@ -233,7 +244,7 @@
+         }
+         else
+         {
+-            pucQueueStorageBuffer = heap_caps_malloc( uxQueueLength * uxItemSize, ( uint32_t ) uxMemoryCaps );
++            pucQueueStorageBuffer = memdomCapsMalloc( uxQueueLength * uxItemSize, ( uint32_t ) uxMemoryCaps );
+         }
+ 
+         if( ( pxQueueBuffer == NULL ) || ( ( uxItemSize > 0 ) && ( pucQueueStorageBuffer == NULL ) ) )
+@@ -252,8 +263,8 @@
+         return xQueue;
+ 
+ err:
+-        heap_caps_free( pucQueueStorageBuffer );
+-        heap_caps_free( pxQueueBuffer );
++        memdomCapsFree( pucQueueStorageBuffer );
++        memdomCapsFree( pxQueueBuffer );
+         return NULL;
+     }
+ 
+@@ -277,8 +288,8 @@
+         vQueueDelete( xQueue );
+ 
+         /* Free the memory buffers */
+-        heap_caps_free( pxQueueBuffer );
+-        heap_caps_free( pucQueueStorageBuffer );
++        memdomCapsFree( pxQueueBuffer );
++        memdomCapsFree( pucQueueStorageBuffer );
+     }
+ 
+ #endif /* if ( configSUPPORT_STATIC_ALLOCATION == 1 ) */
+@@ -297,7 +308,7 @@
+         StaticSemaphore_t * pxSemaphoreBuffer;
+ 
+         /* Allocate memory for the semaphore using the provided memory caps */
+-        pxSemaphoreBuffer = heap_caps_malloc( sizeof( StaticSemaphore_t ), ( uint32_t ) uxMemoryCaps );
++        pxSemaphoreBuffer = memdomCapsMalloc( sizeof( StaticSemaphore_t ), ( uint32_t ) uxMemoryCaps );
+ 
+         if( pxSemaphoreBuffer == NULL )
+         {
+@@ -324,7 +335,7 @@
+ 
+         if( xSemaphore == NULL )
+         {
+-            heap_caps_free( pxSemaphoreBuffer );
++            memdomCapsFree( pxSemaphoreBuffer );
+         }
+ 
+         return xSemaphore;
+@@ -350,7 +361,7 @@
+         vSemaphoreDelete( xSemaphore );
+ 
+         /* Free the memory buffer */
+-        heap_caps_free( pxSemaphoreBuffer );
++        memdomCapsFree( pxSemaphoreBuffer );
+     }
+ 
+ #endif /* if ( configSUPPORT_STATIC_ALLOCATION == 1 ) */
+@@ -371,8 +382,8 @@
+ 
+         /* Allocate memory for the stream or message buffer using the provided
+          * memory caps */
+-        pxStaticStreamBuffer = heap_caps_malloc( sizeof( StaticStreamBuffer_t ), ( uint32_t ) uxMemoryCaps );
+-        pucStreamBufferStorageArea = heap_caps_malloc( xBufferSizeBytes, ( uint32_t ) uxMemoryCaps );
++        pxStaticStreamBuffer = memdomCapsMalloc( sizeof( StaticStreamBuffer_t ), ( uint32_t ) uxMemoryCaps );
++        pucStreamBufferStorageArea = memdomCapsMalloc( xBufferSizeBytes, ( uint32_t ) uxMemoryCaps );
+ 
+         if( ( pxStaticStreamBuffer == NULL ) || ( pucStreamBufferStorageArea == NULL ) )
+         {
+@@ -397,8 +408,8 @@
+         return xStreamBuffer;
+ 
+ err:
+-        heap_caps_free( pucStreamBufferStorageArea );
+-        heap_caps_free( pxStaticStreamBuffer );
++        memdomCapsFree( pucStreamBufferStorageArea );
++        memdomCapsFree( pxStaticStreamBuffer );
+         return NULL;
+     }
+ 
+@@ -439,9 +450,9 @@
+         }
+ 
+         /* Free the memory buffers */
+-        heap_caps_free( pxStaticStreamBuffer );
+-        heap_caps_free( pucStreamBufferStorageArea );
+-    }
+-
+-#endif /* if ( configSUPPORT_STATIC_ALLOCATION == 1 ) */
+-/*----------------------------------------------------------*/
++        memdomCapsFree( pxStaticStreamBuffer );
++        memdomCapsFree( pucStreamBufferStorageArea );
++    }
++
++#endif /* if ( configSUPPORT_STATIC_ALLOCATION == 1 ) */
++/*----------------------------------------------------------*/
+--- a/esp_additions/idf_additions_event_groups.c
++++ b/esp_additions/idf_additions_event_groups.c
+@@ -23,6 +23,14 @@
+ #include "freertos/event_groups.h"
+ #include "freertos/idf_additions.h"
+ #include "esp_heap_caps.h"
++#if CONFIG_FREERTOS_MEMDOM
++    #include "freertos/memdom.h"
++    #define memdomCapsMalloc pvMemDomainAllocCaps
++    #define memdomCapsFree vMemDomainFree
++#else
++    #define memdomCapsMalloc heap_caps_malloc
++    #define memdomCapsFree heap_caps_free
++#endif
+ 
+ /* ------------------------------ Event Groups ------------------------------ */
+ 
+@@ -34,7 +42,7 @@
+         StaticEventGroup_t * pxEventGroupBuffer;
+ 
+         /* Allocate memory for the event group using the provided memory caps */
+-        pxEventGroupBuffer = heap_caps_malloc( sizeof( StaticEventGroup_t ), uxMemoryCaps );
++        pxEventGroupBuffer = memdomCapsMalloc( sizeof( StaticEventGroup_t ), uxMemoryCaps );
+ 
+         if( pxEventGroupBuffer == NULL )
+         {
+@@ -46,7 +54,7 @@
+ 
+         if( xEventGroup == NULL )
+         {
+-            heap_caps_free( pxEventGroupBuffer );
++            memdomCapsFree( pxEventGroupBuffer );
+         }
+ 
+         return xEventGroup;
+@@ -72,7 +80,7 @@
+         vEventGroupDelete( xEventGroup );
+ 
+         /* Free the memory buffer */
+-        heap_caps_free( pxEventGroupBuffer );
++        memdomCapsFree( pxEventGroupBuffer );
+     }
+ 
+ #endif /* if ( configSUPPORT_STATIC_ALLOCATION == 1 ) */
+--- a/heap_idf.c
++++ b/heap_idf.c
+@@ -34,6 +34,9 @@
+ #endif
+ 
+ #include "esp_heap_caps.h"
++#if CONFIG_FREERTOS_MEMDOM
++    #include "freertos/memdom.h"
++#endif
+ 
+ #if !CONFIG_IDF_TARGET_LINUX
+ /* Memory util functions are not implemented in the Linux simulator */
+@@ -52,7 +55,11 @@
+      * users need to allocate FreeRTOS objects into external RAM, they should
+      * use the "static" equivalents of FreeRTOS API to create FreeRTOS objects
+      * (e.g., queues). */
++#if CONFIG_FREERTOS_MEMDOM
++    pvReturn = pvMemDomainAlloc(xWantedSize, portFREERTOS_HEAP_CAPS, 0);
++#else
+     pvReturn = heap_caps_malloc(xWantedSize, portFREERTOS_HEAP_CAPS);
++#endif
+ 
+     return pvReturn;
+ }
+@@ -60,7 +67,11 @@
+ 
+ void vPortFree(void * pv)
+ {
++#if CONFIG_FREERTOS_MEMDOM
++    vMemDomainFree(pv);
++#else
+     heap_caps_free(pv);
++#endif
+ }
+ /*-----------------------------------------------------------*/
+ 
+--- /dev/null
++++ b/memdom_tasks.inc
+@@ -0,0 +1,226 @@
++/* Compiled inside tasks.c. The same kernel lock protects admission and the
++ * event lists that timeout, deletion and resume can mutate on either core. */
++typedef struct {
++    List_t waiters[MEM_BANKS];
++    UBaseType_t count;
++#if MEMDOM_MODE >= 6
++    TCB_t *tasks;
++    bool boosted;
++#endif
++} DomainTasks;
++
++static DomainTasks domain_tasks[DOMAIN_COUNT];
++static bool domain_lists_ready;
++
++size_t xMemDomainSchedulerBytes(void)
++{
++    return sizeof(domain_tasks) + sizeof(domain_lists_ready);
++}
++
++UBaseType_t uxMemDomainChargeTarget(void)
++{
++    if (!xSchedulerRunning || portCHECK_IF_IN_ISR()) return DOMAIN_SYSTEM;
++    TCB_t *current = xTaskGetCurrentTaskHandle();
++    return current ? current->uxChargeTo : DOMAIN_SYSTEM;
++}
++
++/* Only the running task changes its own field, so no lock is needed. */
++UBaseType_t uxMemDomainSetChargeTarget(UBaseType_t domain)
++{
++    TCB_t *current = xTaskGetCurrentTaskHandle();
++    const UBaseType_t saved = current->uxChargeTo;
++    current->uxChargeTo = domain;
++    return saved;
++}
++
++UBaseType_t xTaskGetMemoryDomain(TaskHandle_t task)
++{
++    TCB_t *tcb = task ? task : xTaskGetCurrentTaskHandle();
++    return tcb ? tcb->uxMemDomain : DOMAIN_SYSTEM;
++}
++
++BaseType_t xTaskCreatePinnedToCoreInDomain(TaskFunction_t fn, const char *name, uint32_t stack,
++                                          void *arg, UBaseType_t priority, TaskHandle_t *handle,
++                                          BaseType_t core, UBaseType_t domain)
++{
++    if (domain >= DOMAIN_COUNT || portCHECK_IF_IN_ISR() || !xSchedulerRunning) return pdFAIL;
++    TCB_t *creator = xTaskGetCurrentTaskHandle();
++    if (creator->uxMemDomain != DOMAIN_SYSTEM && domain != creator->uxMemDomain) return pdFAIL;
++    const UBaseType_t saved = uxMemDomainSetChargeTarget(domain);
++    BaseType_t result = xTaskCreatePinnedToCore(fn, name, stack, arg, priority, handle, core);
++    uxMemDomainSetChargeTarget(saved);
++    return result;
++}
++
++void vMemDomainLock(void)
++{
++    taskENTER_CRITICAL(&xKernelLock);
++}
++
++void vMemDomainUnlock(void)
++{
++    taskEXIT_CRITICAL(&xKernelLock);
++}
++
++/* Every function below runs with xKernelLock held. */
++UBaseType_t uxMemDomainWaiters(UBaseType_t domain)
++{
++    if (!domain_lists_ready) return 0;
++    return listCURRENT_LIST_LENGTH(&domain_tasks[domain].waiters[MEM_SRAM]) +
++           listCURRENT_LIST_LENGTH(&domain_tasks[domain].waiters[MEM_PSRAM]);
++}
++
++/* Nobody inside the domain can release budget when all its tasks wait for it.
++ * Finite timeouts still break the cycle, so the event is recorded, not fatal. */
++static void detect_stall(UBaseType_t domain)
++{
++    const UBaseType_t waiting = uxMemDomainWaiters(domain);
++    if (waiting && waiting == domain_tasks[domain].count) vMemDomainRecordStall(domain);
++}
++
++#if MEMDOM_MODE >= 6
++static bool is_waiting(const TCB_t *task)
++{
++    const List_t *list = listLIST_ITEM_CONTAINER(&task->xEventListItem);
++    const DomainTasks *domain = &domain_tasks[task->uxMemDomain];
++    return list && (list == &domain->waiters[MEM_SRAM] || list == &domain->waiters[MEM_PSRAM]);
++}
++
++/* Same steps as xTaskPriorityInherit/vTaskPrioritySet, for any task and core. */
++static void change_priority(TCB_t *task, UBaseType_t priority)
++{
++    const UBaseType_t old = task->uxPriority;
++    const BaseType_t core = portGET_CORE_ID();
++    if (old == priority) return;
++    if (!(listGET_LIST_ITEM_VALUE(&task->xEventListItem) & taskEVENT_LIST_ITEM_VALUE_IN_USE)) {
++        listSET_LIST_ITEM_VALUE(&task->xEventListItem, (TickType_t)configMAX_PRIORITIES - priority);
++    }
++    const bool ready = listIS_CONTAINED_WITHIN(&pxReadyTasksLists[old], &task->xStateListItem);
++    if (ready && uxListRemove(&task->xStateListItem) == 0) {
++        taskRESET_READY_PRIORITY(old);
++    }
++    task->uxPriority = priority;
++    if (!ready) return;
++    prvAddTaskToReadyList(task);
++    if (taskIS_CURRENTLY_RUNNING_ON_CORE(task, core)) {
++        if (priority < old) portYIELD_WITHIN_API();
++    } else if (taskIS_CURRENTLY_RUNNING_ON_CORE(task, !core)) {
++        if (priority < old) taskYIELD_CORE(!core);
++    } else if (priority > old && taskIS_YIELD_REQUIRED(task, pdFALSE)) {
++        portYIELD_WITHIN_API();
++    }
++}
++
++/* Mutex inheritance uses uxPriority too. While a mutex is held the current value is
++ * kept, as FreeRTOS does, and the final give drops to memdomBasePriority. */
++static void lend_priority(TCB_t *task, UBaseType_t ceiling)
++{
++    UBaseType_t priority = task->uxMutexesHeld ? task->uxPriority : task->uxBasePriority;
++    task->ucBudgetPriority = ceiling;
++    change_priority(task, ceiling > priority ? ceiling : priority);
++}
++
++/* The kernel cannot know which task will release a block: a producer allocates what
++ * a consumer frees. Every task of the domain that does not wait for budget therefore
++ * runs at the priority of the highest waiter. Cost is linear in the domain's tasks. */
++static void refresh_inheritance(UBaseType_t id)
++{
++    DomainTasks *domain = &domain_tasks[id];
++    if (!domain->boosted && uxMemDomainWaiters(id) == 0) return;
++    UBaseType_t ceiling = 0;
++    for (TCB_t *task = domain->tasks; task; task = task->pxDomainNext) {
++        if (!is_waiting(task)) continue;
++        lend_priority(task, 0);
++        if (task->uxPriority > ceiling) ceiling = task->uxPriority;
++    }
++    for (TCB_t *task = domain->tasks; task; task = task->pxDomainNext) {
++        if (!is_waiting(task)) lend_priority(task, ceiling);
++    }
++    domain->boosted = ceiling != 0;
++}
++#else
++static inline void refresh_inheritance(UBaseType_t id)
++{
++    (void)id;
++}
++#endif
++
++static void prvMemDomainTaskAdded(TCB_t *task)
++{
++    if (!domain_lists_ready) {
++        for (unsigned id = 0; id < DOMAIN_COUNT; ++id) {
++            for (unsigned bank = 0; bank < MEM_BANKS; ++bank) vListInitialise(&domain_tasks[id].waiters[bank]);
++        }
++        domain_lists_ready = true;
++    }
++    if (task->uxMemDomain == DOMAIN_SYSTEM) return;
++    DomainTasks *domain = &domain_tasks[task->uxMemDomain];
++    ++domain->count;
++#if MEMDOM_MODE >= 6
++    task->pxDomainPrev = NULL;
++    task->pxDomainNext = domain->tasks;
++    if (domain->tasks) domain->tasks->pxDomainPrev = task;
++    domain->tasks = task;
++#endif
++    refresh_inheritance(task->uxMemDomain);
++}
++
++/* vTaskDelete has already taken the task off its event list. */
++static void prvMemDomainTaskRemoved(TCB_t *task)
++{
++    if (task->uxMemDomain == DOMAIN_SYSTEM) return;
++    DomainTasks *domain = &domain_tasks[task->uxMemDomain];
++    --domain->count;
++#if MEMDOM_MODE >= 6
++    if (task->pxDomainPrev) task->pxDomainPrev->pxDomainNext = task->pxDomainNext;
++    else domain->tasks = task->pxDomainNext;
++    if (task->pxDomainNext) task->pxDomainNext->pxDomainPrev = task->pxDomainPrev;
++#endif
++    refresh_inheritance(task->uxMemDomain);
++    detect_stall(task->uxMemDomain);
++}
++
++/* A suspended waiter no longer waits, so it must stop lending its priority. */
++static void prvMemDomainTaskSuspended(TCB_t *task)
++{
++    task->ucMemWaitReason = MEMWAIT_NONE;
++    if (task->uxMemDomain != DOMAIN_SYSTEM) refresh_inheritance(task->uxMemDomain);
++}
++
++/* The IDF Xtensa port defers the yield until the outer critical section exits. */
++void vMemDomainBlock(UBaseType_t domain, unsigned bank, TickType_t ticks)
++{
++    TCB_t *current = pxCurrentTCBs[portGET_CORE_ID()];
++    /* The other core may have deleted this task a moment ago. Blocking now would take it
++     * off the termination list and Idle would never free it. Leave the CPU instead. */
++    if (listIS_CONTAINED_WITHIN(&xTasksWaitingTermination, &current->xStateListItem)) {
++        portYIELD_WITHIN_API();
++        return;
++    }
++#if MEMDOM_MODE >= 6
++    lend_priority(current, 0); /* The event list is sorted by the waiter's own priority. */
++#endif
++    current->ucMemWaitReason = MEMWAIT_QUOTA;
++    vTaskPlaceOnEventList(&domain_tasks[domain].waiters[bank], ticks);
++    refresh_inheritance(domain);
++    detect_stall(domain);
++    portYIELD_WITHIN_API();
++}
++
++/* Timeout, abort and resume leave the list without passing through a release. */
++void vMemDomainUnblocked(UBaseType_t domain)
++{
++    refresh_inheritance(domain);
++}
++
++void vMemDomainWake(UBaseType_t domain, unsigned bank)
++{
++    List_t *list = &domain_tasks[domain].waiters[bank];
++    if (!domain_lists_ready || listLIST_IS_EMPTY(list)) return;
++    BaseType_t yield = pdFALSE;
++    while (!listLIST_IS_EMPTY(list)) {
++        if (xTaskRemoveFromEventList(list)) yield = pdTRUE;
++    }
++    refresh_inheritance(domain);
++    if (yield) portYIELD_WITHIN_API();
++}
+--- /dev/null
++++ b/memdom.c
+@@ -0,0 +1,317 @@
++/* Domain accounting inside the IDF FreeRTOS heap port. */
++#include "freertos/memdom.h"
++#include "esp_cpu.h"
++#include <stdint.h>
++#include <string.h>
++
++enum {
++    KIB = 1024, BUCKETS = 64,
++    /* Separate shares: many small blocks of A must not use up the records of B. */
++    RECORDS_A = 144, RECORDS_B = 48, MAX_RECORDS = RECORDS_A + RECORDS_B,
++    PSRAM_MIN = 2048 * KIB, PSRAM_STEP = 512 * KIB, PSRAM_MAX = 7680 * KIB,
++    SRAM_A = 304 * KIB, SRAM_B = 24 * KIB,
++};
++
++typedef struct {
++    void *ptr;
++    size_t charge;
++    uint8_t owner, bank;
++    uint16_t next;
++} Record;
++
++typedef struct {
++    MemDomainStats stats;
++} Domain;
++
++#define SRAM_CAPS (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
++#define PSRAM_CAPS (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
++
++static Domain domains[DOMAIN_COUNT];
++/* Index zero terminates both the free list and the pointer hash chains. */
++static Record records[MAX_RECORDS + 1];
++static uint16_t free_head, buckets[BUCKETS];
++#if CONFIG_FREERTOS_MEMDOM_GUARD
++/* A watchpoint covers at most 64 naturally aligned bytes. */
++enum { GUARD_BYTES = 64 };
++static _Alignas(GUARD_BYTES) struct {
++    uint8_t head[GUARD_BYTES];
++    uint8_t blocks[MEM_POOL_BLOCKS][MEM_POOL_BYTES];
++    uint8_t tail[GUARD_BYTES];
++} guarded;
++_Static_assert(sizeof(guarded) == sizeof(guarded.blocks) + 2 * GUARD_BYTES, "Guards must touch the pool");
++#define reserve guarded.blocks
++#else
++static _Alignas(16) uint8_t reserve[MEM_POOL_BLOCKS][MEM_POOL_BYTES];
++#endif
++static uint32_t available;
++static bool initialized;
++
++static void init_locked(void)
++{
++    if (initialized) return;
++    memset(buckets, 0, sizeof(buckets));
++    for (unsigned i = 1; i < MAX_RECORDS; ++i) records[i].next = i + 1;
++    records[MAX_RECORDS].next = 0;
++    free_head = 1;
++    available = (1u << MEM_POOL_BLOCKS) - 1u;
++    for (unsigned i = DOMAIN_A; i <= DOMAIN_B; ++i) {
++        Domain *domain = &domains[i];
++        domain->stats.record_limit = i == DOMAIN_A ? RECORDS_A : RECORDS_B;
++        for (unsigned j = 0; j < MEM_BANKS; ++j) {
++            MemBankStats *s = &domain->stats.bank[j];
++            s->hard_limit = j == MEM_SRAM ? (i == DOMAIN_A ? SRAM_A : SRAM_B) : PSRAM_MAX;
++            if (MEMDOM_MODE == 1) s->hard_limit = SIZE_MAX;
++            s->limit = s->hard_limit;
++        }
++    }
++    if (MEMDOM_MODE >= 5) domains[DOMAIN_A].stats.bank[MEM_PSRAM].limit = PSRAM_MIN;
++    initialized = true;
++}
++
++size_t xMemDomainMetadataBytes(void)
++{
++    return sizeof(domains) + sizeof(records) + sizeof(buckets) + sizeof(free_head)
++           + sizeof(available) + sizeof(initialized) + xMemDomainSchedulerBytes();
++}
++
++BaseType_t xMemDomainStats(UBaseType_t domain, MemDomainStats *out)
++{
++    if (!out || domain >= DOMAIN_COUNT || portCHECK_IF_IN_ISR()) return pdFALSE;
++    vMemDomainLock();
++    init_locked();
++    *out = domains[domain].stats;
++    vMemDomainUnlock();
++    return pdTRUE;
++}
++
++/* Start a measurement epoch only after test tasks and their Idle cleanup finish. */
++BaseType_t xMemDomainResetMetrics(void)
++{
++    if (portCHECK_IF_IN_ISR() || uxMemDomainChargeTarget() != DOMAIN_SYSTEM) return pdFALSE;
++    vMemDomainLock();
++    init_locked();
++    for (unsigned id = DOMAIN_A; id <= DOMAIN_B; ++id) {
++        for (unsigned bank = 0; bank < MEM_BANKS; ++bank) {
++            const MemBankStats *stats = &domains[id].stats.bank[bank];
++            if (stats->used || stats->pending || domains[id].stats.pool_live || uxMemDomainWaiters(id)) {
++                vMemDomainUnlock();
++                return pdFALSE;
++            }
++        }
++    }
++    memset(domains, 0, sizeof(domains));
++    initialized = false;
++    init_locked();
++    vMemDomainUnlock();
++    return pdTRUE;
++}
++
++BaseType_t xMemDomainPoolAddress(const void *ptr)
++{
++    return MEMDOM_MODE >= 4 && (uintptr_t)ptr - (uintptr_t)reserve < sizeof(reserve);
++}
++
++static void *pool_take_locked(void)
++{
++    MemDomainStats *stats = &domains[DOMAIN_B].stats;
++    if (!available) {
++        ++stats->pool_fallbacks;
++        return NULL;
++    }
++    const unsigned index = __builtin_ctz(available);
++    available &= ~(1u << index);
++    ++stats->pool_hits;
++    ++stats->pool_live;
++    if (stats->pool_live > stats->pool_peak) stats->pool_peak = stats->pool_live;
++    return reserve[index];
++}
++
++static unsigned bucket_for(const void *ptr)
++{
++    uintptr_t address = (uintptr_t)ptr;
++    return ((address >> 4) ^ (address >> 12)) % BUCKETS;
++}
++
++/* Grow after a producer has actually waited for a release. Oversized single
++ * requests may need more than one step even when the bank is empty. */
++static bool fits_locked(MemBankStats *stats, size_t charge, bool waited)
++{
++    const size_t committed = stats->used + stats->pending;
++    if (charge > stats->hard_limit - committed) return false;
++    if (stats->limit < stats->hard_limit && (waited || charge > stats->limit)) {
++        const size_t target = charge > stats->limit ? charge : stats->limit + PSRAM_STEP;
++        const size_t rounded = (target + PSRAM_STEP - 1) / PSRAM_STEP * PSRAM_STEP;
++        stats->limit = rounded < stats->hard_limit ? rounded : stats->hard_limit;
++        ++stats->expansions;
++    }
++    return charge <= stats->limit - committed;
++}
++
++/* Called by tasks.c with the lock held. */
++void vMemDomainRecordStall(UBaseType_t domain)
++{
++    ++domains[domain].stats.stalls;
++}
++
++static void retire_record_locked(unsigned owner, uint16_t slot)
++{
++    records[slot].next = free_head;
++    free_head = slot;
++    --domains[owner].stats.records;
++}
++
++static void *allocate_backend(unsigned owner, unsigned bank, size_t size, size_t charge,
++                              uint32_t caps, uint16_t slot)
++{
++    /* Slot and pending bytes are reserved before leaving the critical section. */
++    void *ptr = heap_caps_malloc(size, caps);
++    Domain *domain = &domains[owner];
++    MemBankStats *stats = &domain->stats.bank[bank];
++    vMemDomainLock();
++    stats->pending -= charge;
++    if (ptr) {
++        unsigned bucket = bucket_for(ptr);
++        records[slot] = (Record){ptr, charge, owner, bank, buckets[bucket]};
++        buckets[bucket] = slot;
++        stats->used += charge;
++        if (stats->used > stats->peak) stats->peak = stats->used;
++    } else {
++        retire_record_locked(owner, slot);
++        ++stats->no_block;
++        vMemDomainWake(owner, bank);
++    }
++    vMemDomainUnlock();
++    return ptr;
++}
++
++static void *allocate(size_t bytes, uint32_t caps, TickType_t wait)
++{
++    const unsigned owner = uxMemDomainChargeTarget();
++    if (wait && (owner == DOMAIN_SYSTEM || xTaskGetSchedulerState() != taskSCHEDULER_RUNNING)) return NULL;
++    if (owner == DOMAIN_SYSTEM) return heap_caps_malloc(bytes, caps);
++
++    const unsigned bank = (caps & MALLOC_CAP_SPIRAM) ? MEM_PSRAM : MEM_SRAM;
++    const size_t charge = (bytes + 15u) & ~(size_t)15u;
++    Domain *domain = &domains[owner];
++    MemBankStats *stats = &domain->stats.bank[bank];
++    TimeOut_t timeout;
++    bool waited = false;
++    if (wait) vTaskSetTimeOutState(&timeout);
++    vMemDomainLock();
++    init_locked();
++    for (;;) {
++        if (MEMDOM_MODE >= 4 && owner == DOMAIN_B && caps == SRAM_CAPS && bytes <= MEM_POOL_BYTES) {
++            void *ptr = pool_take_locked();
++            if (ptr) {
++                vMemDomainUnlock();
++                return ptr;
++            }
++        }
++        if (fits_locked(stats, charge, waited)) break;
++        ++stats->quota;
++        if (MEMDOM_MODE < 3 || !wait || charge > stats->hard_limit) {
++            vMemDomainUnlock();
++            return NULL;
++        }
++        if (xTaskCheckForTimeOut(&timeout, &wait)) {
++            ++stats->timeouts;
++            vMemDomainUnlock();
++            return NULL;
++        }
++        const TickType_t start = xTaskGetTickCount();
++        ++stats->waits;
++        vMemDomainBlock(owner, bank, wait);
++        vMemDomainUnlock();
++        vMemDomainLock();
++        vMemDomainUnblocked(owner);
++        waited = true;
++        stats->wait_ticks += xTaskGetTickCount() - start;
++    }
++    /* The shares add up to MAX_RECORDS, so a free slot always exists below the limit. */
++    if (domain->stats.records >= domain->stats.record_limit) {
++        ++stats->no_record;
++        vMemDomainUnlock();
++        return NULL;
++    }
++    uint16_t slot = free_head;
++    free_head = records[slot].next;
++    if (++domain->stats.records > domain->stats.record_peak) domain->stats.record_peak = domain->stats.records;
++    stats->pending += charge;
++    vMemDomainUnlock();
++    return allocate_backend(owner, bank, bytes, charge, caps, slot);
++}
++
++void *pvMemDomainAlloc(size_t bytes, uint32_t caps, TickType_t wait)
++{
++    if (bytes == 0 || bytes > SIZE_MAX - 15 || wait == portMAX_DELAY) return NULL;
++    if (caps == MALLOC_CAP_8BIT) caps |= MALLOC_CAP_INTERNAL;
++    if (caps != SRAM_CAPS && caps != PSRAM_CAPS) return NULL;
++    return allocate(bytes, caps, wait);
++}
++
++void *pvMemDomainAllocCaps(size_t bytes, uint32_t caps)
++{
++    if (bytes == 0 || bytes > SIZE_MAX - 15) return NULL;
++    return allocate(bytes, caps, 0);
++}
++
++BaseType_t xMemDomainGuardCore(void)
++{
++#if CONFIG_FREERTOS_MEMDOM_GUARD
++    const int core = esp_cpu_get_core_id();
++    if (MEMDOM_MODE < 4 || esp_cpu_set_watchpoint(0, guarded.head, GUARD_BYTES, ESP_CPU_WATCHPOINT_STORE) != ESP_OK) {
++        return pdFALSE;
++    }
++#if !CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK /* That option owns the second watchpoint. */
++    if (esp_cpu_set_watchpoint(1, guarded.tail, GUARD_BYTES, ESP_CPU_WATCHPOINT_STORE) != ESP_OK) return pdFALSE;
++#endif
++    return esp_cpu_get_core_id() == core;
++#else
++    return pdFALSE;
++#endif
++}
++
++void vMemDomainFree(void *ptr)
++{
++    if (!ptr) return;
++    vMemDomainLock();
++    if (xMemDomainPoolAddress(ptr)) {
++        const uintptr_t offset = (uintptr_t)ptr - (uintptr_t)reserve;
++        const uint32_t bit = 1u << (offset / MEM_POOL_BYTES);
++        if (offset % MEM_POOL_BYTES == 0 && !(available & bit)) {
++            available |= bit;
++            --domains[DOMAIN_B].stats.pool_live;
++            vMemDomainWake(DOMAIN_B, MEM_SRAM);
++        }
++        vMemDomainUnlock();
++        return;
++    }
++
++    uint16_t *link = &buckets[bucket_for(ptr)];
++    while (*link && records[*link].ptr != ptr) link = &records[*link].next;
++    if (!*link) {
++        /* SYSTEM allocations, including the ones made before scheduler startup. */
++        vMemDomainUnlock();
++        heap_caps_free(ptr);
++        return;
++    }
++    const uint16_t slot = *link;
++    const Record old = records[slot];
++    *link = old.next;
++    vMemDomainUnlock();
++
++    heap_caps_free(ptr);
++    /* Another core may already have reused ptr. Retire the saved slot only. */
++    vMemDomainLock();
++    retire_record_locked(old.owner, slot);
++    Domain *domain = &domains[old.owner];
++    MemBankStats *stats = &domain->stats.bank[old.bank];
++    stats->used -= old.charge;
++    if (MEMDOM_MODE >= 5 && old.owner == DOMAIN_A && old.bank == MEM_PSRAM &&
++        stats->limit > PSRAM_MIN && stats->used + stats->pending <= stats->limit / 2) {
++        stats->limit = stats->used + stats->pending == 0 ? PSRAM_MIN : stats->limit - PSRAM_STEP;
++        ++stats->contractions;
++    }
++    vMemDomainWake(old.owner, old.bank);
++    vMemDomainUnlock();
++}
+--- /dev/null
++++ b/esp_additions/include/freertos/memdom.h
+@@ -0,0 +1,62 @@
++#pragma once
++
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
++#include "esp_heap_caps.h"
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++enum { DOMAIN_SYSTEM, DOMAIN_A, DOMAIN_B, DOMAIN_COUNT };
++enum { MEMWAIT_NONE, MEMWAIT_QUOTA };
++enum { MEM_SRAM, MEM_PSRAM, MEM_BANKS };
++enum { MEM_POOL_BLOCKS = 16, MEM_POOL_BYTES = 256 };
++
++typedef struct {
++    size_t used, pending, peak, limit, hard_limit;
++    uint32_t quota, no_block, no_record, waits, timeouts, wait_ticks;
++    uint32_t expansions, contractions;
++} MemBankStats;
++
++typedef struct {
++    MemBankStats bank[MEM_BANKS];
++    unsigned pool_live, pool_peak, pool_hits, pool_fallbacks;
++    unsigned records, record_peak, record_limit, stalls;
++} MemDomainStats;
++
++#if CONFIG_FREERTOS_MEMDOM
++#define MEMDOM_MODE CONFIG_FREERTOS_MEMDOM_MODE
++BaseType_t xTaskCreatePinnedToCoreInDomain(TaskFunction_t fn, const char *name, uint32_t stack,
++                                          void *arg, UBaseType_t priority, TaskHandle_t *handle,
++                                          BaseType_t core, UBaseType_t domain);
++UBaseType_t xTaskGetMemoryDomain(TaskHandle_t task);
++void *pvMemDomainAlloc(size_t bytes, uint32_t caps, TickType_t wait);
++void vMemDomainFree(void *ptr);
++/* Any capability set, never waits. Used by the FreeRTOS ...WithCaps functions. */
++void *pvMemDomainAllocCaps(size_t bytes, uint32_t caps);
++/* Arm the pool guard watchpoints on the calling core. */
++BaseType_t xMemDomainGuardCore(void);
++BaseType_t xMemDomainStats(UBaseType_t domain, MemDomainStats *out);
++BaseType_t xMemDomainResetMetrics(void);
++size_t xMemDomainMetadataBytes(void);
++BaseType_t xMemDomainPoolAddress(const void *ptr);
++
++/* Internal calls between tasks.c and the heap port. */
++UBaseType_t uxMemDomainChargeTarget(void);
++void vMemDomainLock(void);
++void vMemDomainUnlock(void);
++void vMemDomainBlock(UBaseType_t domain, unsigned bank, TickType_t ticks);
++void vMemDomainUnblocked(UBaseType_t domain);
++void vMemDomainWake(UBaseType_t domain, unsigned bank);
++UBaseType_t uxMemDomainWaiters(UBaseType_t domain);
++UBaseType_t uxMemDomainSetChargeTarget(UBaseType_t domain);
++void vMemDomainRecordStall(UBaseType_t domain);
++size_t xMemDomainSchedulerBytes(void);
++#else
++#define MEMDOM_MODE 0
++#endif
++
++#ifdef __cplusplus
++}
++#endif

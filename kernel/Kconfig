@@ -5,8 +5,15 @@ menu "Kernel memory domains"
         default y
         select FREERTOS_USE_TRACE_FACILITY
     config FREERTOS_MEMDOM_MODE
-        int "1 track, 2 quota, 3 wait, 4 reserve, 5 adaptive PSRAM"
+        int "1 track, 2 quota, 3 wait, 4 reserve, 5 adaptive PSRAM, 6 priority inheritance"
         depends on FREERTOS_MEMDOM
-        range 1 5
+        range 1 6
         default 5
+    config FREERTOS_MEMDOM_GUARD
+        bool "Hardware watchpoints around the reserve pool (debug)"
+        depends on FREERTOS_MEMDOM && FREERTOS_MEMDOM_MODE > 3
+        default n
+        help
+            Uses both CPU watchpoints of each core, so a debugger cannot use them.
+            FREERTOS_WATCHPOINT_END_OF_STACK keeps one for itself.
 endmenu
