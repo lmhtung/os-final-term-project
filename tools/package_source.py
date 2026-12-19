@@ -20,6 +20,7 @@ def main():
         files.extend(path for path in (project / folder).rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc")
     files.extend(sorted((project / "docs").glob("*.md")))
     files.extend(sorted((project / "results").glob("kernel-*.txt")))
+    files.extend(sorted(path for path in (project / "results" / "qemu").glob("*") if path.is_file()))
     hashes = {str(path.relative_to(project)).replace("\\", "/"): hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(args.out, "x", zipfile.ZIP_DEFLATED) as archive:

@@ -1,6 +1,6 @@
 """Summarize repeated runs per mode: mean, 95% bootstrap interval, difference between modes.
 
-Every log must pass check_run. Chip and emulator logs are never mixed.
+Every log must pass check_run. Chip and emulator logs, and different workloads, are never mixed.
 """
 import argparse
 from collections import defaultdict
@@ -31,10 +31,15 @@ def metrics(lines):
     for bench in rows["KBENCH"]:
         result[bench["op"] + "_p50_cycles"] = int(bench["p50"])
     for hoard in rows["HOARD"]:
-        result[f"b_failed_pct_hoard_{hoard['by']}"] = 100 * int(hoard["b_failed"]) / int(hoard["b_samples"])
+        name = f"b_failed_pct_hoard_{hoard['by']}" + ("_static" if hoard.get("b") == "static" else "")
+        result[name] = 100 * int(hoard["b_failed"]) / int(hoard["b_samples"])
     for inversion in rows["INVERSION"]:
         result["inversion_wait_ticks"] = int(inversion["high_wait_ticks"])
-    return boot["mode"], boot.get("sensor", "chip"), result
+    for slow in rows["W2"]:
+        for field in ["blocked_ticks", "age_mean", "age_max", "recovery_ticks"]:
+            result["w2_" + field] = int(slow[field])
+    workload = "w2" if rows["W2"] else "ext" if rows["EXTENDED"] else "demo"
+    return boot["mode"], (boot.get("sensor", "chip"), workload), result
 
 
 def mean(values):
@@ -54,8 +59,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", type=Path, nargs="+")
     args = parser.parse_args()
+    # PowerShell hands patterns over as they are.
+    files = [found for path in args.files
+             for found in (sorted(path.parent.glob(path.name)) if set("*?") & set(path.name) else [path])]
     runs, sources = defaultdict(lambda: defaultdict(list)), set()
-    for path in args.files:
+    for path in files:
         lines = [line.strip() for line in path.read_text(encoding="utf-8", errors="replace").splitlines()]
         try:
             check(lines)
@@ -65,9 +73,11 @@ def main():
         sources.add(source)
         for name, value in values.items():
             runs[name][mode].append(value)
+    if not files:
+        parser.error("No log found.")
     if len(sources) != 1:
-        parser.error("Do not mix chip logs with emulator logs.")
-    if sources == {"emulated"}:
+        parser.error("Do not mix chip logs with emulator logs, or logs of different workloads.")
+    if sources.pop()[0] == "emulated":
         print("QEMU logs: use them for pass/fail behaviour only, not for time or cycles.\n")
     rng = random.Random(SEED)
     print("| Metric | Mode | Runs | Mean | 95% interval | Change from previous mode |\n|---|---|---:|---:|---|---|")
