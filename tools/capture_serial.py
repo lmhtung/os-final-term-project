@@ -1,4 +1,4 @@
-"""Capture ESP32 UART logs until suite completion or timeout."""
+"""Record one ESP32-S3 kernel demo over UART, including boot and test results."""
 import argparse
 import datetime as dt
 from pathlib import Path
@@ -11,6 +11,7 @@ def main():
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument("--seconds", type=float, default=90)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--reset", action="store_true", help="Start a run by pulsing RTS on USB-UART")
     args = parser.parse_args()
     if args.seconds <= 0:
         parser.error("--seconds must be positive")
@@ -27,7 +28,14 @@ def main():
     try:
         connection.open()
         with output.open("xb") as file:
-            print(f"Recording {args.port} to {output}. Press EN once now. Close other monitors first.", flush=True)
+            print(f"Recording {args.port} to {output}.", flush=True)
+            if args.reset:
+                connection.reset_input_buffer()
+                connection.rts = True
+                time.sleep(0.12)
+                connection.rts = False
+            else:
+                print("Press EN once.", flush=True)
             deadline = time.monotonic() + args.seconds
             while time.monotonic() < deadline:
                 data = connection.readline()
@@ -36,11 +44,11 @@ def main():
                 file.write(data)
                 file.flush()
                 print(data.decode("utf-8", errors="replace"), end="", flush=True)
-                if b"SUITE_PASS," in data:
+                if data.strip() == b"END,PASS":
                     return 0
-                if b"SUITE_FAIL," in data:
+                if data.startswith((b"END,FAIL", b"Guru Meditation Error", b"assert failed:", b"abort()")):
                     return 2
-            print("Capture timed out without a complete suite; log retained.", file=sys.stderr)
+            print("Capture timed out without a complete run. Log retained.", file=sys.stderr)
             return 2
     except (serial.SerialException, OSError) as error:
         print(f"Capture failed: {error}. Log files are never overwritten.", file=sys.stderr)

@@ -12,13 +12,13 @@ def main():
     parser.add_argument("--out", type=Path, default=project.parent / "deliverables" / ("os-btl-adaptive-source-" + dt.datetime.now().strftime("%Y%m%d-%H%M%S") + ".zip"))
     args = parser.parse_args()
     files = []
-    for name in ("CMakeLists.txt", "sdkconfig", "sdkconfig.defaults", "sdkconfig.camera.defaults",
-                 "README.md", "README_DEMO.md", "DESIGN_ADAPTIVE.md", "BUILD_VERIFICATION.md"):
+    for name in ("CMakeLists.txt", "sdkconfig.defaults", "README.md", "BUILD_VERIFICATION.md"):
         path = project / name
         if path.is_file():
             files.append(path)
-    for folder in ("components", "main", "tools"):
+    for folder in ("kernel", "main", "tools"):
         files.extend(path for path in (project / folder).rglob("*") if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc")
+    files.extend((project / "results").glob("kernel-*.txt"))
     hashes = {str(path.relative_to(project)).replace("\\", "/"): hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(args.out, "x", zipfile.ZIP_DEFLATED) as archive:

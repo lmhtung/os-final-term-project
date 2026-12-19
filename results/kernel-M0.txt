@@ -1,0 +1,15 @@
+BOOT,mode=M0,idf=v6.1,kernel=V10.5.1,cores=2,tick_hz=1000,tcb=108,psram=8388608
+BENCH,op=alloc_free,bytes=32,n=10000,p50=1426,p99=1472,max=2692
+BENCH,op=alloc_free,bytes=128,n=10000,p50=1448,p99=1496,max=2714
+BENCH,op=alloc_free,bytes=256,n=10000,p50=1448,p99=1499,max=2714
+BENCH,op=alloc_free,bytes=512,n=10000,p50=1448,p99=1499,max=2720
+BENCH,op=alloc_free,bytes=1024,n=10000,p50=1448,p99=1496,max=2720
+BENCH,op=queue_pair,bytes=256,n=10000,p50=1820,p99=1893,max=3774
+INVENTORY,sram_free=377404,psram_free=8386188,frame_bytes=524288,frames=96
+BURST,queues=38,denials=0,sram_free=52924,largest=31744
+FRAME,processed=1,elapsed_ms=168,sram_free=52924,psram_free=4191852,temp=25.2,samples=17,on_time=17
+FRAME,processed=8,elapsed_ms=1055,sram_free=52924,psram_free=3143268,temp=26.2,samples=106,on_time=106
+FRAME,processed=16,elapsed_ms=2035,sram_free=52924,psram_free=7337604,temp=25.2,samples=204,on_time=204
+IMAGE,submitted=17,processed=17,dropped=79,elapsed_us=2159771,fps=7.87,checksum=40e7ed00,sram_low=52924,psram_low=521808
+TEMP,samples=217,delivered=217,on_time=217,worst_ticks=1,pool_hits=0,alloc_errors=0,sensor_errors=0,last_c=26.2
+END,PASS

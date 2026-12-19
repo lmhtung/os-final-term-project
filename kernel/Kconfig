@@ -1,0 +1,12 @@
+menu "Kernel memory domains"
+    config FREERTOS_MEMDOM
+        bool "FreeRTOS memory domains on ESP32-S3"
+        depends on IDF_TARGET_ESP32S3 && !FREERTOS_UNICORE && !FREERTOS_SMP
+        default y
+        select FREERTOS_USE_TRACE_FACILITY
+    config FREERTOS_MEMDOM_MODE
+        int "1 track, 2 quota, 3 wait, 4 reserve, 5 adaptive PSRAM"
+        depends on FREERTOS_MEMDOM
+        range 1 5
+        default 5
+endmenu

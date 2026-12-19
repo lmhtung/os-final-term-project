@@ -1,19 +1,21 @@
-#include "sdkconfig.h"
-#include "experiments.h"
+#include "demo.h"
+#include "esp_psram.h"
+#include "esp_system.h"
+#include "freertos/memdom.h"
+#include <stdio.h>
 
-void legacy_pool_demo_run(void);
-void heap_lab_run(void);
-void camera_demo_run(void);
+#if !CONFIG_SPIRAM || !CONFIG_SPIRAM_MODE_OCT || CONFIG_FREERTOS_HZ != 1000 || CONFIG_FREERTOS_UNICORE
+#error "Use the ESP32-S3 N16R8 defaults in a fresh build directory."
+#endif
 
 void app_main(void)
 {
-#ifdef CONFIG_APP_LEGACY_POOL_DEMO
-    legacy_pool_demo_run();
-#elif defined(CONFIG_APP_INTERACTIVE_HEAP_LAB)
-    heap_lab_run();
-#elif defined(CONFIG_APP_CAMERA_DEMO)
-    camera_demo_run();
-#else
-    adaptive_experiments_run();
-#endif
+    printf("BOOT,mode=M%d,idf=%s,kernel=%s,cores=%d,tick_hz=%d,tcb=%u,psram=%u\n",
+           MEMDOM_MODE, esp_get_idf_version(), tskKERNEL_VERSION_NUMBER, configNUMBER_OF_CORES,
+           configTICK_RATE_HZ, (unsigned)sizeof(StaticTask_t), (unsigned)esp_psram_get_size());
+    if (esp_psram_get_size() < 8 * 1024 * 1024 || !kernel_domain_tests()) {
+        puts("END,FAIL,preflight");
+        return;
+    }
+    puts(camera_demo_run() ? "END,PASS" : "END,FAIL,workload");
 }

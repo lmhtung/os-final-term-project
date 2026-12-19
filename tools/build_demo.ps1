@@ -1,22 +1,41 @@
-# Build the project using process-local ESP-IDF toolchain configuration.
+# Build one firmware variant in its own ESP-IDF configuration directory.
+[CmdletBinding()]
+param(
+    [ValidateRange(0,5)][int]$Mode = 5,
+    [string]$Port = 'COM7',
+    [switch]$Flash,
+    [switch]$Monitor
+)
 $ErrorActionPreference = 'Stop'
-$profilePath = 'C:\Espressif\tools\Microsoft.v6.1.PowerShell_profile.ps1'
-$profileText = Get-Content -LiteralPath $profilePath -Raw
-$toolPath = [regex]::Match($profileText, '(?m)^\s*"PATH=([^"\r\n]+)"').Groups[1].Value
-if (-not $toolPath) { throw 'Cannot read tool PATH from the installed ESP-IDF profile.' }
-foreach ($entry in [regex]::Matches($profileText, '"([A-Z_]+)"\s*=\s*"([^"\r\n]*)"')) {
-    [Environment]::SetEnvironmentVariable($entry.Groups[1].Value, $entry.Groups[2].Value, 'Process')
+if (-not $env:IDF_PATH -or -not $env:IDF_PYTHON_ENV_PATH) {
+    throw 'Open ESP-IDF v6.1 PowerShell before running this script.'
 }
-$env:PATH = $toolPath + ';' + $env:PATH
-$env:ESP_IDF_VERSION = '6.1'
-$env:IDF_VERSION = '6.1'
-$env:PYTHONUTF8 = '1'
-$env:IDF_CCACHE_ENABLE = '0'
-$projectDirectory = Split-Path -Parent $PSScriptRoot
-Push-Location -LiteralPath $projectDirectory
+$python = Join-Path $env:IDF_PYTHON_ENV_PATH 'Scripts\python.exe'
+$idf = Join-Path $env:IDF_PATH 'tools\idf.py'
+$variant = @('native','m1','m2','m3','m4','domain')[$Mode]
+$buildDir = "build/$variant"
+Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
-    & "$env:IDF_PYTHON_ENV_PATH\Scripts\python.exe" "$env:IDF_PATH\tools\idf.py" build
-    if ($LASTEXITCODE -ne 0) { throw "ESP-IDF build failed with exit code $LASTEXITCODE" }
+    $defaults = 'sdkconfig.defaults'
+    if ($Mode -eq 0) {
+        $defaults += ';kernel/native.defaults'
+    } elseif ($Mode -lt 5) {
+        New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
+        $overlay = "$buildDir/mode.defaults"
+        Set-Content -LiteralPath $overlay -Value "CONFIG_FREERTOS_MEMDOM_MODE=$Mode" -Encoding ascii
+        $defaults += ";$overlay"
+    }
+    & $python $idf -B $buildDir -D "SDKCONFIG_DEFAULTS=$defaults" build
+    if ($LASTEXITCODE -ne 0) { throw "Build failed for M$Mode" }
+    & $python tools/verify_kernel.py $buildDir $Mode
+    if ($LASTEXITCODE -ne 0) { throw 'Unexpected kernel or build mode. Check sdkconfig and the build directory.' }
+    $actions = @()
+    if ($Flash) { $actions += 'flash' }
+    if ($Monitor) { $actions += 'monitor' }
+    if ($actions) {
+        & $python $idf -B $buildDir -p $Port @actions
+        if ($LASTEXITCODE -ne 0) { throw "ESP-IDF failed on $Port" }
+    }
 } finally {
     Pop-Location
 }
