@@ -17,7 +17,7 @@
 | Có SRAM cho gói nhỏ của B | Pool tĩnh 16 × 256 byte | Không đạt đỉnh 16, không chuyển sang heap thường hoặc không trả đủ |
 | Điều chỉnh theo nhu cầu A | Thay đổi trần mềm PSRAM theo chờ và giải phóng | Trần giữ nguyên khi tải thay đổi hoặc không về sàn khi hết tải |
 
-Giải pháp bổ sung **chính sách** lên bộ cấp phát vật lý của IDF. Kế toán do dự án viết không thay thế thuật toán tìm và gộp các khối vật lý của IDF. Các đường `malloc`, `heap_caps_malloc` trực tiếp và một số API `WithCaps` có thể đi ngoài cổng kiểm soát. Đây là giới hạn quan trọng khi áp dụng sang ứng dụng khác.
+Giải pháp bổ sung **chính sách** lên bộ cấp phát vật lý của IDF. Kế toán do dự án viết không thay thế thuật toán tìm và gộp các khối vật lý của IDF. Các lệnh `malloc` và `heap_caps_malloc` gọi trực tiếp đi ngoài cổng kiểm soát. API `WithCaps` của FreeRTOS thì có đi qua cổng. Đây là giới hạn quan trọng khi áp dụng sang ứng dụng khác.
 
 ## 2. Chuẩn bị môi trường Windows
 

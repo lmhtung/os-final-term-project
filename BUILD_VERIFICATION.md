@@ -1,5 +1,7 @@
 # Kiểm chứng kernel và kết quả trên ESP32-S3 N16R8
 
+> Các bảng dưới đây đo trên bo với phiên bản kernel **trước** [phần mở rộng](docs/04-mo-rong-kernel.md). Phần mở rộng đổi đường tính phí, số bản ghi của mỗi miền và thêm M6. Chi phí chu kỳ và dung lượng cần đo lại trên bo. Kết quả đúng hoặc sai trên QEMU nằm trong trang đó.
+
 ## Thiết kế phép đo
 
 Một bo thật, UART COM7 ở 115200 baud, CPU 240 MHz, hai lõi, tick 1 kHz, flash DIO 16 MiB và PSRAM Octal 8 MiB ở 80 MHz. ESP-IDF v6.1 tại commit `fff9895c82d744c7237be8847347bdd1b07c6643`, FreeRTOS V10.5.1. Cùng nguồn ứng dụng, cùng 96 yêu cầu, thay đổi cấu hình lúc biên dịch. Mỗi hàng ghi **một lượt đo**. Các file liên kết là bản trích nguyên dòng dữ liệu thí nghiệm sau khi loại log ROM và log khởi động IDF.

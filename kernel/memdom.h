@@ -22,6 +22,7 @@ typedef struct {
 typedef struct {
     MemBankStats bank[MEM_BANKS];
     unsigned pool_live, pool_peak, pool_hits, pool_fallbacks;
+    unsigned records, record_peak, record_limit, stalls;
 } MemDomainStats;
 
 #if CONFIG_FREERTOS_MEMDOM
@@ -32,6 +33,10 @@ BaseType_t xTaskCreatePinnedToCoreInDomain(TaskFunction_t fn, const char *name, 
 UBaseType_t xTaskGetMemoryDomain(TaskHandle_t task);
 void *pvMemDomainAlloc(size_t bytes, uint32_t caps, TickType_t wait);
 void vMemDomainFree(void *ptr);
+/* Any capability set, never waits. Used by the FreeRTOS ...WithCaps functions. */
+void *pvMemDomainAllocCaps(size_t bytes, uint32_t caps);
+/* Arm the pool guard watchpoints on the calling core. */
+BaseType_t xMemDomainGuardCore(void);
 BaseType_t xMemDomainStats(UBaseType_t domain, MemDomainStats *out);
 BaseType_t xMemDomainResetMetrics(void);
 size_t xMemDomainMetadataBytes(void);
@@ -41,8 +46,13 @@ BaseType_t xMemDomainPoolAddress(const void *ptr);
 UBaseType_t uxMemDomainChargeTarget(void);
 void vMemDomainLock(void);
 void vMemDomainUnlock(void);
-void vMemDomainBlock(List_t *list, TickType_t ticks);
-void vMemDomainWake(List_t *list);
+void vMemDomainBlock(UBaseType_t domain, unsigned bank, TickType_t ticks);
+void vMemDomainUnblocked(UBaseType_t domain);
+void vMemDomainWake(UBaseType_t domain, unsigned bank);
+UBaseType_t uxMemDomainWaiters(UBaseType_t domain);
+UBaseType_t uxMemDomainSetChargeTarget(UBaseType_t domain);
+void vMemDomainRecordStall(UBaseType_t domain);
+size_t xMemDomainSchedulerBytes(void);
 #else
 #define MEMDOM_MODE 0
 #endif

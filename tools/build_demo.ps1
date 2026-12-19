@@ -1,7 +1,7 @@
 # Build one firmware variant in its own ESP-IDF configuration directory.
 [CmdletBinding()]
 param(
-    [ValidateRange(0,5)][int]$Mode = 5,
+    [ValidateRange(0,6)][int]$Mode = 5,
     [string]$Port = 'COM7',
     [switch]$Flash,
     [switch]$Monitor
@@ -12,14 +12,14 @@ if (-not $env:IDF_PATH -or -not $env:IDF_PYTHON_ENV_PATH) {
 }
 $python = Join-Path $env:IDF_PYTHON_ENV_PATH 'Scripts\python.exe'
 $idf = Join-Path $env:IDF_PATH 'tools\idf.py'
-$variant = @('native','m1','m2','m3','m4','domain')[$Mode]
+$variant = @('native','m1','m2','m3','m4','domain','m6')[$Mode]
 $buildDir = "build/$variant"
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
     $defaults = 'sdkconfig.defaults'
     if ($Mode -eq 0) {
         $defaults += ';kernel/native.defaults'
-    } elseif ($Mode -lt 5) {
+    } elseif ($Mode -ne 5) {
         New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
         $overlay = "$buildDir/mode.defaults"
         Set-Content -LiteralPath $overlay -Value "CONFIG_FREERTOS_MEMDOM_MODE=$Mode" -Encoding ascii

@@ -5,7 +5,7 @@ const mib = n => (n / 1048576).toFixed(2) + " MiB";
 const kib = n => (n / 1024).toFixed(1) + " KiB";
 const percent = (value, max) => Math.max(0, Math.min(100, 100 * value / max)) + "%";
 const bar = (id, value, max) => { $(id).style.width = percent(value, max); };
-const modes = ["Gốc", "Theo dõi", "Hạn mức", "Chờ", "Dự trữ", "Thích nghi"];
+const modes = ["Gốc", "Theo dõi", "Hạn mức", "Chờ", "Dự trữ", "Thích nghi", "Kế thừa ưu tiên"];
 const pristine = document.querySelector(".left").cloneNode(true);
 let initial, capacity, ended;
 

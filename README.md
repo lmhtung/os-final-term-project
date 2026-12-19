@@ -2,7 +2,7 @@
 
 **Câu hỏi thực nghiệm** — Khi tác vụ ảnh tạo dữ liệu nhanh hơn tốc độ xử lý, kernel có thể giới hạn hàng đợi, cho tác vụ chờ bộ nhớ và giữ tài nguyên cho tác vụ đo nhiệt độ đến mức nào? Mỗi thay đổi tốn thêm bao nhiêu RAM và chu kỳ CPU?
 
-Một ứng dụng chạy trên ESP32-S3 N16R8. Sáu chế độ M0–M5 biên dịch cùng tải với từng cơ chế được bật lần lượt. M5 là cấu hình trình diễn. [Kết quả đo và giới hạn suy luận](BUILD_VERIFICATION.md) đi kèm log UART trong `results/`.
+Một ứng dụng chạy trên ESP32-S3 N16R8. Các chế độ M0–M5 biên dịch cùng tải với từng cơ chế được bật lần lượt. M5 là cấu hình trình diễn. M6 thêm kế thừa ưu tiên theo ngân sách và mới chạy trên QEMU. [Kết quả đo và giới hạn suy luận](BUILD_VERIFICATION.md) đi kèm log UART trong `results/`.
 
 ## Tài liệu hướng dẫn
 
@@ -11,6 +11,7 @@ Một ứng dụng chạy trên ESP32-S3 N16R8. Sáu chế độ M0–M5 biên d
 | [01 · Từ phần cứng đến hệ điều hành](docs/01-kernel-va-he-dieu-hanh.md) | Sau reset, ai chạy trước? TCB, ngắt, scheduler và bộ nhớ phối hợp thế nào? Nếu tự viết một nhân tối thiểu thì bắt đầu từ đâu? |
 | [02 · Xây dựng và kiểm chứng kernel của dự án](docs/02-trien-khai-kernel.md) | Cần những file nào, nên viết theo thứ tự nào, làm sao build, kiểm tra map, nạp firmware và tái lập thí nghiệm? |
 | [03 · Chạy và trình bày demo](docs/03-demo.md) | Cách chạy từ web hoặc UART, đọc kết quả, so sánh M0–M5 và trả lời câu hỏi khi bảo vệ. |
+| [04 · Phần mở rộng](docs/04-mo-rong-kernel.md) | Kế thừa ưu tiên khi chờ ngân sách, bảo vệ pool, bộ kiểm thử đầy đủ và cách chạy không cần bo. |
 
 Nếu bo đã có M5, có thể đi thẳng tới [hướng dẫn demo](docs/03-demo.md). Dữ liệu dùng để đối chiếu nằm trong [thư mục kết quả](results/).
 
@@ -32,8 +33,8 @@ Mở [bảng theo dõi cục bộ](http://127.0.0.1:8765/), chọn COM7, nhấn 
 
 ### Từ mã nguồn đến flash
 
-1. Dùng bản Git ESP-IDF v6.1 có đầy đủ submodule tại commit `fff9895c82d744c7237be8847347bdd1b07c6643`. Trên máy mới có thể lấy nguồn bằng `git clone --recursive --branch v6.1 https://github.com/espressif/esp-idf.git esp-idf-v6.1` rồi cài toolchain ESP32-S3 và kích hoạt môi trường của bản đó. IDF này chứa FreeRTOS **V10.5.1** với các thay đổi của Espressif. Bản vá nhắm tới `FreeRTOS-Kernel` hai lõi của IDF. Nhánh `FreeRTOS-Kernel-SMP` có cấu trúc khác.
-2. [CMakeLists.txt](CMakeLists.txt) đặt target `esp32s3` và cấu hình riêng cho mỗi thư mục build. [prepare.py](kernel/prepare.py) kiểm tra commit, kiểm tra component FreeRTOS sạch, sao chép vào `build/domain/kernel_src/freertos/` và ghép thay đổi tại các vị trí xác định duy nhất. SDK chung giữ nguyên. Xem diff tại `build/domain/kernel_src/freertos.patch`. Sửa nguồn trong `kernel/` rồi build lại, tránh sửa tệp sinh tự động.
+1. Dùng bản Git ESP-IDF v6.1 có đầy đủ submodule tại commit `fff9895c82d744c7237be8847347bdd1b07c6643`, hoặc v6.1.1 tại `051e4c4eb20346e043cdd47bc388fde75ff8af63`. Trên máy mới có thể lấy nguồn bằng `git clone --recursive --branch v6.1 https://github.com/espressif/esp-idf.git esp-idf-v6.1` rồi cài toolchain ESP32-S3 và kích hoạt môi trường của bản đó. IDF này chứa FreeRTOS **V10.5.1** với các thay đổi của Espressif. Bản vá nhắm tới `FreeRTOS-Kernel` hai lõi của IDF. Nhánh `FreeRTOS-Kernel-SMP` có cấu trúc khác.
+2. [CMakeLists.txt](CMakeLists.txt) đặt target `esp32s3` và cấu hình riêng cho mỗi thư mục build. [prepare.py](kernel/prepare.py) kiểm tra commit, kiểm tra component FreeRTOS sạch, sao chép vào `build/domain/kernel_src/freertos/` và ghép thay đổi tại các vị trí xác định duy nhất. SDK chung giữ nguyên. Xem diff tại [kernel/freertos.patch](kernel/freertos.patch) hoặc `build/domain/kernel_src/freertos.patch`. Sửa nguồn trong `kernel/` rồi build lại, tránh sửa tệp sinh tự động.
 3. CMake chọn component cục bộ. Các tệp `tasks.c`, `heap_idf.c` và `memdom.c` đi vào `esp-idf/freertos/libfreertos.a`. Trình liên kết tạo `os-btl.elf` và `os-btl.map`. IDF tạo `os-btl.bin`. [verify_kernel.py](tools/verify_kernel.py) kiểm tra đường dẫn nguồn, sdkconfig và địa chỉ hàm trong map. M0 loại các symbol mới.
 4. Với cấu hình này, `flash` ghi bootloader tại `0x0`, bảng phân vùng tại `0x8000` và ứng dụng tại `0x10000`. Tham khảo `flash_args` khi thay đổi phân vùng. Kernel liên kết tĩnh bên trong firmware. Lệnh flash ghi SPI flash, không cần ghi eFuse hay xóa toàn bộ flash.
 5. Sau reset, ROM chọn chế độ boot. Bootloader đọc bảng phân vùng và nạp ứng dụng. Startup của IDF khởi tạo phần cứng và vùng nhớ, tạo main task và khởi động scheduler. Khi [app_main](main/main.c) chạy thì scheduler đã hoạt động. Để truy vết, đọc `components/esp_system/startup.c`, `components/freertos/app_startup.c` của IDF rồi tới `FreeRTOS-Kernel/tasks.c` của component cục bộ.
@@ -60,7 +61,7 @@ Phạm vi phù hợp là **mở rộng nhân hiện hữu từ mã nguồn**. Nh
 | Lớp | Quyết định thiết kế | Mã nguồn cần đọc |
 |---|---|---|
 | K1. Miền tác vụ | TCB có `uxMemDomain`, `uxChargeTo` và `ucMemWaitReason`. Tác vụ con kế thừa miền trước khi vào Ready. SYSTEM tạo A/B bằng cách tạm tính chi phí tạo task vào miền đích. Kích thước `StaticTask_t` được kiểm tra khi biên dịch. | [prepare.py](kernel/prepare.py), [memdom_tasks.inc](kernel/memdom_tasks.inc) |
-| K2. Cổng cấp phát | `pvPortMalloc` và `vPortFree` đi qua kế toán miền. Mỗi yêu cầu làm tròn phí lên bội số 16 byte. Bảng 192 bản ghi lưu địa chỉ, miền, loại RAM và phí, băm vào 64 nhóm. | [memdom.c](kernel/memdom.c), [memdom.h](kernel/memdom.h) |
+| K2. Cổng cấp phát | `pvPortMalloc` và `vPortFree` đi qua kế toán miền. Mỗi yêu cầu làm tròn phí lên bội số 16 byte. Bảng 192 bản ghi lưu địa chỉ, miền, loại RAM và phí, băm vào 64 nhóm. A dùng tối đa 144 bản ghi, B dùng tối đa 48. | [memdom.c](kernel/memdom.c), [memdom.h](kernel/memdom.h) |
 | K3. Chờ hạn mức | `pvMemDomainAlloc` nhận thời gian chờ hữu hạn. Mỗi miền có hai danh sách chờ cho SRAM và PSRAM. FreeRTOS quản lý Blocked, hết giờ, xóa task và Ready. | [memdom_tasks.inc](kernel/memdom_tasks.inc), [kiểm thử](main/kernel_domain_tests.c) |
 | K4. Dự trữ | 16 khối SRAM tĩnh, mỗi khối 256 byte dành riêng cho B. Khi hết khối, yêu cầu tiếp tục thử ngân sách thông thường. Phần dự trữ được đếm riêng. | `pool_take_locked` và `vMemDomainFree` trong [memdom.c](kernel/memdom.c) |
 | K5. Quan sát | `TaskStatus_t` công bố miền và lý do chờ qua `vTaskGetInfo`. Thống kê theo miền cho biết đỉnh, số lần chờ, hết hạn và phí đang giữ chỗ. | [camera_demo.c](main/camera_demo.c), [bảng theo dõi](tools/camera_web/app.js) |
@@ -95,8 +96,8 @@ Mỗi chế độ là một firmware riêng. Dùng `.\tools\build_demo.ps1 -Mode
 
 ### Giới hạn và việc nên làm tiếp
 
-1. SYSTEM đi thẳng xuống heap mặc định. Các lệnh `malloc`, `heap_caps_malloc` gọi trực tiếp, bộ nhớ tĩnh, một số đường `WithCaps` và driver nằm ngoài cổng kế toán. Chỉ dùng con trỏ hợp lệ với hàm giải phóng tương ứng. Cơ chế này không cung cấp cách ly địa chỉ, chống ghi tràn hay thu hồi tự động mọi khối khi tác vụ bị xóa.
+1. SYSTEM đi thẳng xuống heap mặc định. Các lệnh `malloc`, `heap_caps_malloc` gọi trực tiếp, bộ nhớ tĩnh và driver nằm ngoài cổng kế toán. Chỉ dùng con trỏ hợp lệ với hàm giải phóng tương ứng. Cơ chế này không cung cấp cách ly địa chỉ, chống ghi tràn hay thu hồi tự động mọi khối khi tác vụ bị xóa.
 2. Pool B chỉ bảo vệ yêu cầu nhỏ còn khối dự trữ. TCB của chính B đã chiếm một khối. Để chứng minh bảo vệ deadline tốt hơn, cần thiết kế tải có cạnh tranh thật sự với B, giảm có kiểm soát phần SRAM thông thường, đối chiếu M3/M4 và ghi nhận cả lần cấp phát thất bại. Không ép cạn RAM hệ thống đang dùng cho kernel.
 3. Để tách hiệu quả của thuật toán thích nghi, so M5 với M4 có nhiều mức trần cố định và một bản M0 có hàng đợi hữu hạn, tái sử dụng khung hoặc chờ ở ứng dụng. Đo diện tích dưới đường bộ nhớ theo thời gian, độ trễ từng khung và mức chiếm dụng CPU. Đỉnh dung lượng chưa đo được băng thông cực đại.
-4. Hướng kiểm thử tiếp theo gồm nhiều waiter khác ưu tiên, cưỡng bức lỗi backend, phân mảnh W3, đường ISR, Idle, timer và nhiều lượt độc lập kèm khoảng tin cậy. Kế thừa ưu tiên cho tài nguyên có nhiều chủ sở hữu và watchpoint cần thiết kế riêng. Mã hiện tại giữ thuật toán lập lịch gốc.
+4. [Phần mở rộng](docs/04-mo-rong-kernel.md) đã thêm ca kiểm thử nhiều waiter, lỗi backend, phân mảnh, đường ISR, Idle và timer, cùng kế thừa ưu tiên và watchpoint. Các phần này đã chạy trên QEMU. Việc còn lại là đo nhiều lượt trên bo. Thuật toán chọn task của scheduler vẫn giữ nguyên.
 5. Trong repo, bộ kiểm thử arena 8 KiB nằm riêng tại `regression/arena/` để đối chiếu lịch sử và không tham gia build. `DESIGN_ADAPTIVE.md` và `CHANGES_MINH.md` ghi lại giai đoạn allocator ứng dụng. Gói nộp tạo bằng `python tools/package_source.py` chỉ chứa mã đang dùng, cấu hình, tài liệu, log thực nghiệm và manifest.

@@ -1,10 +1,13 @@
 /* Domain accounting inside the IDF FreeRTOS heap port. */
 #include "freertos/memdom.h"
+#include "esp_cpu.h"
 #include <stdint.h>
 #include <string.h>
 
 enum {
-    KIB = 1024, MAX_RECORDS = 192, BUCKETS = 64,
+    KIB = 1024, BUCKETS = 64,
+    /* Separate shares: many small blocks of A must not use up the records of B. */
+    RECORDS_A = 144, RECORDS_B = 48, MAX_RECORDS = RECORDS_A + RECORDS_B,
     PSRAM_MIN = 2048 * KIB, PSRAM_STEP = 512 * KIB, PSRAM_MAX = 7680 * KIB,
     SRAM_A = 304 * KIB, SRAM_B = 24 * KIB,
 };
@@ -18,14 +21,28 @@ typedef struct {
 
 typedef struct {
     MemDomainStats stats;
-    List_t waiters[MEM_BANKS];
 } Domain;
+
+#define SRAM_CAPS (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
+#define PSRAM_CAPS (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
 
 static Domain domains[DOMAIN_COUNT];
 /* Index zero terminates both the free list and the pointer hash chains. */
 static Record records[MAX_RECORDS + 1];
 static uint16_t free_head, buckets[BUCKETS];
+#if CONFIG_FREERTOS_MEMDOM_GUARD
+/* A watchpoint covers at most 64 naturally aligned bytes. */
+enum { GUARD_BYTES = 64 };
+static _Alignas(GUARD_BYTES) struct {
+    uint8_t head[GUARD_BYTES];
+    uint8_t blocks[MEM_POOL_BLOCKS][MEM_POOL_BYTES];
+    uint8_t tail[GUARD_BYTES];
+} guarded;
+_Static_assert(sizeof(guarded) == sizeof(guarded.blocks) + 2 * GUARD_BYTES, "Guards must touch the pool");
+#define reserve guarded.blocks
+#else
 static _Alignas(16) uint8_t reserve[MEM_POOL_BLOCKS][MEM_POOL_BYTES];
+#endif
 static uint32_t available;
 static bool initialized;
 
@@ -39,9 +56,9 @@ static void init_locked(void)
     available = (1u << MEM_POOL_BLOCKS) - 1u;
     for (unsigned i = DOMAIN_A; i <= DOMAIN_B; ++i) {
         Domain *domain = &domains[i];
+        domain->stats.record_limit = i == DOMAIN_A ? RECORDS_A : RECORDS_B;
         for (unsigned j = 0; j < MEM_BANKS; ++j) {
             MemBankStats *s = &domain->stats.bank[j];
-            vListInitialise(&domain->waiters[j]);
             s->hard_limit = j == MEM_SRAM ? (i == DOMAIN_A ? SRAM_A : SRAM_B) : PSRAM_MAX;
             if (MEMDOM_MODE == 1) s->hard_limit = SIZE_MAX;
             s->limit = s->hard_limit;
@@ -54,7 +71,7 @@ static void init_locked(void)
 size_t xMemDomainMetadataBytes(void)
 {
     return sizeof(domains) + sizeof(records) + sizeof(buckets) + sizeof(free_head)
-           + sizeof(available) + sizeof(initialized);
+           + sizeof(available) + sizeof(initialized) + xMemDomainSchedulerBytes();
 }
 
 BaseType_t xMemDomainStats(UBaseType_t domain, MemDomainStats *out)
@@ -76,8 +93,7 @@ BaseType_t xMemDomainResetMetrics(void)
     for (unsigned id = DOMAIN_A; id <= DOMAIN_B; ++id) {
         for (unsigned bank = 0; bank < MEM_BANKS; ++bank) {
             const MemBankStats *stats = &domains[id].stats.bank[bank];
-            if (stats->used || stats->pending || domains[id].stats.pool_live ||
-                !listLIST_IS_EMPTY(&domains[id].waiters[bank])) {
+            if (stats->used || stats->pending || domains[id].stats.pool_live || uxMemDomainWaiters(id)) {
                 vMemDomainUnlock();
                 return pdFALSE;
             }
@@ -131,10 +147,17 @@ static bool fits_locked(MemBankStats *stats, size_t charge, bool waited)
     return charge <= stats->limit - committed;
 }
 
-static void notify_locked(Domain *domain, unsigned bank)
+/* Called by tasks.c with the lock held. */
+void vMemDomainRecordStall(UBaseType_t domain)
 {
-    List_t *list = &domain->waiters[bank];
-    if (!listLIST_IS_EMPTY(list)) vMemDomainWake(list);
+    ++domains[domain].stats.stalls;
+}
+
+static void retire_record_locked(unsigned owner, uint16_t slot)
+{
+    records[slot].next = free_head;
+    free_head = slot;
+    --domains[owner].stats.records;
 }
 
 static void *allocate_backend(unsigned owner, unsigned bank, size_t size, size_t charge,
@@ -153,21 +176,16 @@ static void *allocate_backend(unsigned owner, unsigned bank, size_t size, size_t
         stats->used += charge;
         if (stats->used > stats->peak) stats->peak = stats->used;
     } else {
-        records[slot].next = free_head;
-        free_head = slot;
+        retire_record_locked(owner, slot);
         ++stats->no_block;
-        notify_locked(domain, bank);
+        vMemDomainWake(owner, bank);
     }
     vMemDomainUnlock();
     return ptr;
 }
 
-void *pvMemDomainAlloc(size_t bytes, uint32_t caps, TickType_t wait)
+static void *allocate(size_t bytes, uint32_t caps, TickType_t wait)
 {
-    if (bytes == 0 || bytes > SIZE_MAX - 15 || wait == portMAX_DELAY) return NULL;
-    if (caps == MALLOC_CAP_8BIT) caps |= MALLOC_CAP_INTERNAL;
-    if (caps != (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) &&
-        caps != (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)) return NULL;
     const unsigned owner = uxMemDomainChargeTarget();
     if (wait && (owner == DOMAIN_SYSTEM || xTaskGetSchedulerState() != taskSCHEDULER_RUNNING)) return NULL;
     if (owner == DOMAIN_SYSTEM) return heap_caps_malloc(bytes, caps);
@@ -182,7 +200,7 @@ void *pvMemDomainAlloc(size_t bytes, uint32_t caps, TickType_t wait)
     vMemDomainLock();
     init_locked();
     for (;;) {
-        if (MEMDOM_MODE >= 4 && owner == DOMAIN_B && bank == MEM_SRAM && bytes <= MEM_POOL_BYTES) {
+        if (MEMDOM_MODE >= 4 && owner == DOMAIN_B && caps == SRAM_CAPS && bytes <= MEM_POOL_BYTES) {
             void *ptr = pool_take_locked();
             if (ptr) {
                 vMemDomainUnlock();
@@ -202,22 +220,55 @@ void *pvMemDomainAlloc(size_t bytes, uint32_t caps, TickType_t wait)
         }
         const TickType_t start = xTaskGetTickCount();
         ++stats->waits;
-        vMemDomainBlock(&domain->waiters[bank], wait);
+        vMemDomainBlock(owner, bank, wait);
         vMemDomainUnlock();
         vMemDomainLock();
+        vMemDomainUnblocked(owner);
         waited = true;
         stats->wait_ticks += xTaskGetTickCount() - start;
     }
-    if (!free_head) {
+    /* The shares add up to MAX_RECORDS, so a free slot always exists below the limit. */
+    if (domain->stats.records >= domain->stats.record_limit) {
         ++stats->no_record;
         vMemDomainUnlock();
         return NULL;
     }
     uint16_t slot = free_head;
     free_head = records[slot].next;
+    if (++domain->stats.records > domain->stats.record_peak) domain->stats.record_peak = domain->stats.records;
     stats->pending += charge;
     vMemDomainUnlock();
     return allocate_backend(owner, bank, bytes, charge, caps, slot);
+}
+
+void *pvMemDomainAlloc(size_t bytes, uint32_t caps, TickType_t wait)
+{
+    if (bytes == 0 || bytes > SIZE_MAX - 15 || wait == portMAX_DELAY) return NULL;
+    if (caps == MALLOC_CAP_8BIT) caps |= MALLOC_CAP_INTERNAL;
+    if (caps != SRAM_CAPS && caps != PSRAM_CAPS) return NULL;
+    return allocate(bytes, caps, wait);
+}
+
+void *pvMemDomainAllocCaps(size_t bytes, uint32_t caps)
+{
+    if (bytes == 0 || bytes > SIZE_MAX - 15) return NULL;
+    return allocate(bytes, caps, 0);
+}
+
+BaseType_t xMemDomainGuardCore(void)
+{
+#if CONFIG_FREERTOS_MEMDOM_GUARD
+    const int core = esp_cpu_get_core_id();
+    if (MEMDOM_MODE < 4 || esp_cpu_set_watchpoint(0, guarded.head, GUARD_BYTES, ESP_CPU_WATCHPOINT_STORE) != ESP_OK) {
+        return pdFALSE;
+    }
+#if !CONFIG_FREERTOS_WATCHPOINT_END_OF_STACK /* That option owns the second watchpoint. */
+    if (esp_cpu_set_watchpoint(1, guarded.tail, GUARD_BYTES, ESP_CPU_WATCHPOINT_STORE) != ESP_OK) return pdFALSE;
+#endif
+    return esp_cpu_get_core_id() == core;
+#else
+    return pdFALSE;
+#endif
 }
 
 void vMemDomainFree(void *ptr)
@@ -230,7 +281,7 @@ void vMemDomainFree(void *ptr)
         if (offset % MEM_POOL_BYTES == 0 && !(available & bit)) {
             available |= bit;
             --domains[DOMAIN_B].stats.pool_live;
-            notify_locked(&domains[DOMAIN_B], MEM_SRAM);
+            vMemDomainWake(DOMAIN_B, MEM_SRAM);
         }
         vMemDomainUnlock();
         return;
@@ -252,8 +303,7 @@ void vMemDomainFree(void *ptr)
     heap_caps_free(ptr);
     /* Another core may already have reused ptr. Retire the saved slot only. */
     vMemDomainLock();
-    records[slot].next = free_head;
-    free_head = slot;
+    retire_record_locked(old.owner, slot);
     Domain *domain = &domains[old.owner];
     MemBankStats *stats = &domain->stats.bank[old.bank];
     stats->used -= old.charge;
@@ -262,6 +312,6 @@ void vMemDomainFree(void *ptr)
         stats->limit = stats->used + stats->pending == 0 ? PSRAM_MIN : stats->limit - PSRAM_STEP;
         ++stats->contractions;
     }
-    notify_locked(domain, old.bank);
+    vMemDomainWake(old.owner, old.bank);
     vMemDomainUnlock();
 }

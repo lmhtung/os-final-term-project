@@ -91,7 +91,7 @@ Khi gặp `NULL`, hãy phân biệt ba nguyên nhân sau để chọn đúng cá
 
 - **Hết ngân sách.** A đã sử dụng 2 MiB trên trần mềm 2 MiB và muốn thêm 512 KiB. Với API chờ, A có thể ngủ để đợi consumer trả bộ nhớ.
 - **Thiếu khối liên tục.** Tổng phần trống có thể còn 700 KiB, nhưng nếu khối phù hợp lớn nhất chỉ 400 KiB thì một ảnh 512 KiB không đặt vừa. Ví dụ này minh họa phân mảnh, chưa phải kết quả đo W3.
-- **Hết bản ghi kế toán.** Bảng quản lý đã dùng hết 192 slot. Vẫn có thể còn RAM vật lý. Lỗi này và lỗi backend có bộ đếm riêng trong `MemBankStats`.
+- **Hết bản ghi kế toán.** Miền đã dùng hết phần bản ghi của mình trong 192 slot (A 144, B 48). Vẫn có thể còn RAM vật lý. Lỗi này và lỗi backend có bộ đếm riêng trong `MemBankStats`.
 
 ## 6. Vì sao phải thay đổi scheduler và heap cùng lúc?
 

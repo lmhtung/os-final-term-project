@@ -7,4 +7,20 @@ menu "Memory domain experiment"
         int "Number of grayscale frames"
         range 32 2048
         default 96
+    config MEMDOM_EXTENDED_TESTS
+        bool "Run the extended kernel tests and workloads W1, W3 at boot"
+        default n
+        help
+            T23, T25, T28, backend failure, record shares, WithCaps charging, stall
+            detection, priority inheritance and the remaining microbenchmarks.
+    config MEMDOM_GUARD_TRIP
+        bool "Overrun the reserve pool on purpose: the chip must panic"
+        depends on MEMDOM_EXTENDED_TESTS && FREERTOS_MEMDOM_GUARD
+        default n
+    config MEMDOM_EMULATED
+        bool "Firmware for QEMU: replace the chip temperature sensor with a constant"
+        default n
+        help
+            QEMU does not model this sensor. Timing from an emulator says nothing
+            about the chip, so the BOOT record is marked sensor=emulated.
 endmenu
