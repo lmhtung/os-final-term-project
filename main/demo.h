@@ -5,7 +5,12 @@
 #define INTERNAL_CAPS (MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)
 #define EXTERNAL_CAPS (MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)
 
+enum { BENCH_SAMPLES = 10000 };
+
 bool kernel_domain_tests(void);
+bool kernel_extended_tests(void);
+void report_cycles(const char *record, const char *op, unsigned bytes, uint32_t *cycles);
+void print_memtop(void);
 bool camera_demo_run(void);
 
 static inline BaseType_t create_worker(TaskFunction_t fn, const char *name, void *arg,

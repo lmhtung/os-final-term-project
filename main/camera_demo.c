@@ -46,6 +46,19 @@ static uint32_t checksum;
 static Telemetry telemetry;
 static int64_t started_us;
 
+#if CONFIG_MEMDOM_EMULATED
+static esp_err_t read_sensor(float *celsius)
+{
+    *celsius = 25.0f;
+    return ESP_OK;
+}
+#else
+static esp_err_t read_sensor(float *celsius)
+{
+    return temperature_sensor_get_celsius(sensor, celsius);
+}
+#endif
+
 static bool start_requested(void)
 {
     const EventBits_t bits = xEventGroupWaitBits(signals, START | ABORT_RUN, pdFALSE, pdFALSE, portMAX_DELAY);
@@ -183,6 +196,7 @@ static void consume(void *arg)
                 checksum = checksum * 31u + sobel(frame.pixels, rows) + frame.sequence;
                 ++processed;
                 if (processed % SAMPLE_INTERVAL == 0 || processed == 1) print_progress();
+                if (processed == SAMPLE_INTERVAL) print_memtop();
                 release_buffer(frame.pixels);
                 if (processed % SAMPLE_INTERVAL == 0) vTaskDelay(1);
             }
@@ -201,7 +215,7 @@ static void sample_temperature(TickType_t scheduled)
     Packet *packet = allocate_buffer(sizeof(Packet), INTERNAL_CAPS, 0);
     if (!queue || !packet) {
         ++telemetry.allocation_errors;
-    } else if (temperature_sensor_get_celsius(sensor, &packet->temperature) != ESP_OK) {
+    } else if (read_sensor(&packet->temperature) != ESP_OK) {
         ++telemetry.sensor_errors;
     } else {
 #if CONFIG_FREERTOS_MEMDOM
