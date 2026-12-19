@@ -1,6 +1,6 @@
 # Quản lý bộ nhớ theo miền trong nhân FreeRTOS trên ESP32-S3
 
-**Câu hỏi thực nghiệm** — Khi tác vụ ảnh tạo dữ liệu nhanh hơn tốc độ xử lý, kernel có thể giới hạn hàng đợi, cho tác vụ chờ bộ nhớ và giữ tài nguyên cho tác vụ đo nhiệt độ đến mức nào? Mỗi thay đổi tốn thêm bao nhiêu RAM và chu kỳ CPU?
+ESP32-S3 vừa xử lý ảnh vừa đo nhiệt độ chip mỗi 10 mili giây. Khi ảnh được tạo nhanh hơn tốc độ xử lý, nhóm cho tác vụ tạo ảnh chờ bộ nhớ, điều chỉnh lượng RAM được phép dùng và dành riêng một phần RAM cho tác vụ đo nhiệt độ.
 
 Một ứng dụng chạy trên ESP32-S3 N16R8. Các chế độ M0–M5 biên dịch cùng tải với từng cơ chế được bật lần lượt. M5 là cấu hình trình diễn. M6 thêm kế thừa ưu tiên theo ngân sách và mới chạy trên QEMU. [Kết quả đo và giới hạn suy luận](BUILD_VERIFICATION.md) đi kèm log UART trong `results/`.
 
@@ -8,6 +8,7 @@ Một ứng dụng chạy trên ESP32-S3 N16R8. Các chế độ M0–M5 biên d
 
 | Đọc theo thứ tự | Câu hỏi sẽ trả lời |
 |---|---|
+| **[00 · Đọc trước — Tổng quan đề tài](docs/00-tong-quan.md)** | Kernel làm gì? Nhóm bổ sung gì? Vì sao ảnh thứ năm phải chờ nhưng ảnh thứ sáu có thể được cấp ngay? |
 | [01 · Từ phần cứng đến hệ điều hành](docs/01-kernel-va-he-dieu-hanh.md) | Sau reset, ai chạy trước? TCB, ngắt, scheduler và bộ nhớ phối hợp thế nào? Nếu tự viết một nhân tối thiểu thì bắt đầu từ đâu? |
 | [02 · Xây dựng và kiểm chứng kernel của dự án](docs/02-trien-khai-kernel.md) | Cần những file nào, nên viết theo thứ tự nào, làm sao build, kiểm tra map, nạp firmware và tái lập thí nghiệm? |
 | [03 · Chạy và trình bày demo](docs/03-demo.md) | Cách chạy từ web hoặc UART, đọc kết quả, so sánh M0–M5 và trả lời câu hỏi khi bảo vệ. |

@@ -1,6 +1,6 @@
 # 01 · Từ phần cứng đến hệ điều hành
 
-[Trang chính](../README.md) · [Triển khai kernel](02-trien-khai-kernel.md) · [Demo](03-demo.md)
+[Trang chính](../README.md) · [Đọc trước — Tổng quan đề tài](00-tong-quan.md) · [Triển khai kernel](02-trien-khai-kernel.md) · [Demo](03-demo.md)
 
 **Tình huống xuyên suốt.** ESP32-S3 đang lọc ảnh. Tác vụ tạo ảnh cần thêm 512 KiB, trong khi tác vụ đo nhiệt độ đến kỳ chạy tiếp theo. Ai quyết định tác vụ nào được dùng CPU? Ai quyết định 512 KiB có được cấp không? Khi một khung được trả, làm sao cho tác vụ đang đợi chạy tiếp đúng tại lệnh đã dừng?
 
