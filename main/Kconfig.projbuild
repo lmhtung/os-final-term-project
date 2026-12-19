@@ -7,6 +7,22 @@ menu "Memory domain experiment"
         int "Number of grayscale frames"
         range 32 2048
         default 96
+    config MEMDOM_FRAME_WAIT_MS
+        int "Longest wait for a frame buffer, in ms"
+        range 0 5000
+        default 200
+    config MEMDOM_FRAME_PERIOD_MS
+        int "W2: camera period in ms (0 = as fast as possible)"
+        range 0 1000
+        default 0
+        help
+            Above 0 the producer follows a fixed capture schedule, and the run prints
+            one W2 record with frame age, producer blocking and recovery time.
+    config MEMDOM_SLOW_MS
+        int "W2: extra delay per frame while the receiver is slow, in ms"
+        range 0 2000
+        default 0
+        depends on MEMDOM_FRAME_PERIOD_MS > 0
     config MEMDOM_EXTENDED_TESTS
         bool "Run the extended kernel tests and workloads W1, W3 at boot"
         default n

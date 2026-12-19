@@ -11,6 +11,7 @@ bool kernel_domain_tests(void);
 bool kernel_extended_tests(void);
 void report_cycles(const char *record, const char *op, unsigned bytes, uint32_t *cycles);
 void print_memtop(void);
+void poll_memtop_key(void); /* Typing m on the UART prints the same table. */
 bool camera_demo_run(void);
 
 static inline BaseType_t create_worker(TaskFunction_t fn, const char *name, void *arg,
