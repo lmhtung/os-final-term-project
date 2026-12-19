@@ -1,0 +1,131 @@
+\chapter{TRIỂN KHAI TRONG NHÂN FREERTOS}
+\label{chap:trienkhai}
+
+\section{Phạm vi thay đổi}
+
+Dự án không chép lại toàn bộ FreeRTOS. Kho mã chỉ giữ phần mới và một công cụ chuẩn bị. Công cụ này lấy thành phần FreeRTOS từ đúng phiên bản ESP-IDF đã kiểm tra, áp các thay đổi, rồi để hệ thống build dùng bản đã sửa thay cho bản gốc. Công cụ từ chối mọi phiên bản ESP-IDF khác, nên bản vá không thể được áp nhầm chỗ một cách âm thầm.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}YrrP{6.1cm}@{}}
+\toprule
+\textbf{Tệp} & \textbf{Thêm} & \textbf{Bớt} & \textbf{Vai trò} \\
+\midrule
+\code{tasks.c} & 54 & 1 & TCB, vòng đời tác vụ, độ ưu tiên \\
+\code{memdom\_tasks.inc} (mới) & 226 & 0 & Danh sách chờ, đánh thức, kế thừa ưu tiên \\
+\code{memdom.c} (mới) & 317 & 0 & Sổ phí, vùng dự trữ, trần thích nghi \\
+\code{heap\_idf.c} & 11 & 0 & Cổng \code{pvPortMalloc}, \code{vPortFree} \\
+\code{idf\_additions.c} & 33 & 22 & Họ API \code{WithCaps} \\
+\code{idf\_additions\_event\_groups.c} & 11 & 3 & Họ API \code{WithCaps} \\
+\code{memdom.h} (mới) & 62 & 0 & API của miền \\
+\code{FreeRTOS.h}, \code{task.h} & 12 & 0 & Kiểu TCB tĩnh, thông tin trạng thái \\
+\code{Kconfig}, \code{CMakeLists.txt} & 23 & 0 & Công tắc tính năng, danh sách tệp build \\
+\midrule
+\textbf{Tổng: 11 tệp} & \textbf{749} & \textbf{26} & \\
+\bottomrule
+\end{tabularx}
+\caption[Các tệp của thành phần FreeRTOS bị thay đổi]{Các tệp của thành phần FreeRTOS khác với ESP-IDF v6.1.1, tính theo số dòng.}
+\label{tab:diff}
+\end{table}
+
+\section{Danh tính trong TCB}
+
+TCB có thêm ba trường dùng chung và ba trường chỉ có ở M6:
+\begin{lstlisting}
+UBaseType_t uxMemDomain, uxChargeTo;
+uint8_t ucMemWaitReason;
+/* M6 only */
+uint8_t ucBudgetPriority;
+struct tskTaskControlBlock *pxDomainNext, *pxDomainPrev;
+\end{lstlisting}
+
+\code{uxMemDomain} là miền của tác vụ và không đổi sau khi tạo. \code{uxChargeTo} là miền chịu phí cho những khối tác vụ đang xin; bình thường hai trường bằng nhau. Khi SYSTEM tạo tác vụ cho A, trường thứ hai tạm chuyển sang A để ngăn xếp và TCB mới được tính đúng chủ, rồi trở lại giá trị cũ. \code{ucMemWaitReason} cho công cụ quan sát biết tác vụ đang ngủ vì thiếu ngân sách.
+
+Các trường được điền trong hàm khởi tạo tác vụ, trước khi tác vụ vào danh sách sẵn sàng, nên không có khoảng thời gian nào tác vụ chạy mà chưa có miền. TCB tăng từ 108 byte lên 120 byte ở M1--M5 và 128 byte ở M6. Cấu trúc \code{StaticTask\_t} mà ứng dụng dùng để cấp TCB tĩnh tăng theo, và một phép kiểm tra lúc biên dịch bảo đảm hai kích thước luôn bằng nhau.
+
+\section{Cổng tính phí}
+
+Trong \code{heap\_idf.c}, \code{pvPortMalloc()} gọi \code{pvMemDomainAlloc()} với thời gian chờ bằng 0, và \code{vPortFree()} gọi \code{vMemDomainFree()}. Với hàng đợi, đường đi đầy đủ là
+\begin{center}
+\code{xQueueCreate} $\rightarrow$ \code{pvPortMalloc} $\rightarrow$ \code{pvMemDomainAlloc} $\rightarrow$ \code{heap\_caps\_malloc}.
+\end{center}
+Họ hàm \code{WithCaps} của ESP-IDF, vốn gọi thẳng bộ cấp phát, cũng được chuyển qua cổng này.
+
+Bản ghi của các khối nằm trong một mảng tĩnh 192 phần tử, tra bằng bảng băm 64 ngăn theo địa chỉ. Mảng tĩnh tránh được vòng luẩn quẩn phải cấp phát để ghi sổ cho việc cấp phát. Thao tác cấp phát gồm ba bước:
+\begin{enumerate}
+\item Giữ khóa, kiểm tra điều kiện (\ref{eq:admit}), lấy một bản ghi và cộng phí vào $P$.
+\item Nhả khóa rồi gọi \code{heap\_caps\_malloc()}.
+\item Giữ khóa lần nữa, chuyển phí từ $P$ sang $U$ và đưa bản ghi vào bảng băm. Nếu bộ cấp phát không tìm được khối, hoàn phí, trả bản ghi và đánh thức các tác vụ đang chờ.
+\end{enumerate}
+
+Khi trả khối, nhân gỡ bản ghi ra khỏi bảng băm \emph{trước} khi gọi \code{heap\_caps\_free()}. Nếu làm ngược lại, lõi kia có thể nhận lại đúng địa chỉ đó và ghi một bản ghi mới trùng khóa. Phí chỉ được hoàn sau khi khối đã thật sự về heap.
+
+\section{Chờ trong bộ lập lịch}
+
+Đây là phần can thiệp sâu nhất. Mỗi miền có một danh sách chờ cho SRAM và một danh sách cho PSRAM, nằm trong \code{tasks.c} cạnh các danh sách khác của bộ lập lịch. Phần quyết định của đường chờ là:
+\begin{lstlisting}
+vMemDomainLock();                       /* xKernelLock */
+for (;;) {
+    if (fits_locked(stats, charge, waited)) break;
+    if (xTaskCheckForTimeOut(&timeout, &wait)) { ... return NULL; }
+    vMemDomainBlock(owner, bank, wait);  /* vTaskPlaceOnEventList */
+    vMemDomainUnlock();                  /* the switch happens here */
+    vMemDomainLock();
+    waited = true;
+}
+\end{lstlisting}
+
+Hàm \code{vMemDomainBlock()} gọi \code{vTaskPlaceOnEventList()}, nên tác vụ chuyển sang trạng thái Blocked như khi chờ một hàng đợi và không tốn CPU. Phía trả bộ nhớ gọi \code{vMemDomainWake()}, và hàm này dùng \code{xTaskRemoveFromEventList()} để đưa các tác vụ chờ trở lại danh sách sẵn sàng.
+
+\paragraph{Vì sao không mất đánh thức}
+Phép kiểm tra ngân sách và việc vào danh sách chờ nằm trong cùng một lần giữ \code{xKernelLock}. Bên trả bộ nhớ cũng phải giữ khóa này để hoàn phí và đánh thức. Do đó chỉ có hai thứ tự: hoặc phí được hoàn trước và phép kiểm tra thấy đủ chỗ, hoặc tác vụ đã nằm trong danh sách khi bên trả đi đánh thức. Cổng Xtensa của ESP-IDF hoãn việc chuyển ngữ cảnh tới khi vùng găng ngoài cùng kết thúc, nên gọi nhường CPU khi đang giữ khóa là an toàn.
+
+\paragraph{Đánh thức tất cả}
+Một lần trả đánh thức mọi tác vụ đang chờ cùng miền và cùng loại bộ nhớ. Mỗi tác vụ tự kiểm tra lại; ai chưa đủ thì ngủ tiếp với phần thời gian còn lại. Chỉ đánh thức một tác vụ sẽ ít chuyển ngữ cảnh hơn, nhưng có thể chọn đúng tác vụ xin khối quá lớn trong khi tác vụ khác đã đủ chỗ. Danh sách được xếp theo độ ưu tiên, nên tác vụ ưu tiên cao được thử trước.
+
+\paragraph{Những nơi không được chờ}
+Ngắt, tác vụ Idle, tác vụ định thời, mọi tác vụ của SYSTEM và lúc bộ lập lịch đang tạm dừng đều không được chờ: yêu cầu bị từ chối ngay. Chờ vô hạn cũng bị từ chối, để mọi lần chờ đều có lối thoát. Nếu tất cả tác vụ của một miền cùng chờ, nhân ghi nhận một lần bế tắc, và thời gian chờ hữu hạn sẽ phá vỡ nó.
+
+\section{Vùng dự trữ cho miền B}
+
+Vùng dự trữ là một mảng tĩnh 16 khối, mỗi khối 256 byte SRAM, kèm một số nguyên 32 bit mà mỗi bit cho biết một khối còn trống hay không. Yêu cầu của B không quá 256 byte được lấy ở đây trước; hết khối thì chuyển sang heap thường và chịu hạn mức của B. Vì mảng được dành sẵn lúc liên kết, không ai lấy được nó, kể cả SYSTEM.
+
+Lời hứa này có giới hạn rõ ràng: tối đa 16 khối cùng lúc, mỗi khối tối đa 256 byte, chỉ trong SRAM. Trả khối hai lần hoặc trả con trỏ nằm giữa khối đều bị bỏ qua. Khi gỡ lỗi, có thể bật hai điểm canh phần cứng (watchpoint) ở hai mép vùng để CPU dừng ngay tại lệnh ghi tràn.
+
+\section{Kế thừa ưu tiên theo ngân sách}
+\label{sec:inherit}
+
+Mutex có một chủ nên nhân biết phải nâng ai. Với ngân sách, nhân không biết tác vụ nào sẽ trả: bộ đệm do tác vụ sinh ảnh cấp lại được tác vụ lọc ảnh trả. M6 vì thế nâng \emph{mọi} tác vụ không chờ của miền lên độ ưu tiên của tác vụ đang chờ cao nhất.
+
+Phần ưu tiên được mượn lưu riêng trong \code{ucBudgetPriority}, tách khỏi phần kế thừa của mutex. Hai chỗ trong \code{tasks.c} nơi FreeRTOS hạ ưu tiên sau khi nhả mutex được sửa để không hạ xuống dưới phần đang mượn. Phần mượn được tính lại mỗi khi danh sách chờ của miền thay đổi: có tác vụ vào chờ, được cấp, hết giờ, bị xóa hoặc bị tạm dừng. Cái giá là mỗi lần tính lại phải duyệt mọi tác vụ của miền, và tác vụ trung bình cùng miền cũng được nâng theo.
+
+\section{Lỗi phát hiện trong quá trình mở rộng}
+\label{sec:bugs}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}YYY@{}}
+\toprule
+\textbf{Lỗi} & \textbf{Hậu quả} & \textbf{Xử lý} \\
+\midrule
+192 bản ghi dùng chung cho A và B & A tạo nhiều khối nhỏ là hết bản ghi; B bị từ chối dù cả hai còn ngân sách & Chia phần riêng 144 và 48 \\\addlinespace[3pt]
+Tác vụ tạo bằng \code{WithCaps} tự xóa khi miền đã đầy & ESP-IDF không tạo được tác vụ dọn dẹp, nên ngăn xếp và TCB không bao giờ được trả & SYSTEM chịu phí cho tác vụ dọn dẹp \\\addlinespace[3pt]
+Xóa một tác vụ từ lõi khác đúng lúc nó gọi \code{vTaskSuspend()} & Tác vụ rời danh sách chờ dọn, Idle không giải phóng nó nữa & \textbf{Có sẵn trong FreeRTOS của ESP-IDF}, gặp cả ở M0. Đường chờ của đề tài tự kiểm tra; hàm gốc giữ nguyên \\
+\bottomrule
+\end{tabularx}
+\caption[Ba lỗi phát hiện khi mở rộng nhân]{Ba lỗi phát hiện khi mở rộng nhân. Hai lỗi đầu thuộc phần mã của đề tài hoặc chỗ giao với ESP-IDF, lỗi thứ ba có sẵn từ trước.}
+\label{tab:bugs}
+\end{table}
+
+Lỗi thứ ba lộ ra trong phép thử tạo và xóa tác vụ liên tục trên hai lõi. Nhóm xác nhận nó không do bản vá bằng cách chạy lại ở M0: lỗi xuất hiện trong 5 trên 6 lượt. Đề tài không sửa hàm gốc, vì thay đổi đó nằm ngoài phạm vi và sẽ làm M0 không còn là nhân gốc.
+
+\section{Quan sát trạng thái nhân}
+
+Nhân đưa miền và lý do chờ vào cấu trúc \code{TaskStatus\_t}, nên công cụ ngoài đọc được mà không cần biết bố cục TCB. Dựa vào đó, lệnh \code{memtop} in một dòng cho mỗi tác vụ và một dòng cho mỗi miền khi người dùng gõ phím \code{m}:
+\begin{lstlisting}[language={}]
+TASK,name=sobel-A,domain=A,state=Ready,prio=4,base=4,reason=-
+TASK,name=frames-A,domain=A,state=Blocked,prio=4,base=4,reason=MEMWAIT_QUOTA
+TASK,name=telemetry-B,domain=B,state=Blocked,prio=6,base=6,reason=-
+DOMAIN,id=A,bank=PSRAM,used=7864320,limit=7864320,...,waits=16,wait_ticks=140
+\end{lstlisting}
+Dòng thứ hai là bằng chứng trực quan nhất của đề tài: tác vụ \code{frames-A} đang ở trạng thái Blocked với lý do do nhân ghi vào, một trạng thái không tồn tại trong FreeRTOS gốc.

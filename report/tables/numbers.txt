@@ -1,0 +1,31 @@
+t26_rounds: 800000
+t26_blocked: 429305
+t26_lost: 0
+t17_served: 2187331
+t17_denied: 27664
+t17_corrupt: 0
+t17_broken: 0
+mix_rounds: 960000
+mix_wrong: 0
+w1_ops: 7736993
+runs: 140
+ext_processed_M0: 15--18
+w2_b_on_time_M0: 28824/28824
+ext_processed_M1: 15--17
+w2_b_on_time_M1: 28827/28827
+ext_processed_M2: 15--17
+w2_b_on_time_M2: 28825/28825
+ext_processed_M3: 96
+inversion_M3: 312
+w2_b_on_time_M3: 28825/28825
+ext_processed_M4: 96
+inversion_M4: 312--313
+w2_b_on_time_M4: 28826/28826
+ext_processed_M5: 96
+inversion_M5: 312
+w2_b_on_time_M5: 28821/28821
+ext_processed_M6: 96
+inversion_M6: 12--13
+w2_b_on_time_M6: 28824/28824
+cost_alloc_free256: +1181 cycles = 4.92 us; M0->M1 +1125
+cost_queue_pair256: +1216 cycles = 5.07 us; M0->M1 +1159
