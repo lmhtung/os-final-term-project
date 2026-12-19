@@ -39,7 +39,7 @@ Bước này ghi firmware xuống bo. Để xem bản gốc, dùng `-Mode 0`. Mu
 
 Dùng một trong hai cách dưới đây. Không mở cả hai cùng lúc.
 
-- **Quan sát trực tiếp.** Chạy `idf.py -B build/domain -p COM7 monitor` trên bản M5. Nếu bỏ lỡ log khởi động, nhấn EN một lần. Thoát bằng Ctrl+].
+- **Quan sát trực tiếp.** Chạy `idf.py -B build/domain -p COM7 monitor` trên bản M5. Nếu bỏ lỡ log khởi động, nhấn EN một lần. Trong lúc tải ảnh chạy, gõ `m` để kernel in bảng `memtop`: mỗi task một dòng, mỗi miền một dòng. Thoát bằng Ctrl+].
 - **Ghi và kiểm tra tự động.** Công cụ sau gửi reset, ghi dữ liệu nối tiếp và đóng cổng khi nhận dòng kết thúc. Đổi tên file cho lượt tiếp theo.
 
 ```powershell
