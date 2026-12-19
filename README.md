@@ -4,6 +4,16 @@
 
 Một ứng dụng chạy trên ESP32-S3 N16R8. Sáu chế độ M0–M5 biên dịch cùng tải với từng cơ chế được bật lần lượt. M5 là cấu hình trình diễn. [Kết quả đo và giới hạn suy luận](BUILD_VERIFICATION.md) đi kèm log UART trong `results/`.
 
+## Tài liệu hướng dẫn
+
+| Đọc theo thứ tự | Câu hỏi sẽ trả lời |
+|---|---|
+| [01 · Từ phần cứng đến hệ điều hành](docs/01-kernel-va-he-dieu-hanh.md) | Sau reset, ai chạy trước? TCB, ngắt, scheduler và bộ nhớ phối hợp thế nào? Nếu tự viết một nhân tối thiểu thì bắt đầu từ đâu? |
+| [02 · Xây dựng và kiểm chứng kernel của dự án](docs/02-trien-khai-kernel.md) | Cần những file nào, nên viết theo thứ tự nào, làm sao build, kiểm tra map, nạp firmware và tái lập thí nghiệm? |
+| [03 · Chạy và trình bày demo](docs/03-demo.md) | Cách chạy từ web hoặc UART, đọc kết quả, so sánh M0–M5 và trả lời câu hỏi khi bảo vệ. |
+
+Nếu bo đã có M5, có thể đi thẳng tới [hướng dẫn demo](docs/03-demo.md). Dữ liệu dùng để đối chiếu nằm trong [thư mục kết quả](results/).
+
 ## Chạy trên Windows
 
 Cắm cáp dữ liệu vào cổng UART của bo. Dùng **ESP-IDF v6.1 PowerShell**, kiểm tra cổng trong Device Manager. Cần Git, Python của IDF có pyserial, CMake, Ninja và toolchain Xtensa.
