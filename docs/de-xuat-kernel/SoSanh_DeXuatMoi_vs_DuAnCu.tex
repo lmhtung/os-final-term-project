@@ -1,0 +1,164 @@
+% !TEX program = xelatex
+% So sánh đề xuất mới với dự án ban đầu (bản ngắn). Biên dịch: xelatex (2 lần)
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10-regular.otf}[ItalicFont=lmmono10-italic.otf,BoldFont=lmmonolt10-bold.otf,Scale=0.95]
+\usepackage[a4paper,left=1.8cm,right=1.8cm,top=2.1cm,bottom=1.9cm,headheight=14pt]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{ragged2e}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\urlstyle{same}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\linespread{1.05}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\sloppy
+\AtBeginDocument{\RaggedRight}
+\setlength{\RaggedRightParindent}{0pt}
+\setlist{itemsep=0.1em,topsep=0.25em}
+
+\definecolor{kred}{RGB}{190,30,45}
+\definecolor{kblue}{RGB}{33,102,172}
+\definecolor{kamber}{RGB}{200,120,0}
+\definecolor{kgray}{RGB}{110,110,110}
+
+\DeclareRobustCommand{\tagbox}[2]{\tikz[baseline=(t.base)]\node[fill=#1,text=white,rounded corners=2pt,
+  inner xsep=3pt,inner ysep=1.5pt,font=\sffamily\bfseries\scriptsize](t){#2};}
+\DeclareRobustCommand{\KTAG}{\tagbox{kred}{KERNEL}}
+\DeclareRobustCommand{\NEW}{\tagbox{kred}{MỚI}}
+\DeclareRobustCommand{\KEEP}{\tagbox{kgray}{KẾ THỪA}}
+\newcommand{\co}[1]{\texttt{\detokenize{#1}}}
+% Thay đổi trong nhân: in đậm + đỏ
+\newcommand{\K}[1]{\textbf{\color{kred}#1}}
+
+\newtcolorbox{notebox}[1][]{enhanced,breakable,colback=gray!6,colframe=kgray,
+  boxrule=0.5pt,arc=1.5pt,fonttitle=\sffamily\bfseries\small,coltitle=white,
+  colbacktitle=kgray,title={#1},before skip=6pt,after skip=6pt}
+\newtcolorbox{kernelbox}[1][]{enhanced,breakable,colback=kred!4,colframe=kred,
+  boxrule=0.6pt,leftrule=5pt,arc=1.5pt,fonttitle=\sffamily\bfseries\small,
+  coltitle=white,colbacktitle=kred,title={#1},before skip=6pt,after skip=6pt}
+\newtcolorbox{riskbox}[1][]{enhanced,breakable,colback=kamber!7,colframe=kamber,
+  boxrule=0.6pt,leftrule=5pt,arc=1.5pt,fonttitle=\sffamily\bfseries\small,
+  coltitle=white,colbacktitle=kamber,title={#1},before skip=6pt,after skip=6pt}
+
+\titleformat{\section}{\sffamily\bfseries\large}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{0.9em}{0.35em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\scriptsize So sánh đề xuất mới với dự án ban đầu — Nhóm 3, lớp 175695}
+\fancyhead[R]{\sffamily\scriptsize \K{chữ đậm đỏ} = thay đổi trong nhân}
+\fancyfoot[C]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\hypersetup{pdftitle={So sánh đề xuất mới với dự án ban đầu},
+  pdfsubject={Bài tập lớn Hệ điều hành — Nhóm 3, lớp 175695},
+  pdfauthor={Nhóm 3 (soạn với công cụ AI hỗ trợ)}}
+
+\begin{document}
+
+\begin{center}
+{\sffamily\small ĐẠI HỌC BÁCH KHOA HÀ NỘI — Học phần Hệ điều hành\\ Lớp 175695 — Nhóm 3 — GVHD: TS. Phạm Doãn Tĩnh}\\[6pt]
+{\sffamily\bfseries\Large SO SÁNH ĐỀ XUẤT MỚI VỚI DỰ ÁN BAN ĐẦU}\\[3pt]
+{\small Tài liệu ngắn đi kèm \co{DeXuat_PhatTrien_Kernel.pdf} — 19/12/2026}
+\end{center}
+
+\begin{notebox}[Hai tài liệu được so sánh]
+\textbf{Dự án ban đầu}: báo cáo \emph{``Thiết kế bộ quản lý bộ nhớ thích nghi theo nhóm tác vụ tích hợp vào FreeRTOS trên ESP32-S3 — Bản thiết kế nâng cấp và kế hoạch kiểm chứng''} (12/2026), cùng mã nguồn repo \co{lmhtung/os-final-term-project} @ \co{9e50b2a}. Dự án này gồm hai phần khác nhau:
+(1) \emph{mã đã chạy}: allocator \co{adaptive_heap} 8~KiB ở tầng ứng dụng;
+(2) \emph{thiết kế nâng cấp}: đưa domain vào TCB và admission vào heap port. Phần này chưa được triển khai, và chính báo cáo ghi rõ là ``không thay scheduler''.
+
+\textbf{Đề xuất mới}: \co{DeXuat_PhatTrien_Kernel.pdf} (patch series K1–K6).
+
+\textbf{Quy ước}: \K{chữ đậm màu đỏ} là thay đổi nằm trong nhân FreeRTOS (component \co{freertos} của ESP-IDF). Nhãn \NEW{} đánh dấu điểm thiết kế cũ không có; nhãn \KEEP{} đánh dấu ý tưởng đã có trong báo cáo, nay được thu gọn và kiểm chứng.
+\end{notebox}
+
+\section{Khác biệt chính trong một câu}
+Đề xuất mới \textbf{giữ lõi của thiết kế nâng cấp} (domain trong TCB, admission tại heap port, dự trữ cho B), \textbf{thu gọn nó thành một patch series nhỏ chỉ trong component \co{freertos}}, đã đối chiếu với mã ESP-IDF v6.1.1. Đề xuất mới cũng \K{thêm đúng phần mà thiết kế cũ chủ động bỏ qua: tích hợp với bộ lập lịch}. Task hết ngân sách sẽ \K{chuyển sang trạng thái Blocked và được scheduler đánh thức}, thay vì chỉ nhận lỗi.
+
+\section{Bảng so sánh}
+\begingroup\small
+\renewcommand{\arraystretch}{1.22}
+\begin{longtable}{@{}>{\raggedright\arraybackslash\bfseries}p{2.2cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{6.8cm}@{}}
+\toprule
+\normalfont\bfseries Khía cạnh & \textbf{Mã đã có (repo)} & \textbf{Thiết kế trong báo cáo (chưa làm)} & \textbf{Đề xuất mới}\\
+\midrule
+\endhead
+Chính sách đặt ở đâu & Tầng ứng dụng (\co{ah_alloc}) & Trong nhân và SDK & \K{Trong nhân: bản override \co{components/freertos} có patch K1–K5}\\
+Xác định nhóm & Truyền tay \co{AH_A}/\co{AH_B} & Domain trong TCB & \K{Domain trong TCB, gán trong \co{prvInitialiseNewTask} trước khi task vào ready list; \co{uxChargeTo} cho lúc tạo task (K1)}\\
+Đối tượng kernel & Không quản lý; demo tạo task và queue tĩnh & Đi qua lớp admission chung & \K{Mọi đối tượng động tính phí tại một điểm: \co{pvPortMalloc}/\co{vPortFree} trong \co{heap_idf.c} (K2)}; đã xác nhận trên v6.1.1\\
+Khi hết hạn mức & \co{ah_alloc} trả lỗi & Trả lỗi chuẩn (NULL); ``không thay scheduler'' & API chuẩn vẫn trả NULL. \K{API mới \co{pvMemDomainAlloc} cho task chờ ở trạng thái Blocked trên hàng đợi chờ của domain, có timeout, được đánh thức khi domain free (K3)} \NEW\\
+Dự trữ cho B & Vùng riêng 2048~B trong arena & Private pool trong \co{components/heap}, hai lớp RAM & \K{Pool khối cố định do nhân sở hữu, nằm trong heap port (K4)}; không sửa \co{components/heap}\\
+Quan sát & Log ứng dụng & \co{memq_domain_get_stats} & \K{\co{TaskStatus_t} thêm domain và lý do chặn (K5)}; lệnh \co{memtop} chỉ đọc lại số liệu này\\
+Thích nghi & Vùng chung cho mượn & ADAPTIVE\_FIXED và ADAPTIVE\_DYNAMIC; bộ điều khiển chạy \emph{ngoài} nhân (chu kỳ 100~ms) & Điều tiết theo soft target trong \co{pvMemDomainAlloc} (K6a, tùy chọn). Khuyến nghị: \K{đưa bộ điều khiển vào nhân} (mục 5)\\
+Phạm vi sửa SDK & Không sửa & \co{tasks.c}, \co{heap_idf.c}, \co{queue.c}, event group/timer, \co{components/heap}, Kconfig & \K{Chỉ component \co{freertos}: \co{tasks.c}, \co{heap_idf.c}, \co{FreeRTOS.h}/\co{task.h}, tệp mới \co{memdom.c}}; phần SDK còn lại giữ nguyên\\
+Vòng đời domain & 2 nhóm cố định & Tạo/hủy domain, generation, tham chiếu, \co{memq_transfer} & 3 domain cố định (SYSTEM, A, B) trong MVP; phần động để sau\\
+Kiểm chứng & Test allocator, 60 case thực nghiệm & T01–T22 & T01–T22 và \K{T23–T28 cho hành vi chặn/đánh thức mới (K3)}\\
+Thực nghiệm & 4 cấu hình × 5 workload & 6 mode (NATIVE … ADAPTIVE\_DYNAMIC), E01–E08 & Ablation M0–M4, mỗi mode thêm đúng \textbf{một} cơ chế nhân; W1–W3 và microbenchmark; mode ADAPTIVE giữ làm baseline\\
+Căn cứ & — & Vị trí sửa là ``điểm audit dự kiến, chưa xác nhận trên commit đích'' & Đã đọc mã ESP-IDF v6.1.1 (mục 3); tiền lệ: Tock grants, Zephyr, ThreadX, cgroup v2\\
+Tick & 100~Hz & 100~Hz (deadline 10~ms của B chỉ bằng 1 tick) & 1000~Hz\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Các thay đổi trong nhân, so với thiết kế cũ}
+\begingroup\small
+\renewcommand{\arraystretch}{1.25}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{8.6cm}>{\raggedright\arraybackslash}p{4.9cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{So với cũ} & \textbf{Thay đổi trong nhân} & \textbf{Tệp (đã đối chiếu v6.1.1)}\\
+\midrule
+\endhead
+\rowcolor{kred!5}\textbf{K1} & \KEEP & \K{Thêm \co{uxMemDomain}, \co{uxChargeTo}, \co{ucMemWaitReason} vào cuối TCB; gán domain trước khi task vào ready list; hoàn phí stack/TCB cho owner khi Idle dọn task.} Mới so với báo cáo: cơ chế \co{uxChargeTo} cụ thể và đường cấp phát đã được xác nhận. & \co{tasks.c}, \co{FreeRTOS.h} (\co{StaticTask_t}); \co{xTaskCreatePinnedToCore} nằm trong \co{freertos_tasks_c_additions.h}\\
+\rowcolor{kred!5}\textbf{K2} & \KEEP & \K{Admission và bảng record tại \co{pvPortMalloc}; \co{vPortFree} hoàn phí cho owner ghi trong record, không cho caller.} Thu hẹp so với báo cáo: một điểm chặn duy nhất, không sửa \co{components/heap}. & \co{heap_idf.c}\\
+\rowcolor{kred!12}\textbf{K3} & \NEW & \K{Cấp phát chờ tích hợp bộ lập lịch: mỗi domain có một hàng đợi chờ dùng event list của nhân (\co{vTaskPlaceOnEventList}/\co{xTaskRemoveFromEventList}); có thêm trạng thái chặn \co{MEMWAIT_QUOTA}; có timeout và phân tích deadlock.} & \co{tasks.c} (phần mở rộng), \co{memdom.c}\\
+\rowcolor{kred!5}\textbf{K4} & \KEEP & \K{Pool khối cố định cho B do nhân sở hữu; \co{vPortFree} nhận diện con trỏ của pool theo dải địa chỉ.} Chuyển từ \co{components/heap} vào heap port của nhân. & \co{memdom.c}, \co{heap_idf.c}\\
+\rowcolor{kred!12}\textbf{K5} & \NEW & \K{Thêm domain và lý do chặn vào \co{TaskStatus_t}; \co{uxTaskGetSystemState} trả các trường này.} & \co{task.h}, \co{tasks.c}\\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\begin{kernelbox}[Đã kiểm chứng trên mã ESP-IDF v6.1.1 (bản nhóm dùng)]
+\begin{itemize}
+\item ESP32-S3 dùng FreeRTOS \textbf{V10.5.1} do ESP-IDF sửa. Bản Amazon SMP V11 chỉ dành cho chip ESP32 và còn thử nghiệm.
+\item \co{xTaskCreatePinnedToCore} cấp TCB bằng \co{pvPortMalloc} và cấp stack bằng \co{pvPortMallocStack} (mặc định chính là \co{pvPortMalloc}). Khi task bị xóa, \co{prvDeleteTCB} gọi \co{vPortFree}. Như vậy \K{K1 và K2 bắt được cả lúc tạo và lúc xóa task}.
+\item \co{vTaskPlaceOnEventList} và \co{xTaskRemoveFromEventList} nằm trong phần header ghi ``MUST NOT BE USED FROM APPLICATION CODE''. Vì vậy \K{K3 bắt buộc phải nằm trong nhân}. Trên SMP, người gọi phải giữ spinlock của đối tượng.
+\item Tài liệu build system v6.1.1 xác nhận component của dự án trùng tên sẽ thay cho component của IDF. Nhờ đó bản vá nằm trong repo nhóm mà không phải sửa SDK dùng chung.
+\item \textbf{Giới hạn phát hiện được}: họ hàm \co{...WithCaps} gọi thẳng \co{heap_caps_malloc} rồi tạo đối tượng tĩnh, nên đi vòng qua K2. Cần vá thêm \co{idf_additions.c} hoặc ghi rõ là ngoài phạm vi.
+\end{itemize}
+\end{kernelbox}
+
+\section{Vì sao đề xuất mới có thể trở thành core của dự án}
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{Đáp ứng đúng tiêu chí do chính báo cáo đặt ra.} Báo cáo yêu cầu ``bản vá SDK thực sự được liên kết vào firmware'' và quota phải tác động ``không qua \co{ah_alloc}'' (T21). Đề xuất mới đạt tiêu chí này bằng \K{patch trong \co{components/freertos}}, kiểm tra được qua \co{git diff}, linker map và test dùng API chuẩn.
+\item \textbf{Một điểm chặn quản được toàn bộ đối tượng nhân.} Task, queue, semaphore, timer, event group và stream buffer động đều đi qua \K{\co{pvPortMalloc}/\co{vPortFree}}. Vì vậy câu hỏi trung tâm của báo cáo (B có còn hoạt động được khi A tạo nhiều đối tượng kernel không) được trả lời bằng \emph{cơ chế của nhân}, không phải bằng allocator của ứng dụng.
+\item \textbf{Đi vào đúng phần lõi của một hệ điều hành.} K3 biến ``từ chối cấp phát'' thành \K{``lập lịch lại task''}: thêm một lý do chặn, một hàng đợi chờ và đường đánh thức. Phần này gắn trực tiếp với các chương của môn học: trạng thái tiến trình, hàng đợi chờ, deadlock (hold-and-wait), đảo ưu tiên. Đây cũng là phần \emph{chỉ nhân mới làm được}, vì dùng API nội bộ của scheduler.
+\item \textbf{Kế thừa, không đập bỏ.} Các nội dung của báo cáo cũ được giữ nguyên làm nền: bất biến $0 \le U+P \le L \le H$, hàm tính phí $q(n,a)$, record/token, hoàn phí theo owner, quy tắc khóa SMP, T01–T22 và giao thức thống kê. \co{adaptive_heap} cùng các mode ADAPTIVE trở thành \emph{baseline tầng ứng dụng}, để so sánh với cơ chế trong nhân.
+\item \textbf{Khả thi hơn và đo được.} Báo cáo cũ có 8 mốc P0–P7, sửa cả \co{components/heap} và quản lý vòng đời domain động. Đề xuất mới có điểm dừng rõ: \K{K1 + K2 + K5} cùng workload W1 đã đủ chứng minh có tác động vào nhân. Ablation M0–M4 tách được đóng góp của \emph{từng} cơ chế nhân.
+\end{enumerate}
+
+\begin{riskbox}[Điều kiện để đề xuất thật sự là core (chưa có trong bản đề xuất chính)]
+\begin{enumerate}[leftmargin=1.6em]
+\item \textbf{Thêm một cơ chế ở bộ lập lịch không thể làm ngoài nhân.} Phần lớn chức năng của K1–K2 có thể mô phỏng ở tầng ứng dụng bằng thread-local storage và cờ linker \co{--wrap=pvPortMalloc}, nên giảng viên có thể hỏi ``sao phải sửa nhân?''. Ứng viên tốt nhất là \K{kế thừa ưu tiên theo ngân sách}: khi task ưu tiên cao bị chặn vì domain hết ngân sách, nhân tạm nâng ưu tiên của các task đang giữ bộ nhớ của domain. Cơ chế này phải phối hợp với kế thừa ưu tiên của mutex (\co{uxBasePriority}, \co{xTaskPriorityInherit} trong \co{tasks.c}), nên chỉ làm đúng được trong nhân.
+\item \textbf{Giữ chữ ``thích nghi'' của tên đề tài.} Thay vì chạy bộ điều khiển ADAPTIVE\_DYNAMIC ngoài nhân như báo cáo cũ, nên \K{cho nhân tự điều chỉnh hạn mức} dựa trên tín hiệu chỉ nhân thấy được: số task đang chặn vì ngân sách, thời gian chờ, số lần từ chối. Thuật toán ADAPTIVE nhóm đã thiết kế được dùng lại làm chính sách bên trong nhân.
+\item \textbf{Có bằng chứng chạy trên board sớm.} Chưa có dòng patch nào được build. Mốc đầu tiên cần đạt: build bản override, linker map lấy \co{tasks.c.obj} từ dự án, và T04 cho thấy \co{xQueueCreate} bị từ chối vì QUOTA. Nếu sau khoảng hai tuần K1 + K2 chưa chạy được, cần thu hẹp phạm vi.
+\end{enumerate}
+\end{riskbox}
+
+{\footnotesize\textit{Công bố sử dụng AI:} tài liệu được soạn với Claude Code (bộ skill ARS và \co{paper-search}), dựa trên báo cáo của nhóm, repo @ \co{9e50b2a} và mã nguồn ESP-IDF v6.1.1. Nhóm chịu trách nhiệm kiểm tra và quyết định.\par}
+
+\end{document}

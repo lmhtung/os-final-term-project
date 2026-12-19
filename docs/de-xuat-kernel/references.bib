@@ -1,0 +1,122 @@
+% Tài liệu bổ sung cho đề tài Memory domain trong nhân FreeRTOS (ESP32-S3)
+% Tạo ngày 2026-12-18 bằng paper-search + ARS deep-research (quick). Xem cột "mức đã đọc" trong DeXuat_PhatTrien_Kernel.md.
+
+@inproceedings{levy2017tock,
+  author    = {Levy, Amit and Campbell, Bradford and Ghena, Branden and Giffin, Daniel B. and Pannuto, Pat and Dutta, Prabal and Levis, Philip},
+  title     = {Multiprogramming a 64 {kB} Computer Safely and Efficiently},
+  booktitle = {Proceedings of the 26th Symposium on Operating Systems Principles (SOSP '17)},
+  publisher = {ACM},
+  year      = {2017},
+  doi       = {10.1145/3132747.3132786}
+}
+
+@inproceedings{rajkumar1997resource,
+  author    = {Rajkumar, Ragunathan and Juvva, Kanaka and Molano, Anastasio and Oikawa, Shuichi},
+  title     = {Resource Kernels: A Resource-Centric Approach to Real-Time and Multimedia Systems},
+  booktitle = {Proceedings of SPIE -- Multimedia Computing and Networking 1998},
+  year      = {1997},
+  doi       = {10.1117/12.298417}
+}
+
+@inproceedings{lipari2003partitioning,
+  author    = {Lipari, Giuseppe and Bini, Enrico},
+  title     = {Resource Partitioning among Real-Time Applications},
+  booktitle = {Proceedings of the 15th Euromicro Conference on Real-Time Systems (ECRTS 2003)},
+  year      = {2003},
+  doi       = {10.1109/EMRTS.2003.1212738}
+}
+
+@inproceedings{masmano2004tlsf,
+  author    = {Masmano, Miguel and Ripoll, Ismael and Crespo, Alfons and Real, Jorge},
+  title     = {{TLSF}: A New Dynamic Memory Allocator for Real-Time Systems},
+  booktitle = {Proceedings of the 16th Euromicro Conference on Real-Time Systems (ECRTS 2004)},
+  year      = {2004},
+  doi       = {10.1109/EMRTS.2004.1311009}
+}
+
+@inproceedings{puaut2002dsa,
+  author    = {Puaut, Isabelle},
+  title     = {Real-Time Performance of Dynamic Memory Allocation Algorithms},
+  booktitle = {Proceedings of the 14th Euromicro Conference on Real-Time Systems (ECRTS 2002)},
+  year      = {2002},
+  doi       = {10.1109/EMRTS.2002.1019184}
+}
+
+@inproceedings{inam2011hsf,
+  author    = {Inam, Rafia and M{\"a}ki-Turja, Jukka and Sj{\"o}din, Mikael and Ashjaei, Mohammad and Afshar, Sara},
+  title     = {Support for Hierarchical Scheduling in {FreeRTOS}},
+  booktitle = {Proceedings of the IEEE 16th Conference on Emerging Technologies \& Factory Automation (ETFA 2011)},
+  year      = {2011},
+  doi       = {10.1109/ETFA.2011.6059016}
+}
+
+@article{musaddiq2018iotos,
+  author  = {Musaddiq, Arslan and Zikria, Yousaf Bin and Hahm, Oliver and Yu, Heejung and Bashir, Ali Kashif and Kim, Sung Won},
+  title   = {A Survey on Resource Management in {IoT} Operating Systems},
+  journal = {IEEE Access},
+  volume  = {6},
+  year    = {2018},
+  doi     = {10.1109/ACCESS.2018.2808324}
+}
+
+@inproceedings{kim2018minion,
+  author    = {Kim, Chung Hwan and Kim, Taegyu and Choi, Hongjun and Gu, Zhongshu and Lee, Byoungyoung and Zhang, Xiangyu and Xu, Dongyan},
+  title     = {Securing Real-Time Microcontroller Systems through Customized Memory View Switching},
+  booktitle = {Proceedings of the Network and Distributed System Security Symposium (NDSS 2018)},
+  year      = {2018},
+  doi       = {10.14722/ndss.2018.23107},
+  note      = {Chỉ đọc metadata}
+}
+
+@article{kim2013memres,
+  author  = {Kim, Hyoseung and Rajkumar, Ragunathan},
+  title   = {Memory Reservation and Shared Page Management for Real-Time Systems},
+  journal = {Journal of Systems Architecture},
+  year    = {2013},
+  doi     = {10.1016/j.sysarc.2013.07.002},
+  note    = {Chỉ đọc metadata}
+}
+
+@inproceedings{giannessi2024rtmimalloc,
+  author    = {Giannessi, Raffaele and Biondi, Alessandro and Biasci, Alessandro},
+  title     = {{RT-Mimalloc}: A New Look at Dynamic Memory Allocation for Real-Time Systems},
+  booktitle = {Proceedings of the IEEE Real-Time and Embedded Technology and Applications Symposium (RTAS 2024)},
+  year      = {2024},
+  doi       = {10.1109/RTAS61025.2024.00022},
+  note      = {Chỉ đọc metadata}
+}
+
+@misc{zephyr_heap,
+  author       = {{Zephyr Project}},
+  title        = {Memory Heaps},
+  howpublished = {\url{https://docs.zephyrproject.org/latest/kernel/memory_management/heap.html}},
+  note         = {Truy cập 2026-12-18}
+}
+
+@misc{zephyr_memdomain,
+  author       = {{Zephyr Project}},
+  title        = {Memory Protection Design: Memory Domains and Thread Resource Pools},
+  howpublished = {\url{https://docs.zephyrproject.org/latest/kernel/usermode/memory_domain.html}},
+  note         = {Truy cập 2026-12-18}
+}
+
+@misc{threadx_ch3,
+  author       = {{Eclipse Foundation}},
+  title        = {Eclipse {ThreadX} {RTOS} Documentation, Chapter 3: Functional Components -- Memory Byte Pools},
+  howpublished = {\url{https://github.com/eclipse-threadx/rtos-docs/blob/main/rtos-docs/threadx/chapter3.md}},
+  note         = {Truy cập 2026-12-18}
+}
+
+@misc{linux_cgroupv2,
+  author       = {{Linux Kernel Documentation}},
+  title        = {Control Group v2 -- Memory Controller},
+  howpublished = {\url{https://docs.kernel.org/admin-guide/cgroup-v2.html}},
+  note         = {Truy cập 2026-12-18}
+}
+
+@misc{espidf_src,
+  author       = {{Espressif Systems}},
+  title        = {{ESP-IDF} Source Code: components/freertos (heap\_idf.c, FreeRTOS-Kernel/tasks.c, idf\_additions.h), esp\_cpu.h, esp\_heap\_caps.h},
+  howpublished = {\url{https://github.com/espressif/esp-idf}},
+  note         = {Nhánh master, truy cập 2026-12-18; cần đối chiếu lại với commit SDK đã khóa}
+}
