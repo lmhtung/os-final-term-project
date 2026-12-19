@@ -1,0 +1,43 @@
+\unnumchapter{PHỤ LỤC}
+
+\textbf{Mã nguồn.} Toàn bộ mã nằm trên GitHub tại \url{https://github.com/lmhtung/os-final-term-project}. Bản vá ở thư mục \code{kernel/}, trong đó \code{freertos.patch} là toàn bộ thay đổi so với FreeRTOS của ESP-IDF, đọc được mà không cần build. Log gốc của mọi số liệu ở \code{results/}.
+
+\textbf{Build và nạp cấu hình trình diễn M5} (cần ESP-IDF v6.1 hoặc v6.1.1, chạy trong PowerShell):
+\begin{lstlisting}[language={}]
+.\tools\build_demo.ps1 -Mode 5 -Port COM7 -Flash
+idf.py -p COM7 monitor        # press m to print the kernel state
+\end{lstlisting}
+
+\textbf{Chạy bộ kiểm thử đầy đủ không cần bo} (cấu hình M6 trên QEMU):
+\begin{lstlisting}[language={}]
+idf.py -B build/qemu -D 'SDKCONFIG_DEFAULTS=sdkconfig.defaults;kernel/m6.defaults;
+    kernel/extended.defaults;kernel/qemu.defaults' build
+python tools\run_qemu.py build/qemu --out build\qemu-M6-01.log
+\end{lstlisting}
+
+\textbf{Công cụ kiểm chứng:}
+\begin{lstlisting}[language={}]
+python tools\campaign.py          # build, flash, run and judge a whole series
+python tools\fault_injection.py   # break the kernel in 16 ways, rerun the suite
+python tools\kernel_evidence.py   # line counts, TCB size, machine code comparison
+python tools\audit_allocations.py # who allocates below the kernel gate
+python -m unittest discover -s tools
+python report\make_figures.py     # tables and figures of this report
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{6.4cm}Y@{}}
+\toprule
+\textbf{Số liệu trong báo cáo} & \textbf{Tệp gốc} \\
+\midrule
+\Cref{tab:board,tab:cost}, \cref{fig:psram,fig:cost} & \code{results/kernel-M0.txt} đến \code{kernel-M5.txt} \\
+\Cref{tab:hoard,tab:stress}, \cref{fig:frames,fig:inversion} & \code{results/qemu/ext-M*-*.txt} \\
+\Cref{tab:w2}, \cref{fig:frames} & \code{results/qemu/w2-M*-*.txt} \\
+Tiêu chí đạt và không đạt & \code{results/qemu/VERDICT.md} \\
+\Cref{tab:diff,tab:faults} & \code{docs/05-kiem-chung-kernel.md} \\
+\bottomrule
+\end{tabularx}
+\caption[Nguồn của từng số liệu]{Nguồn của từng số liệu trong báo cáo.}
+\label{tab:sources}
+\end{table}

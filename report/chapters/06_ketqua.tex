@@ -1,0 +1,161 @@
+\chapter{KẾT QUẢ VÀ THẢO LUẬN}
+\label{chap:ketqua}
+
+\section{Các tải thí nghiệm}
+
+\begin{itemize}
+\item \textbf{Đợt ảnh dồn dập.} A tạo 36--38 hàng đợi để chiếm SRAM, rồi xin liên tiếp 96 bộ đệm ảnh, mỗi bộ đệm 512 KiB PSRAM. Một tác vụ khác của A lọc Sobel từng ảnh rồi trả bộ đệm. B lấy mẫu nhiệt độ mỗi 10 ms.
+\item \textbf{Bên nhận chậm rồi hồi phục.} 144 ảnh, mỗi ảnh cách nhau 200 ms. Từ ảnh 24 đến ảnh 35, bên nhận chậm thêm 600 ms mỗi ảnh. A chờ bộ nhớ tối đa 1.000 ms.
+\item \textbf{Chiếm hết SRAM.} Một tác vụ của A, hoặc của SYSTEM, lấy toàn bộ SRAM lấy được và giữ 300 ms. Trong lúc đó B tạo một hàng đợi và xin một khối 256 byte mỗi 10 ms.
+\item \textbf{Đảo ngược ưu tiên.} Tác vụ ưu tiên thấp giữ hết ngân sách, tác vụ ưu tiên cao phải chờ, và một tác vụ ưu tiên trung bình chiếm CPU 300 tick.
+\end{itemize}
+
+Ngưỡng đạt của từng tiêu chí được chốt trước loạt 140 lượt, nhưng sau khi nhóm đã thấy các lượt chạy thử. Vì vậy trên QEMU các ngưỡng này có giá trị như kiểm tra hồi quy, không phải dự đoán độc lập.
+
+\section{RQ1: Phí có được tính đúng chủ?}
+
+Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca về danh tính và hoàn phí áp dụng cho từng cấu hình đều đạt. Trường hợp đáng chú ý nhất là ngăn xếp của tác vụ tự xóa: SYSTEM tạo, A dùng, Idle trả, và phí vẫn về đúng A. Trên bo, phiên bản trước của nhân đi từ 4.224 byte lên 5.328 byte khi A tạo một loạt đối tượng, rồi trở về đúng 4.224 byte sau khi xóa.
+
+\textbf{Nhận xét:} điểm mấu chốt là phí gắn với khối nhớ chứ không gắn với người gọi. Khi nhóm cố ý làm ngược lại (lỗi 1 ở \cref{tab:faults}), sổ của A còn thừa 2.224 byte ngay trong bài kiểm tra lúc khởi động.
+
+\answer{RQ1}{Có, với mọi đối tượng đi qua API chuẩn của FreeRTOS và họ \code{WithCaps}. Phí về đúng chủ kể cả khi người tạo, người dùng và người trả khác nhau. Phần gọi thẳng \code{malloc()} hay \code{heap\_caps\_malloc()} vẫn nằm ngoài sổ.}
+
+\section{RQ2: B còn cấp phát được không khi SRAM bị chiếm hết?}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{A chiếm SRAM} & \textbf{SYSTEM chiếm SRAM} & \textbf{Đối chứng} \\
+\midrule
+\rows{hoard}
+\bottomrule
+\end{tabular}
+\caption[Số lần B cấp phát thất bại khi SRAM bị chiếm hết]{Số chu kỳ B cấp phát thất bại trên tổng số chu kỳ, cộng qua 10 lượt trên QEMU. Ở cột đối chứng, SYSTEM cũng chiếm hết SRAM nhưng B dùng bộ nhớ tĩnh có sẵn.}
+\label{tab:hoard}
+\end{table}
+
+\textbf{Nhận xét:} \cref{tab:hoard} tách rõ tác dụng của hai cơ chế. Hạn mức (M2) đủ để giữ B khi thủ phạm là A, vì A dừng ở 304 KiB. Hạn mức không giúp gì khi thủ phạm là SYSTEM, vốn không có trần; lúc đó chỉ vùng dự trữ (M4) cứu được B. Cột đối chứng loại trừ cách giải thích khác: với cùng độ ưu tiên và cùng tranh chấp CPU, B không lỗi lần nào nếu không phải xin bộ nhớ. Nguyên nhân thất bại ở hai cột trái là bộ nhớ, không phải CPU.
+
+\answer{RQ2}{Không, nếu dùng nhân gốc: B thất bại ở mọi chu kỳ dù có độ ưu tiên cao hơn. Hạn mức bảo vệ B trước A; vùng dự trữ bảo vệ B trước cả SYSTEM, trong phạm vi 16 khối không quá 256 byte.}
+
+\section{RQ3: Chờ trong bộ lập lịch thay đổi điều gì?}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/frames.pdf}
+\caption[Tỉ lệ ảnh được xử lý ở hai tải]{Tỉ lệ ảnh được xử lý ở hai tải trên QEMU, trung bình 10 lượt. Thanh sai số là giá trị nhỏ nhất và lớn nhất. Màu xanh: mọi lượt đều xử lý đủ ảnh.}
+\label{fig:frames}
+\end{figure}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Ảnh xử lý} & \textbf{Thời gian (s)} & \textbf{Ảnh/giây} & \textbf{B đúng hạn} & \textbf{Số lần A chờ} \\
+\midrule
+\rows{board}
+\bottomrule
+\end{tabular}
+\caption[Đợt 96 ảnh trên bo ESP32-S3]{Đợt 96 ảnh trên bo ESP32-S3, \textbf{phiên bản nhân trước phần mở rộng}, một lượt mỗi cấu hình. Ảnh/giây tính trên số ảnh đã xử lý.}
+\label{tab:board}
+\end{table}
+
+\textbf{Nhận xét:} ở M0--M2, A bỏ ảnh ngay khi không còn chỗ, nên chỉ xử lý được số ảnh vừa với PSRAM cộng vài ảnh kịp xong trong lúc đó. Từ M3, A ngủ cho tới khi bên lọc ảnh trả bộ đệm, và đủ 96 ảnh được xử lý. Kết quả trên bo và trên QEMU giống nhau về mặt này. M0 kết thúc nhanh hơn vì bỏ 79 ảnh, không phải vì xử lý nhanh hơn: tốc độ 7,87 và 7,76 ảnh/giây gần như nhau.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Ảnh xử lý} & \textbf{Ảnh bỏ} & \textbf{A chờ (s)} & \textbf{Ảnh trễ nhất (s)} & \textbf{Hồi phục (ms)} \\
+\midrule
+\rows{w2}
+\bottomrule
+\end{tabular}
+\caption[Tải bên nhận chậm rồi hồi phục]{Tải bên nhận chậm rồi hồi phục trên QEMU, khoảng giá trị qua 10 lượt. Thời gian là của máy ảo, chỉ dùng để so các cấu hình với nhau.}
+\label{tab:w2}
+\end{table}
+
+\Cref{tab:w2} cho thấy cái giá của việc chờ. M3 và M4 không mất ảnh nào nhưng A bị chặn khoảng 3 giây trong một lượt dài gần 29 giây, và hệ thống mất thêm khoảng 100 ms để trở về độ trễ bình thường, vì phải xử lý cả những ảnh mà M0--M2 đã bỏ. Ảnh trễ nhất gần 5 giây ở mọi cấu hình, do khoảng 15 ảnh tồn đọng lấp đầy 7,5 MiB PSRAM. Nếu ứng dụng cần ảnh mới nhất hơn là đủ ảnh, bỏ ảnh là lựa chọn đúng hơn; nhờ thời gian chờ là một tham số, ứng dụng tự chọn được.
+
+\answer{RQ3}{Chờ biến việc mất ảnh thành việc chậm lại: số ảnh xử lý được tăng từ 15--18 lên đủ 96 ở tải dồn dập, và từ 132--133 lên đủ 144 ở tải có bên nhận chậm. Đổi lại, tác vụ sinh ảnh bị chặn vài giây.}
+
+\section{RQ4: Trần thích nghi và kế thừa ưu tiên}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\linewidth]{figures/psram.pdf}
+\caption[Trần và lượng PSRAM của miền A trên bo]{Trần và lượng PSRAM miền A đang giữ trong đợt 96 ảnh, đo trên bo với phiên bản nhân trước phần mở rộng, một lượt mỗi cấu hình.}
+\label{fig:psram}
+\end{figure}
+
+\textbf{Nhận xét về trần thích nghi:} trần đi theo nhu cầu như thiết kế. Ở ảnh thứ 8, A giữ 5,5 MiB ở M5 so với 7,5 MiB ở M4; khi hết tải, trần tự hạ. Tuy nhiên cơ chế này không cải thiện kết quả nào mà nhóm đo được. Ở tải bên nhận chậm, M5 xử lý cùng số ảnh với M4 nhưng A phải chờ lâu gấp đôi (khoảng 6,3 giây so với 3,2 giây), vì trần thấp lúc đầu làm A chạm giới hạn sớm hơn. Lợi ích chỉ có thể xuất hiện khi một miền khác cần đúng phần PSRAM mà A chưa dùng, và báo cáo chưa có tải nào như vậy.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/inversion.pdf}
+\caption[Thời gian chờ của tác vụ ưu tiên cao khi có đảo ngược ưu tiên]{Thời gian tác vụ ưu tiên cao phải chờ khi một tác vụ ưu tiên trung bình chiếm CPU 300 tick. Khoảng giá trị qua 10 lượt trên QEMU.}
+\label{fig:inversion}
+\end{figure}
+
+\textbf{Nhận xét về kế thừa ưu tiên:} ở M3--M5, tác vụ ưu tiên cao chờ hết 300 tick của tác vụ trung bình rồi mới đến lượt. Ở M6, tác vụ đang giữ ngân sách được nâng ưu tiên, chạy xong phần việc còn lại và trả bộ nhớ, nên thời gian chờ còn 12--13 tick. Thời gian chờ không còn phụ thuộc vào tác vụ trung bình chạy bao lâu.
+
+\answer{RQ4}{Kế thừa ưu tiên giải quyết được đảo ngược ưu tiên do ngân sách: thời gian chờ giảm từ 312--313 xuống 12--13 tick. Trần thích nghi hoạt động đúng nhưng chưa cho lợi ích đo được so với trần cố định của M4.}
+
+\section{RQ5: Chi phí của bản vá}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/cost.pdf}
+\caption[Chi phí CPU của hai cặp thao tác trên bo]{Số chu kỳ CPU của hai cặp thao tác, 10.000 mẫu mỗi phép đo, trên bo với phiên bản nhân trước phần mở rộng.}
+\label{fig:cost}
+\end{figure}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Cấp và trả 256 byte}} & \multicolumn{2}{c}{\textbf{Tạo và xóa hàng đợi}} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{Cấu hình} & \textbf{P50} & \textbf{P99} & \textbf{P50} & \textbf{P99} \\
+\midrule
+\rows{cost}
+\bottomrule
+\end{tabular}
+\caption[Số chu kỳ CPU của hai cặp thao tác]{Số liệu của \cref{fig:cost}, đơn vị chu kỳ CPU ở 240 MHz.}
+\label{tab:cost}
+\end{table}
+
+\textbf{Nhận xét về thời gian:} so với M0, M5 tốn thêm 1.181 chu kỳ cho một cặp cấp và trả (4,92 µs) và 1.216 chu kỳ cho một cặp tạo và xóa hàng đợi (5,07 µs). Khoảng 95\% phần tăng đã có ngay ở M1. Nói cách khác, gần như toàn bộ chi phí là của việc ghi sổ; hạn mức, chờ, dự trữ và trần thích nghi thêm vào rất ít khi không có tranh chấp. Tốc độ xử lý ảnh giảm khoảng 1\% (7,87 xuống 7,78 ảnh/giây), vì mỗi ảnh chỉ cần một cặp cấp và trả.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Bộ nhớ thêm vào (phiên bản hiện tại)} & \textbf{M5} & \textbf{M6} \\
+\midrule
+Sổ phí, bản ghi, danh sách chờ (byte) & 2.992 & 3.016 \\
+Vùng dự trữ cho B (byte) & 4.096 & 4.096 \\
+Mỗi TCB (byte) & +12 & +20 \\
+\bottomrule
+\end{tabularx}
+\caption[Bộ nhớ tĩnh do bản vá thêm vào]{Bộ nhớ tĩnh do bản vá thêm vào. Con số này không phụ thuộc vào máy ảo hay bo vì lấy từ kích thước cấu trúc dữ liệu.}
+\label{tab:memcost}
+\end{table}
+
+\textbf{Nhận xét về bộ nhớ:} tổng cộng khoảng 7 KiB SRAM, trong đó hơn một nửa là vùng dự trữ. Trên bo, SRAM trống trước khi chạy tải giảm từ 377.404 byte ở M0 xuống 369.852 byte ở M5 (phiên bản trước), tức khoảng 2\%.
+
+\answer{RQ5}{Khoảng 5 µs cho mỗi cặp cấp và trả, khoảng 7 KiB SRAM tĩnh và 12--20 byte mỗi tác vụ. Chi phí này nhỏ với tải ảnh, nhưng đáng kể với tác vụ cấp phát hàng chục nghìn lần mỗi giây.}
+
+\section{Giới hạn của kết quả}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Số đo trên bo thuộc phiên bản trước.} Bo mới chạy một lượt mỗi cấu hình, với nhân trước phần mở rộng. M6 chưa từng chạy trên bo. Chi phí của phiên bản hiện tại có thể khác và cần đo lại với nhiều lượt.
+\item \textbf{Tải bình thường không làm B thất bại.} Trong đợt ảnh, B đúng hạn 100\% ở mọi cấu hình, kể cả M0, vì tải chừa lại SRAM. Lợi ích của hạn mức và dự trữ chỉ hiện ra ở phép thử chiếm hết SRAM, một tình huống do nhóm dựng lên.
+\item \textbf{Ảnh là ảnh tổng hợp.} Chưa có camera thật và chưa có Wi-Fi, hai thành phần có thể cấp phát ngoài cổng của nhân.
+\item \textbf{Không cách ly địa chỉ.} Một con trỏ sai vẫn ghi được vào vùng của miền khác.
+\item \textbf{SYSTEM không có hạn mức}, và vùng dự trữ chỉ phục vụ khối không quá 256 byte.
+\item \textbf{Không chống phân mảnh.} Yêu cầu thất bại vì thiếu khối liên tục vẫn trả lỗi ngay ở mọi cấu hình.
+\item \textbf{Phạm vi kiểm thử.} Cấp phát trước khi bộ lập lịch chạy (T08) và thứ tự khóa (T18) chưa có ca tự động riêng. Không có cam kết công bằng giữa các tác vụ cùng độ ưu tiên.
+\end{itemize}

@@ -1,0 +1,176 @@
+% Báo cáo bài tập lớn Hệ điều hành. Build: latexmk -xelatex main.tex  (hoặc: make)
+% Bảng và hình số liệu: python make_figures.py, đọc thẳng từ results/.
+% Định dạng: A4, lề 2,54 cm, chữ 14 pt Times New Roman, giãn dòng 1,3,
+% thụt đầu dòng 1,27 cm, căn đều; chương "CHƯƠNG I.", mục "I.1.", hình/bảng đánh số liên tục.
+\documentclass[a4paper,14pt,oneside]{extreport}
+
+% ---------------------------------------------------------------- phông chữ và ngôn ngữ
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{fontspec}
+\usepackage{unicode-math}
+% Times New Roman khi máy có (Windows, Overleaf); nếu không dùng Liberation Serif — cùng kích
+% thước chữ với Times New Roman và đủ dấu tiếng Việt. Công thức: TeX Gyre Termes Math (kiểu Times).
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\setsansfont{Liberation Sans}
+\setmonofont[Scale=0.86]{DejaVu Sans Mono}
+\setmathfont{TeX Gyre Termes Math}
+\usepackage{polyglossia}
+\setmainlanguage{vietnamese}
+
+% ---------------------------------------------------------------- trang và đoạn văn
+\usepackage[a4paper,margin=2.54cm,headheight=17pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.3}
+\setlength{\parindent}{1.27cm}
+\setlength{\parskip}{4pt plus 2pt}
+\usepackage{indentfirst}
+\emergencystretch=3em
+\usepackage{microtype}
+
+% ---------------------------------------------------------------- toán, bảng, hình
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,multirow,array,longtable}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,decorations.pathreplacing,backgrounds}
+\usepackage{float}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.27cm}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,framesep=4pt,
+  backgroundcolor=\color{black!3},rulecolor=\color{black!25},columns=fullflexible,
+  keepspaces=true,showstringspaces=false,language=C,keywordstyle=\bfseries,
+  morekeywords={UBaseType_t,TickType_t,TCB_t,BaseType_t,uint8_t,size_t,uint32_t,bool},aboveskip=6pt,belowskip=6pt}
+
+\definecolor{headblue}{HTML}{000000}
+\definecolor{headdark}{HTML}{000000}
+\definecolor{capgray}{HTML}{000000}
+\definecolor{kern}{HTML}{C02034}   % phần nằm trong nhân
+\definecolor{okgreen}{HTML}{2E8B3E}
+
+% ---------------------------------------------------------------- chú thích hình/bảng
+\usepackage{caption}
+\captionsetup{font={it,small},labelfont={it,small},textfont={color=capgray},
+  labelsep=colon,justification=centering,skip=6pt}
+\captionsetup[figure]{name=Hình,labelfont={it,small,color=capgray}}
+\captionsetup[table]{name=Bảng,labelfont={it,small,color=capgray},position=bottom}
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+
+% ---------------------------------------------------------------- đề mục
+\usepackage{titlesec}
+\usepackage{needspace}
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\thechapter.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\titleformat{\chapter}[block]{\centering\bfseries\fontsize{17}{22}\selectfont\color{headblue}}
+  {CHƯƠNG \thechapter.}{0.4em}{\MakeUppercase}
+\titleformat{name=\chapter,numberless}[block]{\centering\bfseries\fontsize{17}{22}\selectfont\color{headblue}}
+  {}{0pt}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titleformat{\section}{\bfseries\fontsize{15}{19}\selectfont\color{headblue}}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titleformat{\subsection}{\bfseries\fontsize{14}{18}\selectfont\color{headdark}}{\thesubsection.}{0.4em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titleformat{\paragraph}[runin]{\bfseries}{}{0pt}{}[.]
+\titlespacing*{\paragraph}{\parindent}{4pt}{0.5em}
+
+% ---------------------------------------------------------------- mục lục, danh mục
+\usepackage{tocloft}
+\renewcommand{\cfttoctitlefont}{\hfill\bfseries\fontsize{17}{22}\selectfont\color{headblue}}
+\renewcommand{\cftaftertoctitle}{\hfill}
+\renewcommand{\cftloftitlefont}{\hfill\bfseries\fontsize{17}{22}\selectfont\color{headblue}}
+\renewcommand{\cftafterloftitle}{\hfill}
+\renewcommand{\cftlottitlefont}{\hfill\bfseries\fontsize{17}{22}\selectfont\color{headblue}}
+\renewcommand{\cftafterlottitle}{\hfill}
+\gappto\captionsvietnamese{\renewcommand{\contentsname}{MỤC LỤC}%
+  \renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}\renewcommand{\listtablename}{DANH MỤC BẢNG}%
+  \renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}}
+\renewcommand{\cftchappresnum}{CHƯƠNG }
+\renewcommand{\cftchapaftersnum}{.}
+\setlength{\cftchapnumwidth}{7.4em}
+\setlength{\cftsecnumwidth}{3.2em}
+\setlength{\cftsubsecnumwidth}{4em}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftfigpresnum}{Hình }
+\renewcommand{\cftfigaftersnum}{:}
+\setlength{\cftfignumwidth}{4.6em}
+\renewcommand{\cfttabpresnum}{Bảng }
+\renewcommand{\cfttabaftersnum}{:}
+\setlength{\cfttabnumwidth}{4.6em}
+\setlength{\cftfigindent}{0pt}
+\setlength{\cfttabindent}{0pt}
+
+% ---------------------------------------------------------------- đầu trang, chân trang
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{capgray}Báo cáo bài tập lớn Hệ điều hành}
+\fancyhead[R]{\small\color{capgray}Quản lý bộ nhớ theo miền trong nhân FreeRTOS}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[L]{\small\color{capgray}Báo cáo bài tập lớn Hệ điều hành}
+  \fancyhead[R]{\small\color{capgray}Quản lý bộ nhớ theo miền trong nhân FreeRTOS}
+  \fancyfoot[R]{\small\thepage}\renewcommand{\headrulewidth}{0.4pt}}
+
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,english]{cleveref}
+\crefname{figure}{Hình}{Hình}
+\crefname{table}{Bảng}{Bảng}
+\crefname{equation}{}{}
+\creflabelformat{equation}{(#2#1#3)}
+\crefname{chapter}{Chương}{Chương}
+\crefname{section}{mục}{mục}
+\crefname{subsection}{mục}{mục}
+\newcommand{\crefpairconjunction}{ và }
+\newcommand{\crefmiddleconjunction}{, }
+\newcommand{\creflastconjunction}{ và }
+\newcommand{\crefrangeconjunction}{--}
+
+% ---------------------------------------------------------------- tiện ích
+\newcommand{\unnumchapter}[1]{\chapter*{#1}\addcontentsline{toc}{chapter}{#1}\markboth{#1}{}}
+\makeatletter\newcommand{\tabinput}[1]{\@@input #1 }\makeatother
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\bad}[1]{\textcolor{kern}{\textbf{#1}}}
+\newcommand{\good}[1]{\textcolor{okgreen}{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\makeatletter
+\newcommand{\rows}[1]{\@@input tables/#1.tex }  % hàng số liệu do make_figures.py sinh ra
+\makeatother
+\newenvironment{problem}{\begin{quote}\itshape}{\end{quote}}
+\newcommand{\answer}[2]{\par\smallskip{\setlength{\fboxsep}{6pt}\noindent\fcolorbox{black}{black!4}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\setstretch{1.2}\textbf{Trả lời #1.} #2}}\par}\smallskip}
+
+\begin{document}
+
+\input{chapters/00_bia}
+
+\pagenumbering{roman}
+\setcounter{page}{2}
+\input{chapters/00_modau}
+
+{\setstretch{1.15}\tableofcontents}
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+\input{chapters/00_viettat}
+
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/01_gioithieu}
+\input{chapters/02_cosolythuyet}
+\input{chapters/03_thietke}
+\input{chapters/04_trienkhai}
+\input{chapters/05_kiemchung}
+\input{chapters/06_ketqua}
+\input{chapters/07_ketluan}
+\input{chapters/08_phuluc}
+\input{chapters/09_tltk}
+\input{chapters/10_loicamon}
+
+\end{document}

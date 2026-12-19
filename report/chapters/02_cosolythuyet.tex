@@ -1,0 +1,54 @@
+\chapter{CƠ SỞ LÝ THUYẾT}
+\label{chap:lythuyet}
+
+\section{Tác vụ, TCB và bộ lập lịch}
+
+Trong FreeRTOS, mỗi tác vụ có một ngăn xếp và một khối điều khiển tác vụ (Task Control Block, TCB). TCB lưu con trỏ ngăn xếp, độ ưu tiên, lõi được phép chạy và các phần tử để móc tác vụ vào những danh sách của nhân. Một tác vụ ở một trong bốn trạng thái: \emph{Running}, \emph{Ready}, \emph{Blocked} hoặc \emph{Suspended}. Bộ lập lịch luôn chọn tác vụ sẵn sàng có độ ưu tiên cao nhất, và thu hồi CPU của tác vụ đang chạy khi có tác vụ ưu tiên cao hơn thức dậy \cite{silberschatz2018,espidf_freertos}.
+
+Khi một tác vụ phải chờ, nhân móc nó vào hai nơi: danh sách sự kiện của đối tượng mà nó chờ, và danh sách trễ để ngắt định thời đánh thức khi hết hạn. Mọi cơ chế chờ của FreeRTOS, từ hàng đợi tới semaphore, đều dùng cặp hàm nội bộ \code{vTaskPlaceOnEventList()} và \code{xTaskRemoveFromEventList()}. Đề tài dùng lại đúng cặp hàm này cho việc chờ ngân sách bộ nhớ.
+
+ESP-IDF dùng một phiên bản FreeRTOS V10.5.1 được sửa để chạy trên hai lõi \cite{espidf_freertos}. Hai tác vụ có thể chạy đồng thời thật sự, nên tắt ngắt trên một lõi không ngăn được lõi kia. Các cấu trúc của bộ lập lịch được bảo vệ bằng một khóa quay chung tên là \code{xKernelLock}.
+
+\section{Đường cấp phát bộ nhớ của nhân}
+\label{sec:alloc-path}
+
+Các lệnh tạo đối tượng động của FreeRTOS đều gọi \code{pvPortMalloc()} để xin bộ nhớ và \code{vPortFree()} để trả. Trong ESP-IDF, hai hàm này nằm ở tệp \code{heap\_idf.c} và chuyển thẳng yêu cầu tới bộ cấp phát theo khả năng (\emph{capability}) của hệ thống, với yêu cầu mặc định là SRAM trong chip \cite{espidf_heap}. Nhờ vậy chỉ có một điểm mà mọi đối tượng động của nhân phải đi qua. Đặt cơ chế kiểm soát ở đây thì tác vụ, hàng đợi, semaphore, nhóm sự kiện, bộ định thời và bộ đệm luồng đều nằm trong tầm kiểm soát, không phải sửa từng API.
+
+Bộ nhớ của một đối tượng có thể do ba tác vụ khác nhau đụng tới. Tác vụ SYSTEM tạo tác vụ con cho miền A; tác vụ con dùng ngăn xếp; và khi nó tự xóa, tác vụ Idle mới là người trả ngăn xếp và TCB. Nếu phí được hoàn cho người gọi lệnh trả, sổ sẽ sai. Phí phải gắn với từng khối nhớ chứ không gắn với người gọi.
+
+\section{SRAM, PSRAM và phân mảnh}
+
+SRAM nằm trong chip và đáp ứng mọi ràng buộc truy cập. PSRAM nằm ngoài chip, dung lượng lớn hơn nhiều nhưng đi qua bộ nhớ đệm, và không phải lúc nào cũng dùng được cho DMA hay cho ngăn xếp \cite{espidf_psram}. Hai loại không thay thế được cho nhau, nên mỗi miền cần hai ngân sách riêng.
+
+Một yêu cầu liên tục $n$ byte có thể thất bại dù tổng bộ nhớ trống vẫn lớn hơn $n$. Gọi $F$ là tổng dung lượng trống và $L$ là khối trống lớn nhất, mức phân mảnh ngoài là
+\begin{equation}
+\varphi = 1 - \frac{L}{F}, \qquad F > 0.
+\label{eq:frag}
+\end{equation}
+Trong phép thử phân mảnh của đề tài ở cấu hình gốc (chạy trên QEMU), PSRAM còn trống 7.034.496 byte nhưng khối lớn nhất chỉ 606.208 byte, tức $\varphi \approx 0{,}91$. Một yêu cầu 768 KiB thất bại khi bộ nhớ còn trống gần 7 MiB. Ví dụ này cho thấy hai nguyên nhân thất bại khác hẳn nhau: hết ngân sách và hết khối liên tục. Chờ chỉ chắc chắn có ích với nguyên nhân thứ nhất.
+
+Thời gian cấp phát cũng cần được chặn trên. Nhiều bộ cấp phát có trường hợp xấu nhất kém xa trung bình \cite{puaut2002}; TLSF cho chi phí $\Theta(1)$ \cite{masmano2004}, và RT-Mimalloc tiếp tục hạ thời gian dài nhất quan sát được \cite{giannessi2024}. Đề tài giữ bộ cấp phát của ESP-IDF, và giữ phần kiểm tra ngân sách thêm vào ở dạng vài phép cộng và so sánh.
+
+\section{Hạn mức, dự trữ và trần mềm}
+
+Ba khái niệm dưới đây thường bị dùng lẫn, nhưng chúng bảo đảm những điều khác nhau:
+\begin{itemize}
+\item \textbf{Hạn mức} (trần cứng) là lượng tối đa một miền được giữ. Nó ngăn miền này lấy quá nhiều, nhưng không hứa rằng miền kia sẽ có bộ nhớ.
+\item \textbf{Dự trữ} là phần bộ nhớ vật lý giữ riêng cho một miền. Nó là lời hứa có điều kiện: đúng với số khối và cỡ khối đã định trước.
+\item \textbf{Trần mềm} là mức có thể thay đổi theo tải, luôn nằm dưới trần cứng.
+\end{itemize}
+Bộ điều khiển bộ nhớ của Linux tách đúng ba khái niệm này thành \code{memory.max}, \code{memory.min} và \code{memory.high} \cite{linux_cgroupv2}. Ý tưởng để nhân bảo đảm tài nguyên theo nhóm cũng là nền tảng của \emph{resource kernel} \cite{rajkumar1997} và các nghiên cứu phân hoạch tài nguyên cho ứng dụng thời gian thực \cite{lipari2003}.
+
+\section{Hai bài toán đồng bộ}
+
+\paragraph{Mất đánh thức}
+Giả sử lõi 0 đọc sổ, thấy ngân sách đã đầy và chuẩn bị cho tác vụ đi ngủ. Đúng lúc đó lõi 1 trả một khối, thấy danh sách chờ rỗng nên không đánh thức ai. Lõi 0 đưa tác vụ vào danh sách sau thời điểm đó, và tác vụ ngủ dù bộ nhớ đã có. Muốn tránh, bước kiểm tra điều kiện và bước vào danh sách chờ phải nằm trong cùng một lần giữ khóa.
+
+\paragraph{Đảo ngược ưu tiên}
+Tác vụ ưu tiên thấp L giữ tài nguyên mà tác vụ ưu tiên cao H đang chờ. Một tác vụ ưu tiên trung bình chiếm CPU làm L không chạy được, và H bị chặn gián tiếp bởi một tác vụ kém quan trọng hơn. Giải pháp kinh điển là kế thừa ưu tiên: L tạm chạy ở độ ưu tiên của H cho tới khi nhả tài nguyên \cite{sha1990}. FreeRTOS có cơ chế này cho mutex, vốn chỉ có một chủ. Ngân sách bộ nhớ có nhiều chủ, vì bất kỳ tác vụ nào trong miền cũng có thể là tác vụ sắp trả khối nhớ. \Cref{sec:inherit} trình bày cách đề tài mở rộng ý tưởng này.
+
+\section{Nghiên cứu liên quan}
+
+Khảo sát của Musaddiq và cộng sự xem xét cách Contiki, TinyOS và FreeRTOS quản lý tài nguyên, trong đó có bộ nhớ \cite{musaddiq2018}. Tock gần với đề tài nhất về mục tiêu: phần heap nhân cấp cho một tiến trình nằm trong vùng nhớ của chính tiến trình đó, nên một tiến trình cạn bộ nhớ không ảnh hưởng tới tiến trình khác \cite{levy2017tock}. Tock làm được vậy nhờ tiến trình có vùng nhớ riêng; FreeRTOS không có, nên đề tài phải ghi sổ theo từng khối.
+
+Về phương pháp, đề tài gần với công trình của Inam và cộng sự, vốn đưa lập lịch phân cấp vào FreeRTOS với chủ trương sửa nhân ít nhất có thể, giữ nguyên API và đo chi phí của từng thao tác \cite{inam2011}. Công trình đó cách ly thời gian CPU, còn đề tài cách ly lượng bộ nhớ. MINION đi theo hướng thứ ba, dùng phần cứng để hạn chế vùng địa chỉ mà mỗi tiến trình truy cập được \cite{kim2018}. Hướng này bổ sung cho đề tài và không trùng: đề tài không ngăn được một lệnh ghi sai địa chỉ, còn MINION không giới hạn lượng bộ nhớ được cấp.

@@ -1,0 +1,119 @@
+\chapter{KIỂM CHỨNG}
+\label{chap:kiemchung}
+
+Một lỗi trong nhân có thể nằm im qua hàng nghìn lần chạy. Chương này trình bày cách nhóm kiểm tra rằng bản vá đúng, rằng bộ kiểm thử đủ sức bắt lỗi, và rằng nhân chỉ thay đổi khi tính năng được bật.
+
+\section{Hai môi trường, hai loại kết luận}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{3.1cm}YY@{}}
+\toprule
+ & \textbf{Máy ảo QEMU} & \textbf{Bo ESP32-S3 N16R8} \\
+\midrule
+Phiên bản nhân & Bản hiện tại, M0--M6 & Bản trước phần mở rộng, M0--M5 \\
+Số lượt & 140 lượt (7 cấu hình $\times$ 2 tải $\times$ 10) & 1 lượt mỗi cấu hình \\
+ESP-IDF & v6.1.1 & v6.1 \\
+Cảm biến nhiệt & Hằng số & Cảm biến thật trong chip \\
+Kết luận được phép rút ra & Cơ chế đúng hay sai & Thời gian, tốc độ, chi phí CPU \\
+\bottomrule
+\end{tabularx}
+\caption[Hai môi trường đo và phạm vi kết luận]{Hai môi trường đo và loại kết luận rút ra được từ mỗi môi trường. Số liệu của hai bên không bao giờ được trộn vào cùng một phép tính.}
+\label{tab:env}
+\end{table}
+
+QEMU của Espressif \cite{espressif_qemu} chạy đúng tệp firmware dành cho chip, nhưng không mô phỏng số chu kỳ thật. Vì vậy mọi kết quả từ QEMU trong báo cáo chỉ trả lời câu hỏi đúng hay sai. Khi báo cáo dẫn một khoảng thời gian từ QEMU, khoảng đó chỉ dùng để so các cấu hình với nhau. Bo dùng CPU 240 MHz, nhịp hệ thống 1 kHz và PSRAM Octal 80 MHz. Bo chưa chạy lại phiên bản hiện tại của nhân; đây là giới hạn lớn nhất của báo cáo và được nhắc lại ở \cref{sec:limits}.
+
+\section{Bộ kiểm thử trong firmware}
+
+Bộ kiểm thử nằm trong firmware và chạy trên chính nhân đang xét. Mỗi ca in một dòng kết quả qua cổng nối tiếp. Một công cụ trên máy tính đọc log và từ chối nếu thiếu ca, thừa ca, log bị cắt hoặc có ca hỏng.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}YP{2.4cm}@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Nội dung kiểm tra} & \textbf{Ca} \\
+\midrule
+Danh tính và quyền & Tác vụ con thừa hưởng miền; A bị từ chối khi tạo tác vụ ở miền khác; tạo tác vụ của B từ lõi kia & T01, T02 \\[3pt]
+Hoàn phí & Tạo tác vụ thất bại giữa chừng; A tạo, B xóa; tự xóa, xóa từ lõi khác & T03, T05, T06 \\[3pt]
+Hạn mức & A đầy thì bị từ chối trong khi B vẫn tạo đủ 7 loại đối tượng; cả 7 loại khi hết ngân sách & T04, T07 \\[3pt]
+Địa chỉ và kích thước & Đúng loại RAM, dùng được cho DMA, làm tròn 16 byte, đối tượng tĩnh không bị tính phí & T09--T11, T16 \\[3pt]
+Vùng dự trữ & SYSTEM vét sạch heap, B vẫn nhận đủ khối; trả hai lần, trả giữa khối & T12, T15 \\[3pt]
+Đồng thời trên hai lõi & 4 tác vụ, mỗi tác vụ 10.000 thao tác có kiểm tra dữ liệu; đua đúng lúc sắp vào danh sách chờ & T17, T26 \\[3pt]
+Hành vi chờ & Trạng thái Blocked, hết giờ, thứ tự ưu tiên, xóa khi đang chờ, gọi từ ngắt & T23--T25, T27, T28 \\[3pt]
+Trần thích nghi & Không dao động quanh ngưỡng giảm, dữ liệu còn nguyên & T19 \\[3pt]
+Kế thừa ưu tiên & Đảo ngược ưu tiên; trả lại phần mượn sau hết giờ, xóa, tạm dừng; trộn ngẫu nhiên với mutex & INVERSION, LOAN, MIX \\
+\bottomrule
+\end{tabularx}
+\caption[Các nhóm ca kiểm thử trong firmware]{Các nhóm ca kiểm thử trong firmware. Sau mỗi bước, firmware còn kiểm tra rằng không sót phí, bản ghi hay tác vụ nào.}
+\label{tab:tests}
+\end{table}
+
+Trong 140 lượt chạy trên QEMU, không lượt nào hỏng. \Cref{tab:stress} tóm tắt các phép thử nặng nhất, cộng qua mọi lượt.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Phép thử} & \textbf{Số lần thử} & \textbf{Số lỗi} \\
+\midrule
+Đua giữa trả bộ nhớ và vào danh sách chờ (T26) & 800.000 vòng & 0 lần mất đánh thức \\
+Cấp phát có kiểm tra dữ liệu (T17) & 2.187.331 lần & 0 khối hỏng, 0 lần vượt trần \\
+Trộn ngẫu nhiên chờ, hết giờ và mutex (MIX) & 960.000 vòng & 0 lần sai ưu tiên \\
+\bottomrule
+\end{tabularx}
+\caption[Kết quả các phép thử đồng thời]{Kết quả các phép thử đồng thời trên QEMU. Ở T26, 53--54\% số vòng tác vụ thật sự phải ngủ; phần còn lại bộ nhớ về trước.}
+\label{tab:stress}
+\end{table}
+
+\section{Kiểm thử chính bộ kiểm thử}
+
+Một bộ kiểm thử luôn báo đạt chưa chứng minh được điều gì. Nhóm viết công cụ sửa hỏng nhân theo 16 cách, mỗi lần một lỗi, build lại rồi chạy toàn bộ bộ kiểm thử.
+
+\begin{table}[H]
+\centering\small\setstretch{1.08}
+\begin{tabularx}{\linewidth}{@{}rYP{5.0cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Lỗi cài vào nhân} & \textbf{Nơi phát hiện} \\
+\midrule
+1 & Hoàn phí cho người trả thay vì chủ sở hữu & Kiểm tra lúc khởi động \\
+2 & Cấp phát thất bại nhưng không trả bản ghi & Kiểm tra rò rỉ sau mỗi bước \\
+3 & Tác vụ mới luôn thuộc SYSTEM & Kiểm tra trước khi chạy demo \\
+4 & A được tạo tác vụ ở miền khác & T01 \\
+5 & Nhận con trỏ nằm giữa một khối dự trữ & T15 \\
+6 & Trả một khối dự trữ hai lần & T15 \\
+7 & Vùng dự trữ của B phục vụ cả A & T03 \\
+8 & Phí không làm tròn lên 16 byte & T09 \\
+9 & A và B dùng chung toàn bộ bản ghi & T03 \\
+10 & Trả bộ nhớ nhưng không đánh thức ai & Kiểm tra tác vụ sót \\
+11 & Ưu tiên cho mượn không bao giờ được trả & INVERSION \\
+12 & Trần thích nghi co lại không có khoảng đệm & T19 \\
+13 & Xét ngân sách mà bỏ qua phần giữ chỗ $P$ & T17 \\
+14 & PSRAM bị tính vào SRAM & Kiểm tra trước khi chạy demo \\
+15 & Không công bố lý do chờ & T27 \\
+16 & Nhả khóa giữa lúc kiểm tra và lúc chờ & T26 \\
+\bottomrule
+\end{tabularx}
+\caption[Mười sáu lỗi cài vào nhân]{Mười sáu lỗi cài vào nhân và nơi phát hiện. Cả 16 lỗi đều bị bắt; bản không cài lỗi chạy đạt.}
+\label{tab:faults}
+\end{table}
+
+Kết quả này không đạt được ngay lần đầu. Lỗi 13 và lỗi 16 đã lọt qua phiên bản đầu của bộ kiểm thử. Cả hai là lỗi tranh chấp giữa hai lõi, loại lỗi khó thấy nhất. T17 vì vậy có thêm lượt chạy với ngân sách sát trần, và T26 được viết mới để cả hai lõi trễ ngẫu nhiên quanh đúng khe hẹp giữa lúc kiểm tra và lúc ngủ.
+
+\section{Bằng chứng nhân đã thay đổi, và chỉ khi được bật}
+
+Nhóm biên dịch từng tệp C đã vá và tệp gốc tương ứng của ESP-IDF với cùng một lệnh, rồi so toàn bộ mã máy, dữ liệu và thông tin liên kết:
+\begin{itemize}
+\item \textbf{Khi tắt tính năng (M0)}, cả bốn tệp C bị sửa, gồm 99 hàm, trùng khít với bản gốc.
+\item \textbf{Khi bật M5}, cả bốn tệp đều khác. Phép so vì vậy có khả năng phát hiện khác biệt.
+\end{itemize}
+Kết quả thứ nhất mạnh hơn một phép đo thời gian: mã máy giống nhau thì không cần đo để biết hai bản chạy như nhau. Nó cũng bảo đảm M0 là mốc so sánh công bằng.
+
+Mười bốn bản firmware dành cho bo (7 cấu hình, 2 tải) đã build không có cảnh báo và qua bước kiểm tra liên kết, tức là các hàm của bản vá có mặt thật trong firmware từ M1 và vắng mặt ở M0.
+
+\section{Kiểm toán những đường đi vòng}
+\label{sec:audit}
+
+Cơ chế chỉ tính phí những gì đi qua cổng của nhân. Để biết còn gì nằm ngoài, một công cụ đọc bản đồ liên kết và bảng định vị lại của firmware rồi liệt kê mọi hàm gọi thẳng bộ cấp phát bên dưới. Trong firmware trình diễn M5 có 19 hàm như vậy, đều thuộc trình điều khiển và thư viện hệ thống: \code{malloc} của thư viện C, đăng ký ngắt, đọc flash, mbedTLS, watchdog và cảm biến nhiệt.
+
+Trong một lượt chạy thử trên QEMU, phần SRAM nằm ngoài A và B giữ nguyên 24.488 byte qua cả ba lần đọc trong lúc tải ảnh. Như vậy trong bài trình diễn này, A và B không lấy thêm bộ nhớ ngoài sổ. Kết luận này không tự động đúng cho firmware khác: một ứng dụng gọi \code{malloc()} trực tiếp sẽ ra ngoài sổ, và thêm Wi-Fi hay camera thì phải kiểm toán lại.

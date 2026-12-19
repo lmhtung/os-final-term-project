@@ -1,0 +1,795 @@
+% Slide thuyết trình bài tập lớn Hệ điều hành: template HUST xanh 16:9 (beamerthemeHUST.sty, ảnh nền trong images/).
+% Build:  cd slides && latexmk -xelatex ThuyetTrinh.tex
+% Hình và bảng số liệu:  python report/make_figures.py   (đọc thẳng từ results/)
+\documentclass[t, aspectratio=169, 10pt]{beamer}
+
+\usefonttheme{professionalfonts}
+\usepackage{fontspec}
+\setsansfont{Noto Sans}
+\setmainfont{Noto Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.86]
+\newfontfamily\symfont{DejaVu Sans}
+\usepackage{amsmath}
+\usepackage{unicode-math}   % toán dùng chữ không chân: ký hiệu từ TeX Gyre DejaVu Math, chữ và số từ Noto Sans
+\setmathfont{TeX Gyre DejaVu Math}
+\setmathfont{Noto Sans}[range={up/num, up/latin, up/Latin, up/greek, up/Greek}]
+\setmathfont{Noto Sans Italic}[range={it/latin, it/Latin, it/greek, it/Greek}]
+\usepackage{newunicodechar}
+\newunicodechar{−}{{\symfont −}}   % Noto Sans không có U+2212 (dùng trong các bảng của báo cáo)
+
+% --- Template HUST (lề phải đặt trước khi nạp theme) ---
+\def\slideContentLeftMargin{0.75cm}
+\def\slideContentRightMargin{0.75cm}
+\def\hustHeaderHeight{0.9cm}
+\usepackage[blue, 169]{beamerthemeHUST}
+\definecolor{hustprimary}{HTML}{003366}   % trùng màu thanh tiêu đề của ảnh nền
+\graphicspath{{images/}{figures/}}
+\useThinBar
+\useStyleFull
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, calc, arrows.meta, decorations.pathreplacing, fit, backgrounds}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs, tabularx, array, colortbl}
+
+% --- Màu ---
+\definecolor{navy}{HTML}{003366}
+\definecolor{hred}{HTML}{C02034}
+\definecolor{okgreen}{HTML}{2E8B3E}
+\definecolor{amber}{HTML}{D89A00}
+\definecolor{muted}{HTML}{666666}
+
+% --- Kiểu chữ, danh sách ---
+\setbeamercolor{normal text}{fg=black!88}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{alerted text}{fg=hred}
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamertemplate{itemize items}[square]
+\setbeamercolor{itemize item}{fg=hred}
+\setbeamercolor{itemize subitem}{fg=navy}
+\setbeamertemplate{enumerate items}[default]
+\setbeamercolor{enumerate item}{fg=hred}
+\setbeamerfont{enumerate item}{series=\bfseries}
+\setlength{\leftmargini}{1.1em}
+\newenvironment{tight}{\begin{itemize}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\raggedright}{\end{itemize}}
+\newenvironment{tightenum}{\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\raggedright}{\end{enumerate}}
+
+% --- Hộp ---
+\tcbset{every box/.style={before skip=0pt, after skip=0pt}}
+\newtcolorbox{msgbox}{enhanced, colback=navy!7, colframe=navy!7, boxrule=0pt, sharp corners,
+  borderline west={3pt}{0pt}{hred}, left=6pt, right=5pt, top=2.5pt, bottom=2.5pt,
+  fontupper=\small\bfseries\color{navy}\raggedright, after skip=7pt}
+\newcommand{\msg}[1]{\begin{msgbox}#1\end{msgbox}}
+\newtcolorbox{card}[2][]{enhanced, colback=white, colframe=#2, colbacktitle=#2, coltitle=white,
+  boxrule=0.7pt, arc=2pt, left=4pt, right=4pt, top=3pt, bottom=3pt, toptitle=1.5pt, bottomtitle=1.5pt,
+  fonttitle=\bfseries\small, fontupper=\footnotesize\raggedright, title={#1}}
+\newtcolorbox{plain}[1][navy]{enhanced, colback=#1!5, colframe=#1!55, boxrule=0.6pt, arc=2pt,
+  left=5pt, right=5pt, top=3pt, bottom=3pt, fontupper=\footnotesize\raggedright}
+\newcommand{\answer}[2]{\begin{tcolorbox}[enhanced, colback=hred!5, colframe=hred!75, boxrule=0.7pt, arc=2pt,
+  left=5pt, right=5pt, top=3pt, bottom=3pt, fontupper=\footnotesize\raggedright]{\color{hred}\bfseries Trả lời #1.}~#2\end{tcolorbox}}
+\newcommand{\figcap}[1]{\par\vspace{1pt}{\scriptsize\color{muted}#1\par}}
+
+% --- Ký hiệu, tiện ích ---
+\newcommand{\yes}{\leavevmode{\symfont\color{okgreen}✓}}
+\newcommand{\no}{\leavevmode{\symfont\color{hred}✗}}
+\newcommand{\half}{\leavevmode{\symfont\color{amber}◐}}
+\newcommand{\na}{\leavevmode{\color{black!35}—}}
+\newcommand{\cmt}[1]{\leavevmode{\color{muted}\,#1}}
+\newcommand{\hl}[1]{\leavevmode{\color{navy}\bfseries #1}}
+\newcommand{\tabinput}[1]{\csname @@input\endcsname #1 }  % \input nguyên thủy: \bottomrule theo ngay sau được
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\bad}[1]{{\color{hred}\bfseries #1}}
+\newcommand{\good}[1]{{\color{okgreen}\bfseries #1}}
+\newcommand{\rows}[1]{\tabinput{../report/tables/#1.tex}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% --- Trang bìa, trang phần, trang cuối ---
+\newcommand{\coverpage}{{%
+  \setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-blue-169-title.png}}
+  \begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=north west, text width=12.4cm, align=left, inner sep=0pt]
+      at ($(current page.north west)+(0.75cm,-1.8cm)$) {%
+      {\color{hred}\bfseries\scriptsize BÀI TẬP LỚN HỆ ĐIỀU HÀNH\enspace·\enspace TRƯỜNG ĐIỆN -- ĐIỆN TỬ}\\[6pt]
+      {\color{navy}\bfseries\fontsize{21}{26}\selectfont Quản lý bộ nhớ theo nhóm tác vụ\\ bên trong nhân FreeRTOS}\\[8pt]
+      {\color{black!85}\bfseries\small Thiết kế bộ quản lý bộ nhớ thích nghi theo nhóm tác vụ\\ tích hợp vào FreeRTOS trên ESP32-S3}\\[11pt]
+      {\small{\color{navy}\bfseries Nhóm 3}\enspace·\enspace Lớp 175695}\\[2pt]
+      {\footnotesize Bùi Đoàn Như Thịnh\enspace·\enspace Lê Mậu Hoàng Tùng\enspace·\enspace Trần Quang Minh\\ Nguyễn Công Tài\enspace·\enspace Lương Minh Quân}\\[5pt]
+      {\small{\color{navy}\bfseries GVHD:}\enspace TS. Phạm Doãn Tĩnh}\\[3pt]
+      {\scriptsize\color{muted} Hà Nội, 2026}};
+  \end{tikzpicture}
+  \end{frame}}}
+
+\newcommand{\hustpart}[3]{% #1 nhãn, #2 tên phần, #3 dòng phụ
+  \section{#2}
+  {\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-blue-169-section.png}}
+  \begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[text width=8.4cm, align=center, text=white, inner sep=0pt] at ($(current page.center)+(0.35cm,0.35cm)$) {%
+      {\color{white!80}\bfseries\large #1}\\[6pt]
+      {\bfseries\fontsize{22}{26}\selectfont #2}\\[7pt]
+      {\color{white!85}\small #3}};
+  \end{tikzpicture}
+  \end{frame}}}
+
+\newcommand{\hustendpage}{{%
+  \setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{hust-blue-169-end-empty.png}}
+  \begin{frame}[plain]
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[text width=9.0cm, align=center, inner sep=0pt] at ($(current page.center)+(2.95cm,0.1cm)$) {%
+      {\color{navy}\bfseries\fontsize{24}{28}\selectfont XIN CẢM ƠN!}\\[6pt]
+      {\normalsize Thầy cô và các bạn đã lắng nghe}\\[12pt]
+      {\color{hred}\bfseries\large Hỏi \& đáp}\\[16pt]
+      {\footnotesize Nhóm 3\enspace·\enspace Lớp 175695}\\[2pt]{\footnotesize GVHD: TS. Phạm Doãn Tĩnh}\\[5pt]
+      {\footnotesize\color{muted} Mã nguồn: github.com/lmhtung/os-final-term-project}};
+  \end{tikzpicture}
+  \end{frame}}}
+
+\title{Quản lý bộ nhớ theo nhóm tác vụ bên trong nhân FreeRTOS}
+\author{Nhóm 3}
+
+\begin{document}
+
+\hustintropage{}
+\coverpage
+\showPageNumber
+
+% =====================================================================
+\begin{frame}{Nội dung trình bày}
+\vspace{10pt}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm,
+  part/.style={rounded corners=3pt, minimum width=4.55cm, minimum height=2.3cm,
+    align=left, text width=4.2cm, inner sep=6pt, anchor=north west}]
+  \foreach \i/\x/\y/\c/\f/\w/\t/\d in {
+    I/0/0/navy!40/navy!4/0.5pt/Bối cảnh và bài toán/{Vì sao tác vụ ưu tiên cao vẫn thất bại; vì sao phải vào trong nhân},
+    II/4.8/0/navy!40/navy!4/0.5pt/Thiết kế/{Miền bộ nhớ, ngân sách, bảy cấu hình M0--M6},
+    III/9.6/0/hred/hred!4/1.2pt/Can thiệp vào nhân/{TCB, cổng cấp phát, danh sách chờ của bộ lập lịch, ưu tiên},
+    IV/0/-2.65/navy!40/navy!4/0.5pt/Kiểm chứng/{140 lượt chạy, 16 lỗi cài vào nhân, so mã máy},
+    V/4.8/-2.65/hred/hred!4/1.2pt/Kết quả/{Năm câu hỏi RQ1--RQ5 và chi phí},
+    VI/9.6/-2.65/navy!40/navy!4/0.5pt/Trình diễn và kết luận/{Xem trạng thái nhân trực tiếp; hạn chế; hướng phát triển}} {
+    \node[part, draw=\c, fill=\f, line width=\w] at (\x,\y) {{\color{hred}\bfseries\Large \i}\enspace{\color{navy}\bfseries\small \t}\\[4pt]{\footnotesize\color{black!75} \d}};
+  }
+  \foreach \x/\y in {14.15/0.05, 9.35/-2.6}
+    \node[anchor=south east, font=\scriptsize\bfseries, text=white, fill=hred, rounded corners=1.5pt, inner sep=2pt] at (\x,\y) {TRỌNG TÂM};
+\end{tikzpicture}
+\end{frame}
+
+% =====================================================================
+\hustpart{PHẦN I}{Bối cảnh và bài toán}{Ưu tiên cao nhất hệ thống, vẫn không có bộ nhớ}
+
+\begin{frame}{Bộ lập lịch làm đúng việc, tác vụ quan trọng vẫn thất bại}
+\msg{Độ ưu tiên quyết định ai được dùng CPU. Nó không cho ai quyền dùng bộ nhớ.}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, font=\footnotesize]
+  \node[anchor=east, font=\footnotesize\bfseries, text=navy] at (1.9,0.3) {B\enspace(ưu tiên 6)};
+  \node[anchor=east, font=\footnotesize\bfseries, text=muted] at (1.9,-0.7) {A\enspace(ưu tiên 4)};
+  \node[anchor=east, font=\footnotesize\bfseries] at (1.9,-1.75) {SRAM trống};
+  \foreach \x in {2.2,4.4} \fill[navy] (\x,0.05) rectangle ++(0.5,0.5);
+  \foreach \x in {6.6,8.8,11} \fill[hred] (\x,0.05) rectangle ++(0.5,0.5);
+  \foreach \x/\w in {2.7/1.7,4.9/1.7,7.1/1.7,9.3/1.7,11.5/1.9} \fill[black!22] (\x,-0.95) rectangle ++(\w,0.5);
+  \node[text=black!75] at (7.95,-0.7) {tạo hàng đợi, giữ ảnh};
+  \fill[okgreen!35] (2.2,-2.1) -- (2.2,-1.4) -- (6.4,-2.05) -- (13.4,-2.05) -- (13.4,-2.1) -- cycle;
+  \draw[-{Stealth[length=2mm]}, black!60] (2.1,-2.1) -- (13.8,-2.1) node[right, font=\scriptsize] {thời gian};
+  \foreach \x in {2.45,4.65} \node[font=\scriptsize, text=okgreen, anchor=south] at (\x,0.55) {có bộ nhớ};
+  \foreach \x in {6.85,9.05,11.25} \node[font=\scriptsize\bfseries, text=hred, anchor=south] at (\x,0.55) {NULL};
+\end{tikzpicture}
+
+\vspace{8pt}
+\raggedright
+\begin{columns}[T, onlytextwidth]
+\column{0.49\textwidth}
+\begin{plain}
+\textbf{B} đọc nhiệt độ mỗi 10 ms, chỉ cần vài trăm byte. Cứ đến giờ là B được chạy ngay, rồi lệnh xin bộ nhớ trả về \code{NULL}.
+\end{plain}
+\column{0.49\textwidth}
+\begin{plain}[hred]
+\textbf{Đo trên nhân gốc (QEMU):} khi một tác vụ của A chiếm hết SRAM, B thất bại \textbf{300/300} chu kỳ.
+\end{plain}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Phiên bản đầu ở tầng ứng dụng không giải quyết được}
+\msg{Bộ cấp phát riêng không thấy được \code{xQueueCreate}. Muốn kiểm soát đối tượng của nhân thì phải vào trong nhân.}
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}L{2.6cm} Y Y@{}}
+\toprule
+ & Phiên bản đầu (11/2026): \code{ah\_alloc} trên vùng 8 KiB & Phiên bản này: bên trong FreeRTOS \\
+\midrule
+Ai biết nhóm? & Ứng dụng tự truyền mã nhóm & \textcolor{hred}{\textbf{TCB}} của tác vụ \\
+Kiểm soát cái gì? & Chỉ những lệnh gọi \code{ah\_alloc} & Mọi đối tượng qua \textcolor{hred}{\textbf{\code{pvPortMalloc}}} \\
+Hết ngân sách? & Trả lỗi, ứng dụng tự thử lại & Có thể ngủ trong \textcolor{hred}{\textbf{bộ lập lịch}} \\
+Ai trả bộ nhớ? & Phải là đúng nhóm & Bất kỳ ai, kể cả tác vụ Idle \\
+\bottomrule
+\end{tabularx}
+\vspace{8pt}
+\begin{plain}
+\textbf{Ý tưởng không mới, và nhóm không nhận là mới:} Tock tính phí heap nhân theo tiến trình; Zephyr và ThreadX cho luồng chờ bộ nhớ; Linux cgroup v2 tách \code{min}, \code{high}, \code{max}. Phần việc của nhóm là đưa cả ba vào FreeRTOS hai lõi và đo từng phần.
+\end{plain}
+\end{frame}
+
+% =====================================================================
+\hustpart{PHẦN II}{Thiết kế}{Miền bộ nhớ, ngân sách và bảy cấu hình}
+
+\begin{frame}{Kiến trúc: ba khối mới nằm bên trong nhân}
+\msg{Ứng dụng vẫn gọi API chuẩn. Mọi yêu cầu đi qua một cổng duy nhất trước khi tới heap.}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, font=\footnotesize, >={Stealth[length=2mm]},
+  box/.style={draw=black!45, rounded corners=2pt, align=center, fill=white, minimum height=0.8cm, inner sep=3pt},
+  new/.style={draw=hred, line width=1.1pt, rounded corners=2pt, align=center, fill=hred!6, minimum height=1.25cm, text width=3.7cm, inner sep=3pt}]
+  \node[box, text width=3.6cm] (a) at (-4.7,0) {\textbf{Miền A}: ảnh, hàng đợi};
+  \node[box, text width=3.6cm] (b) at (0,0) {\textbf{Miền B}: nhiệt độ};
+  \node[box, text width=3.6cm] (s) at (4.7,0) {\textbf{SYSTEM}: hệ thống};
+  \node[box, text width=13.1cm, minimum height=0.6cm] (api) at (0,-1.15) {API chuẩn: \code{xTaskCreate}, \code{xQueueCreate}, \code{xSemaphoreCreate...}, \code{xTimerCreate}};
+  \node[new] (pool) at (-4.7,-2.75) {\textbf{Vùng dự trữ của B}\\[1pt]{\scriptsize 16 khối 256 byte SRAM}};
+  \node[new] (gate) at (0,-2.75) {\textbf{Cổng tính phí}\\[1pt]{\scriptsize sổ theo khối, hạn mức, trần thích nghi}};
+  \node[new] (sch) at (4.7,-2.75) {\textbf{TCB + bộ lập lịch}\\[1pt]{\scriptsize miền, danh sách chờ, kế thừa ưu tiên}};
+  \node[box, text width=13.1cm, minimum height=0.6cm] (heap) at (0,-4.3) {Bộ cấp phát của ESP-IDF: SRAM trong chip, PSRAM 8 MiB (giữ nguyên)};
+  \foreach \n in {a,b,s} \draw[->, black!60] (\n.south) -- (\n.south |- api.north);
+  \draw[->, thick, hred] (gate.north |- api.south) -- (gate.north);
+  \draw[<->, thick, hred] (gate) -- (sch);
+  \draw[->, thick, hred] (gate) -- (pool);
+  \draw[->, thick, hred] (gate.south) -- (gate.south |- heap.north);
+  \begin{scope}[on background layer]
+    \node[draw=hred, dashed, rounded corners=4pt, fit=(pool)(gate)(sch), inner sep=4pt, fill=hred!2] (k) {};
+  \end{scope}
+  \node[anchor=south west, font=\scriptsize\bfseries, text=hred, inner sep=1pt] at ($(k.north west)+(0.1,0.02)$) {NHÂN FREERTOS};
+\end{tikzpicture}
+\end{frame}
+
+\begin{frame}{Ngân sách: điều kiện để một yêu cầu được chấp nhận}
+\msg{Phần giữ chỗ $P$ ngăn hai lõi cùng thấy ``còn chỗ'' rồi cùng vượt trần.}
+\begin{columns}[T, onlytextwidth]
+\column{0.5\textwidth}
+\centering
+\begin{tcolorbox}[enhanced, colback=navy, colframe=navy, arc=3pt, fontupper=\color{white}\normalsize, halign=center, top=7pt, bottom=7pt]
+$U + P + c(n) \;\le\; Q \;\le\; H$
+\end{tcolorbox}
+\vspace{6pt}
+\raggedright\footnotesize
+\begin{tight}
+\item $U$: đang dùng;\enspace $P$: đã giữ chỗ, chưa cấp xong.
+\item $c(n)$: $n$ byte làm tròn lên bội số 16.
+\item $Q$: trần hiện tại;\enspace $H$: trần cứng.
+\item Mỗi khối có \textbf{bản ghi} ghi chủ. Ai trả khối thì phí vẫn về đúng chủ.
+\item Tác vụ con thừa hưởng miền. Chỉ SYSTEM được tạo tác vụ ở miền khác.
+\end{tight}
+\column{0.47\textwidth}
+\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}Y L{1.7cm} L{1.6cm}@{}}
+\toprule
+\textbf{Tài nguyên} & \textbf{Miền A} & \textbf{Miền B} \\
+\midrule
+SRAM & 304 KiB & 24 KiB \\
+PSRAM & 7,5 MiB & 7,5 MiB \\
+Số khối ghi sổ & 144 & 48 \\
+Dự trữ riêng & — & 16 $\times$ 256 B \\
+\bottomrule
+\end{tabularx}
+\vspace{6pt}
+\begin{plain}
+\textbf{SYSTEM} không có trần: nhân không được tự chặn chính mình. Vì vậy B cần thêm vùng dự trữ.
+\end{plain}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Bảy cấu hình, mỗi cấu hình thêm đúng một cơ chế}
+\msg{Kết quả khác nhau giữa hai cấu hình liền kề chỉ có một nguyên nhân.}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, font=\footnotesize]
+  \foreach \i/\n/\t/\c in {0/M0/Nhân gốc/black!45, 1/M1/Ghi sổ/navy, 2/M2/Hạn mức/hred, 3/M3/Chờ/hred, 4/M4/Dự trữ/hred, 5/M5/Trần thích nghi/navy, 6/M6/Kế thừa ưu tiên/navy} {
+    \fill[\c] (\i*2.03,0) rectangle ++(1.88,0.5+\i*0.3);
+    \node[white, font=\small\bfseries] at (\i*2.03+0.94,0.25) {\n};
+    \node[anchor=north, align=center, text width=1.9cm, font=\scriptsize] at (\i*2.03+0.94,-0.05) {\t};
+  }
+  \draw[decorate, decoration={brace, mirror, amplitude=5pt}, hred, thick] (4.06,-0.85) -- (10.0,-0.85) node[midway, below=5pt, font=\footnotesize\bfseries, text=hred] {cốt lõi của đề tài};
+\end{tikzpicture}
+
+\vspace{4pt}
+\raggedright\footnotesize
+\begin{columns}[T, onlytextwidth]
+\column{0.49\textwidth}
+\begin{tight}
+\item \textbf{M2}: giới hạn A có giữ được bộ nhớ cho B?
+\item \textbf{M3}: chờ có cứu được công việc bị bỏ?
+\end{tight}
+\column{0.49\textwidth}
+\begin{tight}
+\item \textbf{M4}: B có sống được khi chính SYSTEM dùng hết?
+\item \textbf{M5, M6}: phần mở rộng có mang lại gì thêm?
+\end{tight}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+\hustpart{PHẦN III}{Can thiệp vào nhân}{Sửa TCB, cổng cấp phát và bộ lập lịch}
+
+\begin{frame}{Sửa ở đâu: 11 tệp, thêm 749 dòng, bớt 26 dòng}
+\msg{Toàn bộ thay đổi nằm trong thành phần FreeRTOS của ESP-IDF, không nằm ở ứng dụng.}
+\begin{columns}[T, onlytextwidth]
+\column{0.56\textwidth}
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{@{}L{3.0cm} r Y@{}}
+\toprule
+\textbf{Tệp} & \textbf{+/−} & \textbf{Vai trò} \\
+\midrule
+\code{tasks.c} & 54/1 & TCB, vòng đời, ưu tiên \\
+\code{memdom\_tasks.inc} & 226/0 & danh sách chờ, đánh thức \\
+\code{memdom.c} & 317/0 & sổ phí, dự trữ, trần \\
+\code{heap\_idf.c} & 11/0 & cổng \code{pvPortMalloc} \\
+\code{idf\_additions*.c} & 44/25 & họ API \code{WithCaps} \\
+5 tệp còn lại & 97/0 & khai báo, Kconfig, CMake \\
+\bottomrule
+\end{tabularx}
+\column{0.41\textwidth}
+\begin{card}[Thêm vào TCB]{hred}
+\scriptsize
+\code{UBaseType\_t uxMemDomain;}\\
+\code{UBaseType\_t uxChargeTo;}\\
+\code{uint8\_t\ \ \ \ \ ucMemWaitReason;}\\[3pt]
+{\color{muted}M6 thêm \code{ucBudgetPriority} và hai con trỏ nối các tác vụ cùng miền.}
+\end{card}
+\vspace{6pt}
+\begin{plain}
+TCB: \textbf{108} byte (M0) $\rightarrow$ \textbf{120} (M1--M5) $\rightarrow$ \textbf{128} (M6).\\[2pt]
+Miền được điền \textbf{trước} khi tác vụ vào danh sách sẵn sàng.
+\end{plain}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Một lệnh \code{xQueueCreate} đi qua nhân như thế nào}
+\msg{Đặt cổng ở \code{pvPortMalloc} thì tác vụ, hàng đợi, semaphore, timer đều bị kiểm soát, không phải sửa từng API.}
+\centering
+\begin{tikzpicture}[font=\scriptsize, >={Stealth[length=2mm]},
+  b/.style={draw=black!45, rounded corners=2pt, align=center, fill=white, inner sep=3pt, minimum height=0.75cm},
+  n/.style={b, draw=hred, fill=hred!6, line width=1pt}, arr/.style={->, thick, black!60}]
+  \node[b] (q) {\code{xQueueCreate}};
+  \node[b, right=0.5cm of q] (p) {\code{pvPortMalloc}};
+  \node[n, right=0.5cm of p] (m) {\code{pvMemDomainAlloc}};
+  \node[b, right=0.5cm of m] (h) {\code{heap\_caps\_malloc}};
+  \node[n, right=0.5cm of h] (c) {ghi bản ghi};
+  \foreach \x/\y in {q/p,p/m,m/h,h/c} \draw[arr] (\x) -- (\y);
+  \node[below=0.12cm of m, text=hred, align=center] {giữ khóa\\kiểm tra, $P \mathrel{+}= c$};
+  \node[below=0.12cm of h, text=muted, align=center] {\textbf{nhả khóa}\\cấp phát vật lý};
+  \node[below=0.12cm of c, text=hred, align=center] {giữ khóa\\$P \mathrel{-}= c,\ U \mathrel{+}= c$};
+\end{tikzpicture}
+
+\vspace{10pt}
+\raggedright
+\begin{columns}[T, onlytextwidth]
+\column{0.325\textwidth}
+\begin{card}[Vì sao nhả khóa ở giữa?]{navy}
+Tìm khối trong heap có thể lâu. Giữ khóa của bộ lập lịch suốt thời gian đó sẽ chặn cả hai lõi.
+\end{card}
+\column{0.325\textwidth}
+\begin{card}[Ai trả cũng đúng chủ]{navy}
+Tác vụ tự xóa thì Idle trả ngăn xếp. Phí ghi theo \textbf{khối}, không theo người gọi.
+\end{card}
+\column{0.325\textwidth}
+\begin{card}[Thứ tự khi trả]{navy}
+Gỡ bản ghi \textbf{trước} khi trả heap. Làm ngược lại, lõi kia có thể nhận lại đúng địa chỉ đó.
+\end{card}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Chờ bộ nhớ ngay trong bộ lập lịch, không mất đánh thức}
+\msg{Kiểm tra ngân sách và vào danh sách chờ nằm trong cùng một lần giữ \code{xKernelLock}.}
+\begin{columns}[T, onlytextwidth]
+\column{0.49\textwidth}
+\centering{\footnotesize\bfseries\color{hred}Sai: nhả khóa giữa kiểm tra và chờ}\par\vspace{3pt}
+\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize, >={Stealth[length=1.8mm]}]
+  \node[font=\scriptsize\bfseries] at (1.5,0) {Lõi 0}; \node[font=\scriptsize\bfseries] at (5.1,0) {Lõi 1};
+  \draw[black!30] (1.5,-0.2) -- (1.5,-3.2); \draw[black!30] (5.1,-0.2) -- (5.1,-3.2);
+  \node[draw=black!45, fill=white, text width=2.5cm, align=center] at (1.5,-0.6) {kiểm tra: hết chỗ};
+  \node[draw=black!45, fill=white, text width=2.7cm, align=center] at (5.1,-1.4) {trả khối, danh sách rỗng: không gọi ai};
+  \node[draw=hred, fill=hred!6, text width=2.5cm, align=center] at (1.5,-2.3) {vào danh sách, ngủ};
+  \node[text=hred, font=\scriptsize\bfseries] at (3.3,-3.0) {ngủ dù bộ nhớ đã có};
+\end{tikzpicture}
+\column{0.49\textwidth}
+\centering{\footnotesize\bfseries\color{okgreen}Cách làm của đề tài}\par\vspace{3pt}
+\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize, >={Stealth[length=1.8mm]}]
+  \node[font=\scriptsize\bfseries] at (1.5,0) {Lõi 0}; \node[font=\scriptsize\bfseries] at (5.1,0) {Lõi 1};
+  \draw[black!30] (1.5,-0.2) -- (1.5,-3.2); \draw[black!30] (5.1,-0.2) -- (5.1,-3.2);
+  \node[draw=okgreen, fill=okgreen!8, line width=1pt, text width=2.7cm, align=center] (w) at (1.5,-0.9) {giữ khóa: kiểm tra \textbf{và} vào danh sách\\{\tiny\code{vTaskPlaceOnEventList}}};
+  \node[draw=okgreen, fill=okgreen!8, line width=1pt, text width=2.7cm, align=center] (k) at (5.1,-2.2) {giữ khóa: hoàn phí \textbf{và} đánh thức\\{\tiny\code{xTaskRemoveFromEventList}}};
+  \draw[->, okgreen, thick] (k.west) -- (1.5,-2.2) node[pos=0.5, below, font=\scriptsize] {thức dậy};
+  \node[text=okgreen, font=\scriptsize\bfseries] at (3.3,-3.0) {chỉ có hai thứ tự, cả hai đều đúng};
+\end{tikzpicture}
+\end{columns}
+\vspace{5pt}
+\begin{plain}
+\textbf{Kiểm tra bằng đua thật trên hai lõi (T26, QEMU):} 800.000 vòng, hơn một nửa số vòng tác vụ phải ngủ thật, \textbf{0} lần mất đánh thức. Cố ý nhả khóa như hình trái thì bộ kiểm thử báo lỗi sau vài vòng.\enspace
+\textbf{Không được chờ:} ngắt, Idle, timer, SYSTEM.
+\end{plain}
+\end{frame}
+
+\begin{frame}{Dự trữ, trần thích nghi và kế thừa ưu tiên}
+\msg{Ngân sách có nhiều chủ, nên kế thừa ưu tiên phải nâng cả miền, không chỉ một tác vụ như mutex.}
+\begin{columns}[T, onlytextwidth]
+\column{0.325\textwidth}
+\begin{card}[M4 · Vùng dự trữ cho B]{hred}
+\begin{tight}
+\item Mảng tĩnh 16 khối, mỗi khối 256 byte SRAM.
+\item Dành sẵn lúc liên kết: \textbf{SYSTEM cũng không lấy được}.
+\item Hết khối thì B dùng heap thường, chịu hạn mức của B.
+\end{tight}
+\end{card}
+\column{0.325\textwidth}
+\begin{card}[M5 · Trần thích nghi của A]{navy}
+\begin{tight}
+\item PSRAM bắt đầu ở 2 MiB.
+\item A phải chờ $\rightarrow$ tăng 512 KiB, tối đa 7,5 MiB.
+\item Dùng $\le$ nửa trần $\rightarrow$ giảm 512 KiB.
+\item Chỉ đổi con số kế toán, không di chuyển dữ liệu.
+\end{tight}
+\end{card}
+\column{0.325\textwidth}
+\begin{card}[M6 · Kế thừa ưu tiên]{navy}
+\begin{tight}
+\item Mutex: biết ai đang giữ.
+\item Ngân sách: \textbf{ai trong miền cũng có thể sắp trả}.
+\item Nâng mọi tác vụ không chờ lên ưu tiên của tác vụ đang chờ cao nhất.
+\item Ghi riêng với phần của mutex.
+\end{tight}
+\end{card}
+\end{columns}
+\vspace{8pt}
+\begin{plain}
+\textbf{Phát hiện thêm:} FreeRTOS của ESP-IDF có sẵn một lỗi. Xóa tác vụ từ lõi khác đúng lúc nó gọi \code{vTaskSuspend} thì Idle không bao giờ giải phóng nó. Lỗi gặp cả ở M0, trong 5 trên 6 lượt của một phép thử.
+\end{plain}
+\end{frame}
+
+% =====================================================================
+\hustpart{PHẦN IV}{Kiểm chứng}{Làm sao biết bản vá đúng, và bộ kiểm thử đáng tin?}
+
+\begin{frame}{140 lượt chạy đều đạt, và bộ kiểm thử bắt đủ 16 lỗi cài vào}
+\msg{Một bộ kiểm thử luôn báo đạt chưa chứng minh được gì. Nhóm cố ý làm hỏng nhân để thử chính nó.}
+\begin{columns}[T, onlytextwidth]
+\column{0.5\textwidth}
+\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{@{}Y r r@{}}
+\toprule
+\textbf{Phép thử nặng nhất (QEMU)} & \textbf{Số lần} & \textbf{Lỗi} \\
+\midrule
+Đua trả bộ nhớ và vào chờ & 800.000 & \good{0} \\
+Cấp phát có kiểm tra dữ liệu & 2.187.331 & \good{0} \\
+Trộn chờ, hết giờ, mutex & 960.000 & \good{0} \\
+\bottomrule
+\end{tabularx}
+\vspace{6pt}
+\begin{plain}
+7 cấu hình $\times$ 2 tải $\times$ 10 lượt = \textbf{140 lượt}. Sau mỗi bước, firmware tự kiểm tra không sót phí, bản ghi hay tác vụ nào.
+\end{plain}
+\column{0.47\textwidth}
+\begin{card}[Cài lỗi vào nhân: 16/16 bị bắt]{hred}
+Vài lỗi trong số đó:
+\begin{tight}
+\item hoàn phí cho người trả thay vì chủ;
+\item trả bộ nhớ mà không đánh thức ai;
+\item bỏ qua phần giữ chỗ $P$;
+\item nhả khóa giữa lúc kiểm tra và lúc chờ.
+\end{tight}
+\vspace{3pt}
+\textbf{Lần đầu có hai lỗi lọt qua}, đều là tranh chấp giữa hai lõi (hai dòng cuối). Nhóm phải viết lại hai ca kiểm thử.
+\end{card}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Nhân thật sự thay đổi, và chỉ khi được bật}
+\msg{Tắt tính năng thì mã máy trùng khít bản gốc của ESP-IDF, nên M0 là mốc so sánh công bằng.}
+\begin{columns}[T, onlytextwidth]
+\column{0.325\textwidth}
+\begin{card}[So mã máy]{navy}
+Biên dịch tệp đã vá và tệp gốc bằng cùng một lệnh.
+\begin{tight}
+\item \textbf{Tắt (M0):} 4/4 tệp C, 99 hàm, \textbf{trùng khít}.
+\item \textbf{Bật (M5):} 4/4 tệp khác.
+\end{tight}
+\end{card}
+\column{0.325\textwidth}
+\begin{card}[Kiểm toán đường vòng]{navy}
+\textbf{19 hàm} trong firmware gọi thẳng heap, không qua cổng: thư viện C, ngắt, flash, mbedTLS, cảm biến.\\[3pt]
+Trong một lượt thử, phần SRAM ngoài A và B \textbf{đứng yên} ở 24.488 byte.
+\end{card}
+\column{0.325\textwidth}
+\begin{card}[Hai môi trường đo]{amber}
+\begin{tight}
+\item \textbf{QEMU}, nhân hiện tại: chỉ kết luận \textbf{đúng hay sai}.
+\item \textbf{Bo ESP32-S3}, nhân trước phần mở rộng, 1 lượt mỗi cấu hình: \textbf{thời gian, chi phí}.
+\end{tight}
+Không trộn hai nguồn.
+\end{card}
+\end{columns}
+\vspace{8pt}
+\begin{plain}[amber]
+\textbf{Còn thiếu:} phiên bản hiện tại chưa chạy lại trên bo. 14 bản firmware đã build sạch và qua kiểm tra liên kết, sẵn sàng để đo.
+\end{plain}
+\end{frame}
+
+% =====================================================================
+\hustpart{PHẦN V}{Kết quả}{Mỗi cơ chế đóng góp được gì, và tốn bao nhiêu?}
+
+\begin{frame}{RQ1 · RQ2: Hạn mức chặn A, chỉ vùng dự trữ chống được SYSTEM}
+\msg{Một tác vụ chiếm hết SRAM trong 300 ms. B xin bộ nhớ mỗi 10 ms. Đếm số chu kỳ B thất bại.}
+\begin{columns}[T, onlytextwidth]
+\column{0.54\textwidth}
+\footnotesize
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+ & \textbf{A chiếm} & \textbf{SYSTEM chiếm} & \textbf{Đối chứng} \\
+\midrule
+\rows{hoard}
+\bottomrule
+\end{tabular}
+\figcap{Chu kỳ thất bại / tổng số, 10 lượt mỗi cấu hình, QEMU. Đối chứng: SYSTEM chiếm hết SRAM nhưng B dùng bộ nhớ tĩnh.}
+\column{0.43\textwidth}
+\footnotesize
+\begin{tight}
+\setlength{\itemsep}{4pt}
+\item \textbf{M2} cứu B khi thủ phạm là A.
+\item \textbf{M4} cứu B cả khi thủ phạm là SYSTEM.
+\item \textbf{Đối chứng} cùng ưu tiên, cùng tranh chấp CPU, không lỗi lần nào. Vậy nguyên nhân là \textbf{bộ nhớ, không phải CPU}.
+\end{tight}
+\vspace{6pt}
+\answer{RQ1}{Phí về đúng chủ, kể cả khi người tạo, người dùng và người trả khác nhau.}
+\vspace{4pt}
+\answer{RQ2}{Nhân gốc không bảo vệ được B. Cần hạn mức \textbf{và} dự trữ.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{RQ3: Chờ biến ``mất ảnh'' thành ``chậm lại''}
+\msg{Từ M3, A ngủ đến khi có bộ đệm được trả. Không ảnh nào bị bỏ ở cả hai tải.}
+\centering
+\includegraphics[width=0.97\textwidth]{frames.pdf}
+\figcap{Trung bình 10 lượt trên QEMU; thanh sai số: nhỏ nhất và lớn nhất.}
+\vspace{3pt}
+\raggedright
+\begin{columns}[T, onlytextwidth]
+\column{0.46\textwidth}
+\begin{plain}[hred]
+\textbf{Cái giá:} ở tải bên nhận chậm, A bị chặn khoảng 3,2 giây (M3, M4) trong lượt dài gần 29 giây.
+\end{plain}
+\column{0.52\textwidth}
+\answer{RQ3}{15--18 $\rightarrow$ \textbf{96/96} ảnh ở tải dồn dập; 132--133 $\rightarrow$ \textbf{144/144} khi bên nhận chậm.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Trên bo ESP32-S3: cùng kết luận, 17 ảnh thành 96 ảnh}
+\msg{M0 xong sớm vì bỏ 79 ảnh, không phải vì nhanh hơn: tốc độ xử lý gần như nhau.}
+\begin{columns}[T, onlytextwidth]
+\column{0.62\textwidth}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l c c c c c@{}}
+\toprule
+ & \textbf{Ảnh} & \textbf{Giây} & \textbf{Ảnh/s} & \textbf{B đúng hạn} & \textbf{A chờ} \\
+\midrule
+\rows{board}
+\bottomrule
+\end{tabular}
+\figcap{Bo ESP32-S3 N16R8, 240 MHz. \textbf{Phiên bản nhân trước phần mở rộng, một lượt mỗi cấu hình.}}
+\column{0.35\textwidth}
+\footnotesize
+\begin{tight}
+\setlength{\itemsep}{4pt}
+\item Mỗi ảnh 512 KiB trong PSRAM, lọc Sobel, rồi trả bộ đệm.
+\item M5: 81 lần chờ, 0 lần hết giờ.
+\item B đúng hạn \textbf{100\% ở mọi cấu hình, kể cả M0}: tải này chừa lại SRAM, nên không chứng minh được dự trữ.
+\end{tight}
+\end{columns}
+\end{frame}
+
+\begin{frame}{RQ4: Kế thừa ưu tiên có ích, trần thích nghi thì chưa thấy}
+\msg{Trần thích nghi chạy đúng thiết kế nhưng không cải thiện kết quả nào đã đo.}
+\begin{columns}[T, onlytextwidth]
+\column{0.49\textwidth}
+\centering
+\includegraphics[height=3.95cm]{psram.pdf}
+\figcap{M4 và M5 trên bo, nhân trước phần mở rộng.}
+\column{0.49\textwidth}
+\centering
+\includegraphics[height=3.75cm]{inversion.pdf}
+\figcap{Đảo ngược ưu tiên, 10 lượt mỗi cấu hình, QEMU.}
+\end{columns}
+\vspace{4pt}
+\begin{columns}[T, onlytextwidth]
+\column{0.49\textwidth}
+\begin{plain}[amber]
+\textbf{M5:} ảnh xử lý bằng M4, nhưng ở tải bên nhận chậm A chờ lâu \textbf{gấp đôi} (6,3 so với 3,2 giây).
+\end{plain}
+\column{0.49\textwidth}
+\answer{RQ4}{M6 cắt thời gian chờ từ 312--313 xuống \textbf{12--13 tick}. M5 chưa có lợi ích đo được.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{RQ5: Khoảng 5 µs mỗi lần cấp và trả, khoảng 7 KiB SRAM}
+\msg{Khoảng 95\% phần tăng đã có ngay ở M1: chi phí nằm ở việc ghi sổ, không ở hạn mức hay chờ.}
+\begin{columns}[T, onlytextwidth]
+\column{0.57\textwidth}
+\centering
+\includegraphics[width=\textwidth]{cost.pdf}
+\figcap{10.000 mẫu mỗi phép đo, trên bo, nhân trước phần mở rộng.}
+\column{0.4\textwidth}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}Y r@{}}
+\toprule
+\textbf{M5 so với M0} & \\
+\midrule
+Cấp và trả 256 B & +4,92 µs \\
+Tạo và xóa hàng đợi & +5,07 µs \\
+Tốc độ xử lý ảnh & −1\% \\
+Sổ phí, danh sách chờ & 2.992 byte \\
+Vùng dự trữ & 4.096 byte \\
+Mỗi TCB & +12 byte \\
+\bottomrule
+\end{tabularx}
+\vspace{6pt}
+\answer{RQ5}{Nhỏ với tải ảnh; đáng kể nếu cấp phát hàng chục nghìn lần mỗi giây.}
+\end{columns}
+\end{frame}
+
+% =====================================================================
+\hustpart{PHẦN VI}{Trình diễn và kết luận}{Nhìn thẳng vào trạng thái của nhân}
+
+\begin{frame}{Trình diễn: hỏi nhân xem ai đang chờ bộ nhớ}
+\msg{\code{MEMWAIT\_QUOTA} do nhân ghi vào TCB. FreeRTOS gốc không có trạng thái này.}
+\begin{tcolorbox}[enhanced, colback=black!88, colframe=black!88, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt, fontupper=\scriptsize\ttfamily\color{white}]
+KEY,m,uptime\_ticks=1281\\
+TASK,name=sobel-A,\ \ \ \ domain=A,state=Ready,\ \ prio=4,reason=-\\
+{\color{yellow!80!orange}TASK,name=frames-A,\ \ \ domain=A,state=Blocked,prio=4,reason=MEMWAIT\_QUOTA}\\
+TASK,name=telemetry-B,domain=B,state=Blocked,prio=6,reason=-\\
+DOMAIN,id=A,bank=PSRAM,used=7864320,limit=7864320,waits=16,wait\_ticks=140
+\end{tcolorbox}
+\figcap{Trích từ một lượt M5 trên QEMU, bỏ bớt cột.}
+\vspace{4pt}
+\begin{columns}[T, onlytextwidth]
+\column{0.325\textwidth}
+\begin{card}[1 · Nạp M5, mở cổng nối tiếp]{navy}
+Dòng \code{BOOT} cho thấy \code{mode=M5} và \code{tcb=120}.
+\end{card}
+\column{0.325\textwidth}
+\begin{card}[2 · Gõ phím \code{m} khi đang tải]{navy}
+\code{frames-A} đang ngủ vì hết ngân sách, trong khi B vẫn đo đều.
+\end{card}
+\column{0.325\textwidth}
+\begin{card}[3 · Xem dòng kết thúc]{navy}
+96/96 ảnh, \code{pending=0}, \code{live=0}: không sót byte nào.
+\end{card}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Kết luận: giới hạn, chờ và dự trữ đáng giá hơn thích nghi}
+\msg{Một tác vụ quan trọng cần cả CPU lẫn bộ nhớ, và chỉ nhân mới bảo đảm được cả hai cùng lúc.}
+\begin{columns}[T, onlytextwidth]
+\column{0.5\textwidth}
+\begin{card}[Đã làm được]{navy}
+\begin{tight}
+\item Bản vá thật trong TCB, cổng cấp phát và bộ lập lịch; tắt được hoàn toàn.
+\item Hạn mức và dự trữ: B từ 300/300 lần thất bại xuống \textbf{0/300}.
+\item Chờ trong bộ lập lịch: đủ \textbf{96/96} ảnh.
+\item Kế thừa ưu tiên: chờ 12--13 tick thay vì 312--313.
+\item Bộ kiểm thử bắt 16/16 lỗi cài vào.
+\end{tight}
+\end{card}
+\column{0.47\textwidth}
+\begin{card}[Hạn chế, nói thẳng]{hred}
+\begin{tight}
+\item Nhân hiện tại \textbf{chưa đo lại trên bo}; số trên bo là của bản trước, một lượt.
+\item Trần thích nghi chưa cho lợi ích đo được.
+\item Giới hạn \textbf{lượng}, không cách ly \textbf{địa chỉ}.
+\item Ảnh tổng hợp; chưa có camera, Wi-Fi.
+\item Không chống phân mảnh.
+\end{tight}
+\end{card}
+\end{columns}
+\vspace{8pt}
+\begin{plain}
+\textbf{Tiếp theo:} đo lại trên bo với nhiều lượt $\rightarrow$ camera thật và Wi-Fi, kiểm toán lại $\rightarrow$ tìm tải mà trần thích nghi có ích $\rightarrow$ kết hợp phần cứng bảo vệ bộ nhớ.
+\end{plain}
+\end{frame}
+
+\hustendpage
+
+% =====================================================================
+\appendix
+
+\begin{frame}{Phụ lục A · Tải bên nhận chậm rồi hồi phục}
+\msg{Chờ không mất ảnh, nhưng hồi phục chậm hơn khoảng 100 ms vì phải xử lý cả những ảnh M0--M2 đã bỏ.}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}l Y Y Y Y Y@{}}
+\toprule
+ & \textbf{Ảnh xử lý} & \textbf{Ảnh bỏ} & \textbf{A chờ (s)} & \textbf{Ảnh trễ nhất (s)} & \textbf{Hồi phục (ms)} \\
+\midrule
+\rows{w2}
+\bottomrule
+\end{tabularx}
+\figcap{144 ảnh, mỗi ảnh 200 ms; ảnh 24--35 chậm thêm 600 ms; chờ tối đa 1.000 ms. QEMU, 10 lượt. Thời gian của máy ảo, chỉ để so các cấu hình.}
+\vspace{5pt}
+\begin{tight}
+\item B đúng hạn 100\% ở mọi cấu hình, nên tải này không chứng minh được lợi ích của dự trữ.
+\item Ứng dụng cần ảnh mới nhất hơn đủ ảnh thì nên bỏ ảnh: đặt thời gian chờ bằng 0.
+\end{tight}
+\end{frame}
+
+\begin{frame}{Phụ lục B · Mười sáu lỗi cài vào nhân và nơi phát hiện}
+\vspace{2pt}
+\scriptsize
+\renewcommand{\arraystretch}{1.22}
+\begin{columns}[T, onlytextwidth]
+\column{0.49\textwidth}
+\begin{tabularx}{\textwidth}{@{}r Y L{1.75cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Lỗi} & \textbf{Phát hiện} \\
+\midrule
+1 & Hoàn phí cho người trả & khởi động \\
+2 & Thất bại không trả bản ghi & rò rỉ \\
+3 & Tác vụ mới luôn thuộc SYSTEM & trước demo \\
+4 & A tạo được tác vụ ở miền khác & T01 \\
+5 & Nhận con trỏ giữa khối dự trữ & T15 \\
+6 & Trả khối dự trữ hai lần & T15 \\
+7 & Vùng dự trữ phục vụ cả A & T03 \\
+8 & Không làm tròn 16 byte & T09 \\
+\bottomrule
+\end{tabularx}
+\column{0.49\textwidth}
+\begin{tabularx}{\textwidth}{@{}r Y L{1.75cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Lỗi} & \textbf{Phát hiện} \\
+\midrule
+9 & A và B dùng chung bản ghi & T03 \\
+10 & Trả mà không đánh thức & tác vụ sót \\
+11 & Ưu tiên mượn không được trả & INVERSION \\
+12 & Trần co lại không có khoảng đệm & T19 \\
+13 & Bỏ qua phần giữ chỗ $P$ & T17 \\
+14 & PSRAM tính vào SRAM & trước demo \\
+15 & Không công bố lý do chờ & T27 \\
+16 & Nhả khóa trước khi chờ & T26 \\
+\bottomrule
+\end{tabularx}
+\end{columns}
+\vspace{8pt}
+\begin{plain}
+Công cụ: \code{tools/fault\_injection.py}. Mỗi lỗi được cài riêng, build lại và chạy toàn bộ bộ kiểm thử. Bản không cài lỗi chạy đạt.
+\end{plain}
+\end{frame}
+
+\begin{frame}{Phụ lục C · Câu hỏi thường gặp}
+\vspace{4pt}
+\begin{columns}[T, onlytextwidth]
+\column{0.49\textwidth}
+\begin{card}[Sao không dùng MPU?]{navy}
+Phần cứng bảo vệ bộ nhớ chặn ghi sai địa chỉ, không giới hạn lượng bộ nhớ. Hai cơ chế bổ sung cho nhau; đề tài mới làm phần thứ hai.
+\end{card}
+\vspace{5pt}
+\begin{card}[Có thể bế tắc không?]{navy}
+Nếu mọi tác vụ của miền cùng chờ, nhân đếm một lần bế tắc. Chờ vô hạn bị cấm, nên hết giờ luôn gỡ được.
+\end{card}
+\vspace{5pt}
+\begin{card}[Sao đánh thức tất cả?]{navy}
+Đánh thức một có thể chọn đúng tác vụ xin khối quá lớn. Đánh thức tất cả, theo thứ tự ưu tiên, rồi mỗi tác vụ tự kiểm tra lại.
+\end{card}
+\column{0.49\textwidth}
+\begin{card}[Hết khối liên tục thì sao?]{navy}
+Trả lỗi ngay và hoàn phí. Một khối được trả chưa chắc tạo ra vùng liên tục đủ lớn, nên chờ không có bảo đảm.
+\end{card}
+\vspace{5pt}
+\begin{card}[\code{xQueueCreate} có chờ không?]{navy}
+Không. API chuẩn giữ nguyên nghĩa: hết ngân sách trả \code{NULL} ngay. Chỉ \code{pvMemDomainAlloc} có tham số chờ.
+\end{card}
+\vspace{5pt}
+\begin{card}[\code{malloc} có bị tính phí không?]{navy}
+Không. Nó đi thẳng xuống heap. Công cụ kiểm toán liệt kê mọi hàm như vậy trong firmware.
+\end{card}
+\end{columns}
+\end{frame}
+
+\end{document}
