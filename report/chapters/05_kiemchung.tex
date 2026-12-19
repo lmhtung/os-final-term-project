@@ -34,14 +34,14 @@ Bộ kiểm thử nằm trong firmware và chạy trên chính nhân đang xét.
 \toprule
 \textbf{Nhóm} & \textbf{Nội dung kiểm tra} & \textbf{Ca} \\
 \midrule
-Danh tính và quyền & Tác vụ con thừa hưởng miền; A bị từ chối khi tạo tác vụ ở miền khác; tạo tác vụ của B từ lõi kia & T01, T02 \\[3pt]
-Hoàn phí & Tạo tác vụ thất bại giữa chừng; A tạo, B xóa; tự xóa, xóa từ lõi khác & T03, T05, T06 \\[3pt]
-Hạn mức & A đầy thì bị từ chối trong khi B vẫn tạo đủ 7 loại đối tượng; cả 7 loại khi hết ngân sách & T04, T07 \\[3pt]
-Địa chỉ và kích thước & Đúng loại RAM, dùng được cho DMA, làm tròn 16 byte, đối tượng tĩnh không bị tính phí & T09--T11, T16 \\[3pt]
-Vùng dự trữ & SYSTEM vét sạch heap, B vẫn nhận đủ khối; trả hai lần, trả giữa khối & T12, T15 \\[3pt]
-Đồng thời trên hai lõi & 4 tác vụ, mỗi tác vụ 10.000 thao tác có kiểm tra dữ liệu; đua đúng lúc sắp vào danh sách chờ & T17, T26 \\[3pt]
-Hành vi chờ & Trạng thái Blocked, hết giờ, thứ tự ưu tiên, xóa khi đang chờ, gọi từ ngắt & T23--T25, T27, T28 \\[3pt]
-Trần thích nghi & Không dao động quanh ngưỡng giảm, dữ liệu còn nguyên & T19 \\[3pt]
+Danh tính và quyền & Tác vụ con thừa hưởng miền; A bị từ chối khi tạo tác vụ ở miền khác; tạo tác vụ của B từ lõi kia & T01, T02 \\\addlinespace[3pt]
+Hoàn phí & Tạo tác vụ thất bại giữa chừng; A tạo, B xóa; tự xóa, xóa từ lõi khác & T03, T05, T06 \\\addlinespace[3pt]
+Hạn mức & A đầy thì bị từ chối trong khi B vẫn tạo đủ 7 loại đối tượng; cả 7 loại khi hết ngân sách & T04, T07 \\\addlinespace[3pt]
+Địa chỉ và kích thước & Đúng loại RAM, dùng được cho DMA, làm tròn 16 byte, đối tượng tĩnh không bị tính phí & T09--T11, T16 \\\addlinespace[3pt]
+Vùng dự trữ & SYSTEM vét sạch heap, B vẫn nhận đủ khối; trả hai lần, trả giữa khối & T12, T15 \\\addlinespace[3pt]
+Đồng thời trên hai lõi & 4 tác vụ, mỗi tác vụ 10.000 thao tác có kiểm tra dữ liệu; đua đúng lúc sắp vào danh sách chờ & T17, T26 \\\addlinespace[3pt]
+Hành vi chờ & Trạng thái Blocked, hết giờ, thứ tự ưu tiên, xóa khi đang chờ, gọi từ ngắt & T23--T25, T27, T28 \\\addlinespace[3pt]
+Trần thích nghi & Không dao động quanh ngưỡng giảm, dữ liệu còn nguyên & T19 \\\addlinespace[3pt]
 Kế thừa ưu tiên & Đảo ngược ưu tiên; trả lại phần mượn sau hết giờ, xóa, tạm dừng; trộn ngẫu nhiên với mutex & INVERSION, LOAN, MIX \\
 \bottomrule
 \end{tabularx}

@@ -111,7 +111,7 @@ U_{d,r} + P_{d,r} + c(n) \le Q_{d,r} \le H_{d,r}.
 \draw[arr] (can) -- node[right,font=\footnotesize]{có} (sleep);
 \draw[arr] (can) -- node[right,font=\footnotesize]{không} (null);
 \draw[arr] (sleep.north) |- ($(req.south)!0.45!(pool.north)$);
-\node[font=\footnotesize] at (3.35,-1.2) {được đánh thức};
+\node[font=\footnotesize,anchor=south] at (4.6,-0.57) {được đánh thức};
 \draw[arr] (pend) -- (heap);
 \draw[arr] (heap) -- (commit);
 \end{tikzpicture}

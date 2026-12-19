@@ -108,8 +108,8 @@ Phần ưu tiên được mượn lưu riêng trong \code{ucBudgetPriority}, tá
 \toprule
 \textbf{Lỗi} & \textbf{Hậu quả} & \textbf{Xử lý} \\
 \midrule
-192 bản ghi dùng chung cho A và B & A tạo nhiều khối nhỏ là hết bản ghi; B bị từ chối dù cả hai còn ngân sách & Chia phần riêng 144 và 48 \\[3pt]
-Tác vụ tạo bằng \code{WithCaps} tự xóa khi miền đã đầy & ESP-IDF không tạo được tác vụ dọn dẹp, nên ngăn xếp và TCB không bao giờ được trả & SYSTEM chịu phí cho tác vụ dọn dẹp \\[3pt]
+192 bản ghi dùng chung cho A và B & A tạo nhiều khối nhỏ là hết bản ghi; B bị từ chối dù cả hai còn ngân sách & Chia phần riêng 144 và 48 \\\addlinespace[3pt]
+Tác vụ tạo bằng \code{WithCaps} tự xóa khi miền đã đầy & ESP-IDF không tạo được tác vụ dọn dẹp, nên ngăn xếp và TCB không bao giờ được trả & SYSTEM chịu phí cho tác vụ dọn dẹp \\\addlinespace[3pt]
 Xóa một tác vụ từ lõi khác đúng lúc nó gọi \code{vTaskSuspend()} & Tác vụ rời danh sách chờ dọn, Idle không giải phóng nó nữa & \textbf{Có sẵn trong FreeRTOS của ESP-IDF}, gặp cả ở M0. Đường chờ của đề tài tự kiểm tra; hàm gốc giữ nguyên \\
 \bottomrule
 \end{tabularx}

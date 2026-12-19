@@ -29,10 +29,10 @@ Cả ba giới hạn đều do cơ chế nằm ngoài nhân. Phiên bản này c
 \toprule
 \textbf{Hệ điều hành} & \textbf{Cơ chế có sẵn} & \textbf{Liên hệ với đề tài} \\
 \midrule
-FreeRTOS trong ESP-IDF \cite{espidf_freertos,espidf_heap} & Một heap chung theo loại bộ nhớ; hết thì trả \code{NULL} ngay & Nền tảng được mở rộng \\[3pt]
-Tock \cite{levy2017tock} & Mỗi tiến trình có phần heap nhân riêng (\emph{grant}), nên không tiến trình nào làm tiến trình khác thiếu bộ nhớ & Tính phí đối tượng của nhân vào đúng người yêu cầu \\[3pt]
-Zephyr \cite{zephyr_heap,zephyr_memdomain} & \code{k\_heap\_alloc()} có thời gian chờ; mỗi luồng có thể gắn một vùng tài nguyên riêng & Chờ bộ nhớ là một dịch vụ của nhân \\[3pt]
-ThreadX \cite{threadx_ch3} & Luồng có thể ngủ để chờ bộ nhớ của một vùng byte & Như trên \\[3pt]
+FreeRTOS trong ESP-IDF \cite{espidf_freertos,espidf_heap} & Một heap chung theo loại bộ nhớ; hết thì trả \code{NULL} ngay & Nền tảng được mở rộng \\\addlinespace[3pt]
+Tock \cite{levy2017tock} & Mỗi tiến trình có phần heap nhân riêng (\emph{grant}), nên không tiến trình nào làm tiến trình khác thiếu bộ nhớ & Tính phí đối tượng của nhân vào đúng người yêu cầu \\\addlinespace[3pt]
+Zephyr \cite{zephyr_heap,zephyr_memdomain} & \code{k\_heap\_alloc()} có thời gian chờ; mỗi luồng có thể gắn một vùng tài nguyên riêng & Chờ bộ nhớ là một dịch vụ của nhân \\\addlinespace[3pt]
+ThreadX \cite{threadx_ch3} & Luồng có thể ngủ để chờ bộ nhớ của một vùng byte & Như trên \\\addlinespace[3pt]
 Linux, cgroup v2 \cite{linux_cgroupv2} & \code{memory.min} bảo vệ, \code{memory.high} điều tiết, \code{memory.max} chặn cứng & Ba khái niệm dự trữ, trần mềm và trần cứng \\
 \bottomrule
 \end{tabularx}
@@ -40,7 +40,7 @@ Linux, cgroup v2 \cite{linux_cgroupv2} & \code{memory.min} bảo vệ, \code{mem
 \label{tab:related}
 \end{table}
 
-\Cref{tab:related} cho thấy từng ý tưởng đều đã có tiền lệ. Việc tính phí, chờ và dự trữ bộ nhớ không phải phát minh của đề tài. Phần việc của đề tài là đưa cả ba vào nhân FreeRTOS của ESP-IDF mà không đổi API chuẩn, làm cho chúng chạy đúng trên hai lõi, rồi đo xem từng cơ chế đóng góp bao nhiêu.
+\Cref{tab:related} cho thấy tính phí, chờ và dự trữ bộ nhớ đều đã có tiền lệ. Phần việc của đề tài là đưa cả ba vào nhân FreeRTOS của ESP-IDF mà không đổi API chuẩn, làm cho chúng chạy đúng trên hai lõi, rồi đo xem từng cơ chế đóng góp bao nhiêu.
 
 \section{Bài toán, mục tiêu và phạm vi}
 
@@ -67,13 +67,13 @@ RQ5 & Bản vá tốn thêm bao nhiêu bộ nhớ và thời gian CPU? \\
 \label{tab:rq}
 \end{table}
 
-Phạm vi gồm ba miền cố định: SYSTEM, A và B. Đề tài giới hạn \emph{lượng} bộ nhớ mỗi miền được dùng và không cách ly địa chỉ: một con trỏ sai trong tác vụ của A vẫn có thể ghi vào dữ liệu của B. Đề tài giữ nguyên thuật toán cấp phát vật lý của ESP-IDF. Ảnh trong bài trình diễn do phần mềm sinh ra, nên camera thật và Wi-Fi nằm ngoài phạm vi. Cảm biến nhiệt độ là cảm biến thật trong chip khi chạy trên bo, và là một hằng số khi chạy trên máy ảo.
+Phạm vi gồm ba miền cố định: SYSTEM, A và B. Đề tài giới hạn \emph{lượng} bộ nhớ mỗi miền được dùng và không cách ly địa chỉ: một con trỏ sai trong tác vụ của A vẫn có thể ghi vào dữ liệu của B. Đề tài giữ nguyên thuật toán cấp phát vật lý của ESP-IDF. Ảnh trong bài trình diễn do phần mềm sinh ra, nên camera thật và Wi-Fi nằm ngoài phạm vi. Nhiệt độ đọc từ cảm biến thật trong chip khi chạy trên bo, và là hằng số trên máy ảo.
 
 \section{Đóng góp chính}
 
 \begin{itemize}
-\item \textbf{Một bản vá cho nhân FreeRTOS} gồm miền bộ nhớ trong TCB, một cổng tính phí duy nhất cho đối tượng của nhân, danh sách chờ ngân sách trong bộ lập lịch, vùng dự trữ, trần thích nghi và kế thừa ưu tiên theo ngân sách.
+\item \textbf{Một bản vá cho nhân FreeRTOS} gồm miền bộ nhớ trong TCB, cổng tính phí, danh sách chờ trong bộ lập lịch, vùng dự trữ, trần thích nghi và kế thừa ưu tiên.
 \item \textbf{Bảy cấu hình M0--M6}, mỗi cấu hình thêm đúng một cơ chế, nên mọi khác biệt về kết quả quy được về một nguyên nhân.
-\item \textbf{Một quy trình kiểm chứng} gồm bộ kiểm thử trong firmware, cài lỗi có chủ ý vào nhân, so mã máy với bản gốc và kiểm toán các đường cấp phát đi vòng qua cổng kiểm soát.
+\item \textbf{Một quy trình kiểm chứng} gồm bộ kiểm thử trong firmware, cài lỗi vào nhân, so mã máy với bản gốc và kiểm toán các đường cấp phát đi vòng.
 \item \textbf{Một lỗi có sẵn trong FreeRTOS của ESP-IDF} được phát hiện trong lúc kiểm thử, xảy ra cả khi không có bản vá (\cref{sec:bugs}).
 \end{itemize}

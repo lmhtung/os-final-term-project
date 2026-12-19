@@ -90,14 +90,13 @@
   \begin{frame}[plain]
   \begin{tikzpicture}[remember picture, overlay]
     \node[anchor=north west, text width=12.4cm, align=left, inner sep=0pt]
-      at ($(current page.north west)+(0.75cm,-1.8cm)$) {%
+      at ($(current page.north west)+(0.75cm,-1.9cm)$) {%
       {\color{hred}\bfseries\scriptsize BÀI TẬP LỚN HỆ ĐIỀU HÀNH\enspace·\enspace TRƯỜNG ĐIỆN -- ĐIỆN TỬ}\\[6pt]
       {\color{navy}\bfseries\fontsize{21}{26}\selectfont Quản lý bộ nhớ theo nhóm tác vụ\\ bên trong nhân FreeRTOS}\\[8pt]
-      {\color{black!85}\bfseries\small Thiết kế bộ quản lý bộ nhớ thích nghi theo nhóm tác vụ\\ tích hợp vào FreeRTOS trên ESP32-S3}\\[11pt]
+      {\color{black!85}\bfseries\small Thiết kế bộ quản lý bộ nhớ thích nghi theo nhóm tác vụ\\ tích hợp vào FreeRTOS trên ESP32-S3}\\[7pt]
       {\small{\color{navy}\bfseries Nhóm 3}\enspace·\enspace Lớp 175695}\\[2pt]
-      {\footnotesize Bùi Đoàn Như Thịnh\enspace·\enspace Lê Mậu Hoàng Tùng\enspace·\enspace Trần Quang Minh\\ Nguyễn Công Tài\enspace·\enspace Lương Minh Quân}\\[5pt]
-      {\small{\color{navy}\bfseries GVHD:}\enspace TS. Phạm Doãn Tĩnh}\\[3pt]
-      {\scriptsize\color{muted} Hà Nội, 2026}};
+      {\footnotesize Bùi Đoàn Như Thịnh\enspace·\enspace Lê Mậu Hoàng Tùng\enspace·\enspace Trần Quang Minh\\ Nguyễn Công Tài\enspace·\enspace Lương Minh Quân}\\[3pt]
+      {\small{\color{navy}\bfseries GVHD:}\enspace TS. Phạm Doãn Tĩnh\enspace{\scriptsize\color{muted}·\enspace Hà Nội, 2026}}};
   \end{tikzpicture}
   \end{frame}}}
 
@@ -165,18 +164,18 @@
 \begin{tikzpicture}[x=1cm, y=1cm, font=\footnotesize]
   \node[anchor=east, font=\footnotesize\bfseries, text=navy] at (1.9,0.3) {B\enspace(ưu tiên 6)};
   \node[anchor=east, font=\footnotesize\bfseries, text=muted] at (1.9,-0.7) {A\enspace(ưu tiên 4)};
-  \node[anchor=east, font=\footnotesize\bfseries] at (1.9,-1.75) {SRAM trống};
+  \node[anchor=east, font=\footnotesize\bfseries] at (1.9,-1.95) {SRAM trống};
   \foreach \x in {2.2,4.4} \fill[navy] (\x,0.05) rectangle ++(0.5,0.5);
   \foreach \x in {6.6,8.8,11} \fill[hred] (\x,0.05) rectangle ++(0.5,0.5);
   \foreach \x/\w in {2.7/1.7,4.9/1.7,7.1/1.7,9.3/1.7,11.5/1.9} \fill[black!22] (\x,-0.95) rectangle ++(\w,0.5);
-  \node[text=black!75] at (7.95,-0.7) {tạo hàng đợi, giữ ảnh};
-  \fill[okgreen!35] (2.2,-2.1) -- (2.2,-1.4) -- (6.4,-2.05) -- (13.4,-2.05) -- (13.4,-2.1) -- cycle;
-  \draw[-{Stealth[length=2mm]}, black!60] (2.1,-2.1) -- (13.8,-2.1) node[right, font=\scriptsize] {thời gian};
+  \node[text=muted, font=\scriptsize, anchor=north] at (7.7,-0.97) {A tạo hàng đợi, giữ bộ đệm ảnh, không trả};
+  \fill[okgreen!35] (2.2,-2.3) -- (2.2,-1.6) -- (6.4,-2.25) -- (13.2,-2.25) -- (13.2,-2.3) -- cycle;
+  \draw[-{Stealth[length=2mm]}, black!60] (2.1,-2.3) -- (13.6,-2.3) node[below left, font=\scriptsize] {thời gian};
   \foreach \x in {2.45,4.65} \node[font=\scriptsize, text=okgreen, anchor=south] at (\x,0.55) {có bộ nhớ};
   \foreach \x in {6.85,9.05,11.25} \node[font=\scriptsize\bfseries, text=hred, anchor=south] at (\x,0.55) {NULL};
 \end{tikzpicture}
 
-\vspace{8pt}
+\vspace{1pt}
 \raggedright
 \begin{columns}[T, onlytextwidth]
 \column{0.49\textwidth}
@@ -193,20 +192,20 @@
 \begin{frame}{Phiên bản đầu ở tầng ứng dụng không giải quyết được}
 \msg{Bộ cấp phát riêng không thấy được \code{xQueueCreate}. Muốn kiểm soát đối tượng của nhân thì phải vào trong nhân.}
 \small
-\renewcommand{\arraystretch}{1.35}
+\renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\textwidth}{@{}>{\bfseries}L{2.6cm} Y Y@{}}
 \toprule
  & Phiên bản đầu (11/2026): \code{ah\_alloc} trên vùng 8 KiB & Phiên bản này: bên trong FreeRTOS \\
 \midrule
 Ai biết nhóm? & Ứng dụng tự truyền mã nhóm & \textcolor{hred}{\textbf{TCB}} của tác vụ \\
-Kiểm soát cái gì? & Chỉ những lệnh gọi \code{ah\_alloc} & Mọi đối tượng qua \textcolor{hred}{\textbf{\code{pvPortMalloc}}} \\
+Kiểm soát gì? & Chỉ những lệnh gọi \code{ah\_alloc} & Mọi đối tượng qua \textcolor{hred}{\textbf{\code{pvPortMalloc}}} \\
 Hết ngân sách? & Trả lỗi, ứng dụng tự thử lại & Có thể ngủ trong \textcolor{hred}{\textbf{bộ lập lịch}} \\
 Ai trả bộ nhớ? & Phải là đúng nhóm & Bất kỳ ai, kể cả tác vụ Idle \\
 \bottomrule
 \end{tabularx}
-\vspace{8pt}
+\vspace{5pt}
 \begin{plain}
-\textbf{Ý tưởng không mới, và nhóm không nhận là mới:} Tock tính phí heap nhân theo tiến trình; Zephyr và ThreadX cho luồng chờ bộ nhớ; Linux cgroup v2 tách \code{min}, \code{high}, \code{max}. Phần việc của nhóm là đưa cả ba vào FreeRTOS hai lõi và đo từng phần.
+\textbf{Từng ý tưởng đều đã có:} Tock tính phí heap nhân theo tiến trình; Zephyr và ThreadX cho luồng chờ bộ nhớ; Linux cgroup v2 tách \code{min}, \code{high}, \code{max}. Phần việc của nhóm là đưa cả ba vào FreeRTOS hai lõi và đo từng phần.
 \end{plain}
 \end{frame}
 
@@ -241,6 +240,7 @@ Ai trả bộ nhớ? & Phải là đúng nhóm & Bất kỳ ai, kể cả tác v
 
 \begin{frame}{Ngân sách: điều kiện để một yêu cầu được chấp nhận}
 \msg{Phần giữ chỗ $P$ ngăn hai lõi cùng thấy ``còn chỗ'' rồi cùng vượt trần.}
+\vspace{5pt}
 \begin{columns}[T, onlytextwidth]
 \column{0.5\textwidth}
 \centering
@@ -309,6 +309,7 @@ Dự trữ riêng & — & 16 $\times$ 256 B \\
 
 \begin{frame}{Sửa ở đâu: 11 tệp, thêm 749 dòng, bớt 26 dòng}
 \msg{Toàn bộ thay đổi nằm trong thành phần FreeRTOS của ESP-IDF, không nằm ở ứng dụng.}
+\vspace{5pt}
 \begin{columns}[T, onlytextwidth]
 \column{0.56\textwidth}
 \footnotesize
@@ -363,7 +364,7 @@ Miền được điền \textbf{trước} khi tác vụ vào danh sách sẵn s�
 \begin{columns}[T, onlytextwidth]
 \column{0.325\textwidth}
 \begin{card}[Vì sao nhả khóa ở giữa?]{navy}
-Tìm khối trong heap có thể lâu. Giữ khóa của bộ lập lịch suốt thời gian đó sẽ chặn cả hai lõi.
+Heap có khóa riêng. Không lồng hai khóa, và không giữ khóa của bộ lập lịch lâu hơn mức cần thiết.
 \end{card}
 \column{0.325\textwidth}
 \begin{card}[Ai trả cũng đúng chủ]{navy}
@@ -383,7 +384,7 @@ Gỡ bản ghi \textbf{trước} khi trả heap. Làm ngược lại, lõi kia c
 \centering{\footnotesize\bfseries\color{hred}Sai: nhả khóa giữa kiểm tra và chờ}\par\vspace{3pt}
 \begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize, >={Stealth[length=1.8mm]}]
   \node[font=\scriptsize\bfseries] at (1.5,0) {Lõi 0}; \node[font=\scriptsize\bfseries] at (5.1,0) {Lõi 1};
-  \draw[black!30] (1.5,-0.2) -- (1.5,-3.2); \draw[black!30] (5.1,-0.2) -- (5.1,-3.2);
+  \draw[black!30] (1.5,-0.2) -- (1.5,-2.75); \draw[black!30] (5.1,-0.2) -- (5.1,-2.75);
   \node[draw=black!45, fill=white, text width=2.5cm, align=center] at (1.5,-0.6) {kiểm tra: hết chỗ};
   \node[draw=black!45, fill=white, text width=2.7cm, align=center] at (5.1,-1.4) {trả khối, danh sách rỗng: không gọi ai};
   \node[draw=hred, fill=hred!6, text width=2.5cm, align=center] at (1.5,-2.3) {vào danh sách, ngủ};
@@ -393,7 +394,7 @@ Gỡ bản ghi \textbf{trước} khi trả heap. Làm ngược lại, lõi kia c
 \centering{\footnotesize\bfseries\color{okgreen}Cách làm của đề tài}\par\vspace{3pt}
 \begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize, >={Stealth[length=1.8mm]}]
   \node[font=\scriptsize\bfseries] at (1.5,0) {Lõi 0}; \node[font=\scriptsize\bfseries] at (5.1,0) {Lõi 1};
-  \draw[black!30] (1.5,-0.2) -- (1.5,-3.2); \draw[black!30] (5.1,-0.2) -- (5.1,-3.2);
+  \draw[black!30] (1.5,-0.2) -- (1.5,-2.75); \draw[black!30] (5.1,-0.2) -- (5.1,-2.75);
   \node[draw=okgreen, fill=okgreen!8, line width=1pt, text width=2.7cm, align=center] (w) at (1.5,-0.9) {giữ khóa: kiểm tra \textbf{và} vào danh sách\\{\tiny\code{vTaskPlaceOnEventList}}};
   \node[draw=okgreen, fill=okgreen!8, line width=1pt, text width=2.7cm, align=center] (k) at (5.1,-2.2) {giữ khóa: hoàn phí \textbf{và} đánh thức\\{\tiny\code{xTaskRemoveFromEventList}}};
   \draw[->, okgreen, thick] (k.west) -- (1.5,-2.2) node[pos=0.5, below, font=\scriptsize] {thức dậy};
@@ -402,7 +403,7 @@ Gỡ bản ghi \textbf{trước} khi trả heap. Làm ngược lại, lõi kia c
 \end{columns}
 \vspace{5pt}
 \begin{plain}
-\textbf{Kiểm tra bằng đua thật trên hai lõi (T26, QEMU):} 800.000 vòng, hơn một nửa số vòng tác vụ phải ngủ thật, \textbf{0} lần mất đánh thức. Cố ý nhả khóa như hình trái thì bộ kiểm thử báo lỗi sau vài vòng.\enspace
+\textbf{Kiểm tra bằng đua thật trên hai lõi (T26, QEMU):} 800.000 vòng, hơn một nửa số vòng tác vụ phải ngủ thật, \textbf{0} lần mất đánh thức. Cố ý nhả khóa như hình trái thì T26 bắt được lỗi.\enspace
 \textbf{Không được chờ:} ngắt, Idle, timer, SYSTEM.
 \end{plain}
 \end{frame}
@@ -448,6 +449,7 @@ Gỡ bản ghi \textbf{trước} khi trả heap. Làm ngược lại, lõi kia c
 
 \begin{frame}{140 lượt chạy đều đạt, và bộ kiểm thử bắt đủ 16 lỗi cài vào}
 \msg{Một bộ kiểm thử luôn báo đạt chưa chứng minh được gì. Nhóm cố ý làm hỏng nhân để thử chính nó.}
+\vspace{5pt}
 \begin{columns}[T, onlytextwidth]
 \column{0.5\textwidth}
 \footnotesize
@@ -516,6 +518,7 @@ Không trộn hai nguồn.
 
 \begin{frame}{RQ1 · RQ2: Hạn mức chặn A, chỉ vùng dự trữ chống được SYSTEM}
 \msg{Một tác vụ chiếm hết SRAM trong 300 ms. B xin bộ nhớ mỗi 10 ms. Đếm số chu kỳ B thất bại.}
+\vspace{5pt}
 \begin{columns}[T, onlytextwidth]
 \column{0.54\textwidth}
 \footnotesize
@@ -546,14 +549,14 @@ Không trộn hai nguồn.
 \begin{frame}{RQ3: Chờ biến ``mất ảnh'' thành ``chậm lại''}
 \msg{Từ M3, A ngủ đến khi có bộ đệm được trả. Không ảnh nào bị bỏ ở cả hai tải.}
 \centering
-\includegraphics[width=0.97\textwidth]{frames.pdf}
+\includegraphics[height=3.85cm]{frames.pdf}
 \figcap{Trung bình 10 lượt trên QEMU; thanh sai số: nhỏ nhất và lớn nhất.}
 \vspace{3pt}
 \raggedright
 \begin{columns}[T, onlytextwidth]
 \column{0.46\textwidth}
 \begin{plain}[hred]
-\textbf{Cái giá:} ở tải bên nhận chậm, A bị chặn khoảng 3,2 giây (M3, M4) trong lượt dài gần 29 giây.
+\textbf{Cái giá:} ở tải bên nhận chậm, A bị chặn khoảng 3,2 giây (M3, M4).
 \end{plain}
 \column{0.52\textwidth}
 \answer{RQ3}{15--18 $\rightarrow$ \textbf{96/96} ảnh ở tải dồn dập; 132--133 $\rightarrow$ \textbf{144/144} khi bên nhận chậm.}
@@ -562,6 +565,7 @@ Không trộn hai nguồn.
 
 \begin{frame}{Trên bo ESP32-S3: cùng kết luận, 17 ảnh thành 96 ảnh}
 \msg{M0 xong sớm vì bỏ 79 ảnh, không phải vì nhanh hơn: tốc độ xử lý gần như nhau.}
+\vspace{5pt}
 \begin{columns}[T, onlytextwidth]
 \column{0.62\textwidth}
 \footnotesize
@@ -611,6 +615,7 @@ Không trộn hai nguồn.
 
 \begin{frame}{RQ5: Khoảng 5 µs mỗi lần cấp và trả, khoảng 7 KiB SRAM}
 \msg{Khoảng 95\% phần tăng đã có ngay ở M1: chi phí nằm ở việc ghi sổ, không ở hạn mức hay chờ.}
+\vspace{5pt}
 \begin{columns}[T, onlytextwidth]
 \column{0.57\textwidth}
 \centering
@@ -652,7 +657,7 @@ DOMAIN,id=A,bank=PSRAM,used=7864320,limit=7864320,waits=16,wait\_ticks=140
 \vspace{4pt}
 \begin{columns}[T, onlytextwidth]
 \column{0.325\textwidth}
-\begin{card}[1 · Nạp M5, mở cổng nối tiếp]{navy}
+\begin{card}[1 · Nạp M5, mở monitor]{navy}
 Dòng \code{BOOT} cho thấy \code{mode=M5} và \code{tcb=120}.
 \end{card}
 \column{0.325\textwidth}
@@ -680,7 +685,7 @@ Dòng \code{BOOT} cho thấy \code{mode=M5} và \code{tcb=120}.
 \end{tight}
 \end{card}
 \column{0.47\textwidth}
-\begin{card}[Hạn chế, nói thẳng]{hred}
+\begin{card}[Hạn chế]{hred}
 \begin{tight}
 \item Nhân hiện tại \textbf{chưa đo lại trên bo}; số trên bo là của bản trước, một lượt.
 \item Trần thích nghi chưa cho lợi ích đo được.
@@ -763,17 +768,17 @@ Công cụ: \code{tools/fault\_injection.py}. Mỗi lỗi được cài riêng, 
 \end{frame}
 
 \begin{frame}{Phụ lục C · Câu hỏi thường gặp}
-\vspace{4pt}
+\vspace{-9pt}
 \begin{columns}[T, onlytextwidth]
 \column{0.49\textwidth}
 \begin{card}[Sao không dùng MPU?]{navy}
 Phần cứng bảo vệ bộ nhớ chặn ghi sai địa chỉ, không giới hạn lượng bộ nhớ. Hai cơ chế bổ sung cho nhau; đề tài mới làm phần thứ hai.
 \end{card}
-\vspace{5pt}
+\vspace{4pt}
 \begin{card}[Có thể bế tắc không?]{navy}
 Nếu mọi tác vụ của miền cùng chờ, nhân đếm một lần bế tắc. Chờ vô hạn bị cấm, nên hết giờ luôn gỡ được.
 \end{card}
-\vspace{5pt}
+\vspace{4pt}
 \begin{card}[Sao đánh thức tất cả?]{navy}
 Đánh thức một có thể chọn đúng tác vụ xin khối quá lớn. Đánh thức tất cả, theo thứ tự ưu tiên, rồi mỗi tác vụ tự kiểm tra lại.
 \end{card}
@@ -781,11 +786,11 @@ Nếu mọi tác vụ của miền cùng chờ, nhân đếm một lần bế t�
 \begin{card}[Hết khối liên tục thì sao?]{navy}
 Trả lỗi ngay và hoàn phí. Một khối được trả chưa chắc tạo ra vùng liên tục đủ lớn, nên chờ không có bảo đảm.
 \end{card}
-\vspace{5pt}
+\vspace{4pt}
 \begin{card}[\code{xQueueCreate} có chờ không?]{navy}
 Không. API chuẩn giữ nguyên nghĩa: hết ngân sách trả \code{NULL} ngay. Chỉ \code{pvMemDomainAlloc} có tham số chờ.
 \end{card}
-\vspace{5pt}
+\vspace{4pt}
 \begin{card}[\code{malloc} có bị tính phí không?]{navy}
 Không. Nó đi thẳng xuống heap. Công cụ kiểm toán liệt kê mọi hàm như vậy trong firmware.
 \end{card}
