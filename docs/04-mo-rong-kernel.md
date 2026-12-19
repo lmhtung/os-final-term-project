@@ -1,6 +1,6 @@
 # 04 · Phần mở rộng: kế thừa ưu tiên, bảo vệ pool và bộ kiểm thử đầy đủ
 
-[Trang chính](../README.md) · [Triển khai kernel](02-trien-khai-kernel.md) · [Chạy demo](03-demo.md)
+[Trang chính](../README.md) · [Triển khai kernel](02-trien-khai-kernel.md) · [Chạy demo](03-demo.md) · [Kiểm chứng kernel](05-kiem-chung-kernel.md)
 
 **Trạng thái số liệu.** Mọi kết quả trong trang này lấy từ **máy ảo QEMU của Espressif**, không phải từ bo. Chúng cho biết cơ chế chạy đúng hay sai. Chúng không cho biết tốc độ, số chu kỳ hay độ trễ trên chip. Số đo trên bo trong [BUILD_VERIFICATION](../BUILD_VERIFICATION.md) thuộc phiên bản kernel trước phần mở rộng này và cần đo lại.
 
@@ -13,7 +13,7 @@
 | Phần bản ghi riêng cho từng miền | Kernel | 192 bản ghi chia 144 cho A và 48 cho B | [memdom.c](../kernel/memdom.c) |
 | Tính phí cho API `WithCaps` | Kernel | `xTaskCreateWithCaps`, `xQueueCreateWithCaps` và các hàm cùng họ đi qua cổng kế toán | [prepare.py](../kernel/prepare.py) |
 | Watchpoint quanh pool của B | Kernel, tùy chọn | Ghi tràn ra ngoài pool làm CPU dừng ngay tại lệnh ghi | `CONFIG_FREERTOS_MEMDOM_GUARD` |
-| `memtop` | Ứng dụng | Mỗi task một dòng `TASK,...` gồm miền, trạng thái, ưu tiên và lý do chờ | [memtop.c](../main/memtop.c) |
+| `memtop` | Ứng dụng | Mỗi task một dòng `TASK,...` gồm miền, trạng thái, ưu tiên và lý do chờ. Mỗi miền một dòng `DOMAIN,...`. Gõ phím `m` để in lại | [memtop.c](../main/memtop.c) |
 | Bộ kiểm thử mở rộng | Ứng dụng | T23, T25, T28, W1, W3 và các ca ở mục 4 | [kernel_extended_tests.c](../main/kernel_extended_tests.c) |
 | Diff của kernel | Tài liệu | Toàn bộ thay đổi so với FreeRTOS của IDF, đọc được mà không cần build | [freertos.patch](../kernel/freertos.patch) |
 
@@ -55,8 +55,10 @@ M6 là chế độ riêng. M5 vẫn là cấu hình trình diễn mặc định.
 | `MIX` | M3 | Sáu task, năm mức ưu tiên, hai lõi, 24.000 vòng ngẫu nhiên. Không còn phí hay ưu tiên sai |
 | `LOAN` | M6 | Ưu tiên được trả lại sau timeout, xóa, suspend, cấp được, và khi đang giữ mutex |
 | `W1` | M0 | A tạo task, queue, semaphore và timer liên tục bằng API chuẩn trong 2 giây |
-| `HOARD` | M0 | Một task lấy hết SRAM lấy được rồi giữ 300 ms, trong khi B chạy chu kỳ 10 ms |
+| `HOARD` | M0 | Một task lấy hết SRAM lấy được rồi giữ 300 ms, trong khi B chạy chu kỳ 10 ms. Lượt `b=static` là đối chứng: B có sẵn toàn bộ bộ nhớ từ đầu |
 | `W3` | M0 | Phân mảnh: khối và vòng đời đan xen, tách lỗi do hạn mức với lỗi do không còn khối liên tục |
+
+Các ca T01–T19 và T26 nằm trong [kernel_contract_tests.c](../main/kernel_contract_tests.c), xem [bản đồ đầy đủ](05-kiem-chung-kernel.md).
 
 Sau mỗi bước, firmware kiểm tra heap, số task còn lại và phí của từng miền. Còn sót thì in `LEAK` hoặc `ZOMBIE` và dừng với `END,FAIL`.
 
@@ -88,21 +90,23 @@ Kích hoạt lại môi trường IDF sau khi cài để có `qemu-system-xtensa
 python tools\stats_runs.py build\ext-*.log
 ```
 
+Để build, nạp, đo và đối chiếu ngưỡng cho mọi mode bằng một lệnh, dùng [campaign.py](../tools/campaign.py) theo [quy trình đo](06-quy-trinh-do-tren-bo.md).
+
 Công cụ tính trung bình, khoảng tin cậy 95% bằng bootstrap 10.000 lần lấy mẫu lại và hiệu giữa hai mode liền nhau. Mỗi mode cần ít nhất 5 lượt. Log của bo và của QEMU không được trộn.
 
 ## 5. Kết quả trên QEMU
 
-Ngày 2026-12-19, ESP-IDF v6.1.1, hai lõi, PSRAM 8 MiB, 70 lượt, 10 lượt mỗi mode, tất cả đều đạt. Mọi bản build không có warning. Mỗi ô "a/b" là số mẫu lỗi trên tổng số mẫu, cộng qua các lượt.
+Ngày 2026-12-19, ESP-IDF v6.1.1, hai lõi, PSRAM 8 MiB, 10 lượt mỗi mode, tất cả đều đạt. Mọi bản build không có warning. Mỗi ô "a/b" là số mẫu lỗi trên tổng số mẫu, cộng qua các lượt. Trang [05](05-kiem-chung-kernel.md) có thêm tải W2 và cách đọc cột đối chứng.
 
-| Mode | Lượt đạt | Khung ảnh xử lý | B thất bại, A giữ SRAM | B thất bại, SYSTEM giữ SRAM | Task ưu tiên cao phải chờ (tick) | B thất bại hoặc trễ trong W1 |
+| Mode | Lượt đạt | Khung ảnh xử lý | B thất bại, A giữ SRAM | B thất bại, SYSTEM giữ SRAM | Đối chứng: B không cấp phát | Task ưu tiên cao phải chờ (tick) |
 |---|---:|---:|---:|---:|---:|---:|
-| M0 | 10 | 16/96 | 300/300 | 300/300 | — | 0/2019 |
-| M1 | 10 | 16/96 | 300/300 | 300/300 | — | 0/2016 |
-| M2 | 10 | 16/96 | 0/300 | 300/300 | — | 0/2026 |
-| M3 | 10 | 96/96 | 0/300 | 300/300 | 312–314 | 0/2027 |
-| M4 | 10 | 96/96 | 0/300 | 0/300 | 312–314 | 0/2022 |
-| M5 | 10 | 96/96 | 0/300 | 0/300 | 312–314 | 0/2028 |
-| M6 | 10 | 96/96 | 0/300 | 0/300 | 12–41 | 0/2038 |
+| M0 | 10 | 15–18/96 | 300/300 | 300/300 | 0/300 | — |
+| M1 | 10 | 15–17/96 | 300/300 | 300/300 | 0/300 | — |
+| M2 | 10 | 15–17/96 | 0/300 | 300/300 | 0/300 | — |
+| M3 | 10 | 96/96 | 0/300 | 300/300 | 0/300 | 312 |
+| M4 | 10 | 96/96 | 0/300 | 0/300 | 0/300 | 312–313 |
+| M5 | 10 | 96/96 | 0/300 | 0/300 | 0/300 | 312 |
+| M6 | 10 | 96/96 | 0/300 | 0/300 | 0/300 | 12–13 |
 
 Log đầy đủ nằm trong [results/qemu](../results/qemu/).
 
@@ -112,7 +116,7 @@ Log đầy đủ nằm trong [results/qemu](../results/qemu/).
 - **W1 không phân biệt được các mode.** B không lỗi và không trễ ở mọi mode, kể cả M0. Tải này chỉ chứng minh kernel chịu được việc tạo và xóa đối tượng liên tục mà không sót phí.
 - **Phân mảnh W3**: yêu cầu thất bại vì không còn khối liên tục trả lỗi ngay ở mọi mode. Hạn mức không chống phân mảnh. Ở M5 và M6, trần mềm từ chối yêu cầu PSRAM lớn của A trước khi heap kịp phân mảnh.
 - **MIX**: 960.000 vòng ngẫu nhiên trong 40 lượt, không task nào giữ sai ưu tiên và không còn phí sót.
-- **Bài stress 100.000 vòng đánh thức chéo lõi** đạt ở M6, chạy trước khi sửa hai ngưỡng thời gian trong mã kiểm thử. Mã kernel không đổi từ lượt đó.
+- **Stress 100.000 vòng** ở M6 đạt cho cả bài đánh thức chéo lõi lúc khởi động và ca `T26`, xem [log](../results/qemu/stress-M6.txt).
 - **Watchpoint**: ghi một byte ngay sau khối cuối của pool làm CPU báo `Watchpoint 1 triggered`.
 
 Trong lúc chạy thử, hai ca của bộ kiểm thử từng báo hỏng vì ngưỡng thời gian quá chặt so với nhịp tick của QEMU: T24 về trễ 2 tick và `NOBLOCK` mất 2 tick. Đối chứng cho thấy `vTaskDelay(20)` thuần cũng trễ từ 2 tick trở lên trong 136 trên 3.000 lần, và không lần nào về sớm. T24 được nới cận trên khi giả lập. `NOBLOCK` giờ kiểm tra bộ đếm lần chờ của kernel thay cho đồng hồ. Bảng trên là loạt chạy sau khi sửa.

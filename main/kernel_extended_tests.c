@@ -1,6 +1,6 @@
 /* Cases of the proposal that the boot tests do not cover. The supervisor is app_main,
  * a SYSTEM task of priority 1 on core 0. It only sleeps, observes and gives signals. */
-#include "demo.h"
+#include "kernel_tests.h"
 #include "esp_cpu.h"
 #include "esp_freertos_hooks.h"
 #include "freertos/idf_additions.h"
@@ -17,45 +17,12 @@ bool kernel_extended_tests(void)
 }
 #else
 
-enum { STEP_MS = 5000, UNIT = 1024 };
-static TaskHandle_t supervisor;
-static volatile bool passed;
-
-static bool run_worker(TaskFunction_t fn, const char *name, unsigned owner, int core)
-{
-    passed = false;
-    return create_worker(fn, name, NULL, 4, NULL, core, owner) == pdPASS &&
-           ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(STEP_MS * 4)) && passed;
-}
-
-static void finish(bool ok)
-{
-    passed = ok;
-    xTaskNotifyGive(supervisor);
-    vTaskDelete(NULL);
-}
+TaskHandle_t supervisor;
+volatile bool passed;
 
 static void ignore_timer(TimerHandle_t timer)
 {
     (void)timer;
-}
-
-static void idle_child(void *arg)
-{
-    (void)arg;
-    vTaskSuspend(NULL);
-}
-
-/* Delete a task only after it has parked itself, for two reasons.
- * 1. A task deleted while it owns a block leaks the block, as in plain FreeRTOS.
- * 2. IDF FreeRTOS, also unmodified (M0): when a task is deleted from the other core just
- *    as it enters vTaskSuspend, it moves itself from the termination list to the
- *    suspended list. Idle then never frees its TCB and stack. */
-static void delete_parked(TaskHandle_t task)
-{
-    if (!task) return;
-    for (unsigned i = 0; i < 1000 && eTaskGetState(task) != eSuspended; ++i) vTaskDelay(1);
-    vTaskDelete(task);
 }
 
 /* ---------------------------------------------------------------- benchmarks */
@@ -215,18 +182,21 @@ static void storm(void *arg)
     vTaskDelete(NULL);
 }
 
+/* With a non-NULL argument B owns its queue and buffer from the start and allocates
+ * nothing. Same CPU work and priority, so a difference comes from memory alone. */
 static void storm_b(void *arg)
 {
-    (void)arg;
+    static StaticQueue_t queue_storage;
+    static uint8_t items[8 * 16], owned[256];
     TickType_t next = xTaskGetTickCount();
     while (!storm_stop) {
         const TickType_t scheduled = next;
-        QueueHandle_t queue = xQueueCreate(8, 16);
-        void *buffer = allocate_buffer(256, INTERNAL_CAPS, 0);
+        QueueHandle_t queue = arg ? xQueueCreateStatic(8, 16, items, &queue_storage) : xQueueCreate(8, 16);
+        void *buffer = arg ? owned : allocate_buffer(256, INTERNAL_CAPS, 0);
         ++b_samples;
         if (!queue || !buffer) ++b_failed;
         if (queue) vQueueDelete(queue);
-        release_buffer(buffer);
+        if (!arg) release_buffer(buffer);
         const unsigned ticks = xTaskGetTickCount() - scheduled;
         if (ticks > 10) ++b_late;
         if (ticks > b_worst) b_worst = ticks;
@@ -264,9 +234,10 @@ static bool workload_storm(void)
 /* One task takes internal RAM until even 32 bytes are refused and keeps it for a while.
  * B goes on with its 10 ms period. Run once for a leaking task of A (what a quota must
  * contain) and once for SYSTEM, which has no quota (what only the reserve covers). */
+static bool hoard_static;
+
 static void hoarder(void *arg)
 {
-    (void)arg;
     void **head = NULL;
     size_t held = 0;
     for (size_t size = 8192; size >= 32;) { /* Large first: bytes run out before records do. */
@@ -288,17 +259,19 @@ static void hoarder(void *arg)
         vPortFree(head);
         head = next;
     }
-    printf("HOARD,by=%s,held=%u,sram_free=%u,b_samples=%u,b_failed=%u\n", (const char *)arg, (unsigned)held, left,
-           count, failed);
-    finish(count >= 25 && (failed == 0 || MEMDOM_MODE < (*(const char *)arg == 'A' ? 2 : 4)));
+    printf("HOARD,by=%s,b=%s,held=%u,sram_free=%u,b_samples=%u,b_failed=%u\n", (const char *)arg,
+           hoard_static ? "static" : "dynamic", (unsigned)held, left, count, failed);
+    const bool may_fail = !hoard_static && MEMDOM_MODE < (*(const char *)arg == 'A' ? 2 : 4);
+    finish(count >= 25 && (failed == 0 || may_fail));
 }
 
-static bool workload_hoard(const char *name, unsigned owner)
+static bool workload_hoard(const char *name, unsigned owner, bool b_static)
 {
+    hoard_static = b_static;
     storm_stop = false;
     storm_live = 1;
     passed = false;
-    bool ok = create_worker(storm_b, "hoard-B", NULL, 6, NULL, 1, DOMAIN_B) == pdPASS;
+    bool ok = create_worker(storm_b, "hoard-B", b_static ? (void *)1 : NULL, 6, NULL, 1, DOMAIN_B) == pdPASS;
     vTaskDelay(5);
     ok = ok && create_worker(hoarder, "hoarder", (void *)name, 4, NULL, 0, owner) == pdPASS &&
          ulTaskNotifyTake(pdTRUE, STEP_MS) && passed;
@@ -362,13 +335,6 @@ static void workload_fragments(void *arg)
 
 #if CONFIG_FREERTOS_MEMDOM
 /* --------------------------------------------------------- domain helpers */
-
-static MemDomainStats stats_of(unsigned id)
-{
-    MemDomainStats stats;
-    xMemDomainStats(id, &stats);
-    return stats;
-}
 
 static bool wait_drained(unsigned id)
 {
@@ -895,7 +861,8 @@ static bool step(const char *name, bool ok)
     vTaskDelay(20);
     const bool clean = heap_caps_check_integrity_all(true);
 #endif
-    /* Also meaningful for the unmodified kernel, which has no accounting. */
+    /* Also meaningful for the unmodified kernel, which has no accounting. Idle needs time. */
+    for (unsigned i = 0; i < 300 && uxTaskGetNumberOfTasks() != idle_tasks; ++i) vTaskDelay(1);
     if (uxTaskGetNumberOfTasks() != idle_tasks) {
         printf("ZOMBIE,step=%s,tasks=%u\n", name, (unsigned)(uxTaskGetNumberOfTasks() - idle_tasks));
         print_memtop();
@@ -918,6 +885,7 @@ bool kernel_extended_tests(void)
     idle_tasks = uxTaskGetNumberOfTasks();
     bool ok = step("bench", run_worker(benchmarks, "kbench", DOMAIN_A, 1));
 #if CONFIG_FREERTOS_MEMDOM
+    ok = ok && kernel_contract_tests(step);
     ok = ok && step("records", check_records());
     ok = ok && step("caps", run_worker(caps_worker, "caps", DOMAIN_A, 1));
 #if CONFIG_FREERTOS_MEMDOM_MODE >= 2
@@ -936,8 +904,9 @@ bool kernel_extended_tests(void)
 #endif
 #endif
     ok = ok && step("w1", workload_storm());
-    ok = ok && step("hoard_a", workload_hoard("A", DOMAIN_A));
-    ok = ok && step("hoard_system", workload_hoard("SYSTEM", DOMAIN_SYSTEM));
+    ok = ok && step("hoard_a", workload_hoard("A", DOMAIN_A, false));
+    ok = ok && step("hoard_system", workload_hoard("SYSTEM", DOMAIN_SYSTEM, false));
+    ok = ok && step("hoard_control", workload_hoard("SYSTEM", DOMAIN_SYSTEM, true));
     ok = ok && step("w3", run_worker(workload_fragments, "w3", DOMAIN_A, 1));
     if (ok) puts("EXTENDED,result=PASS");
 #if CONFIG_MEMDOM_GUARD_TRIP

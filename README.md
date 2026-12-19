@@ -13,6 +13,8 @@ Một ứng dụng chạy trên ESP32-S3 N16R8. Các chế độ M0–M5 biên d
 | [02 · Xây dựng và kiểm chứng kernel của dự án](docs/02-trien-khai-kernel.md) | Cần những file nào, nên viết theo thứ tự nào, làm sao build, kiểm tra map, nạp firmware và tái lập thí nghiệm? |
 | [03 · Chạy và trình bày demo](docs/03-demo.md) | Cách chạy từ web hoặc UART, đọc kết quả, so sánh M0–M5 và trả lời câu hỏi khi bảo vệ. |
 | [04 · Phần mở rộng](docs/04-mo-rong-kernel.md) | Kế thừa ưu tiên khi chờ ngân sách, bảo vệ pool, bộ kiểm thử đầy đủ và cách chạy không cần bo. |
+| [05 · Kiểm chứng kernel](docs/05-kiem-chung-kernel.md) | Ca T01–T28 ở đâu? Bộ kiểm thử có bắt được lỗi thật không? Bằng chứng kernel đã đổi, và bộ nhớ nào nằm ngoài tầm kiểm soát? |
+| [06 · Quy trình đo trên bo](docs/06-quy-trinh-do-tren-bo.md) | Chạy cả loạt đo bằng một lệnh, với ngưỡng đạt đã chốt trước khi đo. |
 
 Nếu bo đã có M5, có thể đi thẳng tới [hướng dẫn demo](docs/03-demo.md). Dữ liệu dùng để đối chiếu nằm trong [thư mục kết quả](results/).
 
@@ -65,7 +67,7 @@ Phạm vi phù hợp là **mở rộng nhân hiện hữu từ mã nguồn**. Nh
 | K2. Cổng cấp phát | `pvPortMalloc` và `vPortFree` đi qua kế toán miền. Mỗi yêu cầu làm tròn phí lên bội số 16 byte. Bảng 192 bản ghi lưu địa chỉ, miền, loại RAM và phí, băm vào 64 nhóm. A dùng tối đa 144 bản ghi, B dùng tối đa 48. | [memdom.c](kernel/memdom.c), [memdom.h](kernel/memdom.h) |
 | K3. Chờ hạn mức | `pvMemDomainAlloc` nhận thời gian chờ hữu hạn. Mỗi miền có hai danh sách chờ cho SRAM và PSRAM. FreeRTOS quản lý Blocked, hết giờ, xóa task và Ready. | [memdom_tasks.inc](kernel/memdom_tasks.inc), [kiểm thử](main/kernel_domain_tests.c) |
 | K4. Dự trữ | 16 khối SRAM tĩnh, mỗi khối 256 byte dành riêng cho B. Khi hết khối, yêu cầu tiếp tục thử ngân sách thông thường. Phần dự trữ được đếm riêng. | `pool_take_locked` và `vMemDomainFree` trong [memdom.c](kernel/memdom.c) |
-| K5. Quan sát | `TaskStatus_t` công bố miền và lý do chờ qua `vTaskGetInfo`. Thống kê theo miền cho biết đỉnh, số lần chờ, hết hạn và phí đang giữ chỗ. | [camera_demo.c](main/camera_demo.c), [bảng theo dõi](tools/camera_web/app.js) |
+| K5. Quan sát | `TaskStatus_t` công bố miền và lý do chờ qua `vTaskGetInfo`. Thống kê theo miền cho biết đỉnh, số lần chờ, hết hạn và phí đang giữ chỗ. Gõ phím `m` qua UART trong lúc tải ảnh để in bảng `memtop`. | [memtop.c](main/memtop.c), [camera_demo.c](main/camera_demo.c), [bảng theo dõi](tools/camera_web/app.js) |
 | Điều chỉnh PSRAM | M5 đổi trần mềm của A theo tín hiệu chờ và mức sử dụng. Giới hạn cứng vẫn cố định. | `fits_locked` và `vMemDomainFree` trong [memdom.c](kernel/memdom.c) |
 
 ### Từ yêu cầu cấp phát đến đánh thức
@@ -100,5 +102,5 @@ Mỗi chế độ là một firmware riêng. Dùng `.\tools\build_demo.ps1 -Mode
 1. SYSTEM đi thẳng xuống heap mặc định. Các lệnh `malloc`, `heap_caps_malloc` gọi trực tiếp, bộ nhớ tĩnh và driver nằm ngoài cổng kế toán. Chỉ dùng con trỏ hợp lệ với hàm giải phóng tương ứng. Cơ chế này không cung cấp cách ly địa chỉ, chống ghi tràn hay thu hồi tự động mọi khối khi tác vụ bị xóa.
 2. Pool B chỉ bảo vệ yêu cầu nhỏ còn khối dự trữ. TCB của chính B đã chiếm một khối. Để chứng minh bảo vệ deadline tốt hơn, cần thiết kế tải có cạnh tranh thật sự với B, giảm có kiểm soát phần SRAM thông thường, đối chiếu M3/M4 và ghi nhận cả lần cấp phát thất bại. Không ép cạn RAM hệ thống đang dùng cho kernel.
 3. Để tách hiệu quả của thuật toán thích nghi, so M5 với M4 có nhiều mức trần cố định và một bản M0 có hàng đợi hữu hạn, tái sử dụng khung hoặc chờ ở ứng dụng. Đo diện tích dưới đường bộ nhớ theo thời gian, độ trễ từng khung và mức chiếm dụng CPU. Đỉnh dung lượng chưa đo được băng thông cực đại.
-4. [Phần mở rộng](docs/04-mo-rong-kernel.md) đã thêm ca kiểm thử nhiều waiter, lỗi backend, phân mảnh, đường ISR, Idle và timer, cùng kế thừa ưu tiên và watchpoint. Các phần này đã chạy trên QEMU. Việc còn lại là đo nhiều lượt trên bo. Thuật toán chọn task của scheduler vẫn giữ nguyên.
+4. [Phần mở rộng](docs/04-mo-rong-kernel.md) đã thêm ca kiểm thử nhiều waiter, lỗi backend, phân mảnh, đường ISR, Idle và timer, cùng kế thừa ưu tiên và watchpoint. Các phần này đã chạy trên QEMU. Việc còn lại là đo nhiều lượt trên bo theo [quy trình đã chốt](docs/06-quy-trinh-do-tren-bo.md). Thuật toán chọn task của scheduler vẫn giữ nguyên.
 5. Trong repo, bộ kiểm thử arena 8 KiB nằm riêng tại `regression/arena/` để đối chiếu lịch sử và không tham gia build. `DESIGN_ADAPTIVE.md` và `CHANGES_MINH.md` ghi lại giai đoạn allocator ứng dụng. Gói nộp tạo bằng `python tools/package_source.py` chỉ chứa mã đang dùng, cấu hình, tài liệu, log thực nghiệm và manifest.

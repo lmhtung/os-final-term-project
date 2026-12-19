@@ -14,7 +14,7 @@
 enum {
     WIDTH = 1024, HEIGHT = 512, FRAME_BYTES = WIDTH * HEIGHT,
     QUEUE_DEPTH = 16, MAX_QUEUES = 40, SRAM_FLOOR = 48 * 1024,
-    PERIOD_MS = 10, FRAME_WAIT_MS = 200, SAMPLE_INTERVAL = 8,
+    PERIOD_MS = 10, KEY_POLL_MS = 100, FRAME_WAIT_MS = CONFIG_MEMDOM_FRAME_WAIT_MS, SAMPLE_INTERVAL = 8,
     START = 1, FRAMES_READY = 2, PRODUCER_DONE = 4, CONSUMER_DONE = 8,
     STOP = 16, SENSOR_DONE = 32, ABORT_RUN = 128, ROWS_READY = 256,
 };
@@ -22,6 +22,7 @@ enum {
 typedef struct {
     uint8_t *pixels;
     uint32_t sequence;
+    TickType_t scheduled;
 } Frame;
 
 typedef struct {
@@ -45,6 +46,33 @@ static size_t lowest_sram, lowest_psram;
 static uint32_t checksum;
 static Telemetry telemetry;
 static int64_t started_us;
+
+#if CONFIG_MEMDOM_FRAME_PERIOD_MS
+/* W2: a receiver that is slow for one twelfth of the frames. The rest of the run is long
+ * enough to catch up, also at the 128 ms per frame measured on the chip. */
+enum { SLOW_FROM = CONFIG_MEMDOM_FRAMES / 6, SLOW_TO = CONFIG_MEMDOM_FRAMES / 4 };
+static struct {
+    TickType_t blocked, worst_age, slow_end, recovered;
+    uint64_t total_age;
+    unsigned worst_backlog;
+} w2;
+
+/* Frame age counts from the capture schedule, so time spent waiting for memory is in it. */
+static void w2_consumed(const Frame *frame)
+{
+    const TickType_t age = xTaskGetTickCount() - frame->scheduled;
+    const unsigned backlog = uxQueueMessagesWaiting(frames);
+    w2.total_age += age;
+    if (age > w2.worst_age) w2.worst_age = age;
+    if (backlog > w2.worst_backlog) w2.worst_backlog = backlog;
+    if (frame->sequence >= SLOW_FROM && frame->sequence < SLOW_TO) {
+        vTaskDelay(pdMS_TO_TICKS(CONFIG_MEMDOM_SLOW_MS));
+        w2.slow_end = xTaskGetTickCount();
+    } else if (w2.slow_end && !w2.recovered && age <= pdMS_TO_TICKS(2 * CONFIG_MEMDOM_FRAME_PERIOD_MS)) {
+        w2.recovered = xTaskGetTickCount();
+    }
+}
+#endif
 
 #if CONFIG_MEMDOM_EMULATED
 static esp_err_t read_sensor(float *celsius)
@@ -137,8 +165,20 @@ static void produce(void *arg)
     printf("BURST,queues=%u,denials=%u,sram_free=%u,largest=%u\n",
            queues_held, queue_denials, lowest_sram, heap_caps_get_largest_free_block(INTERNAL_CAPS));
     xEventGroupSetBits(signals, FRAMES_READY);
+#if CONFIG_MEMDOM_FRAME_PERIOD_MS
+    TickType_t next = xTaskGetTickCount();
+#endif
     for (unsigned i = 0; i < CONFIG_MEMDOM_FRAMES; ++i) {
-        Frame frame = { .sequence = i, .pixels = allocate_buffer(FRAME_BYTES, EXTERNAL_CAPS, FRAME_WAIT_MS) };
+        Frame frame = { .sequence = i };
+#if CONFIG_MEMDOM_FRAME_PERIOD_MS
+        vTaskDelayUntil(&next, pdMS_TO_TICKS(CONFIG_MEMDOM_FRAME_PERIOD_MS));
+        frame.scheduled = next;
+        const TickType_t asked = xTaskGetTickCount();
+        frame.pixels = allocate_buffer(FRAME_BYTES, EXTERNAL_CAPS, FRAME_WAIT_MS);
+        w2.blocked += xTaskGetTickCount() - asked;
+#else
+        frame.pixels = allocate_buffer(FRAME_BYTES, EXTERNAL_CAPS, FRAME_WAIT_MS);
+#endif
         if (!frame.pixels) {
             ++dropped;
             continue;
@@ -167,20 +207,21 @@ static void print_progress(void)
     vTaskSuspendAll();
     const Telemetry snapshot = telemetry;
     xTaskResumeAll();
-    printf("FRAME,processed=%u,elapsed_ms=%" PRId64 ",sram_free=%u,psram_free=%u,temp=%.1f,samples=%u,on_time=%u",
-           processed, (esp_timer_get_time() - started_us) / 1000,
-           heap_caps_get_free_size(INTERNAL_CAPS), heap_caps_get_free_size(EXTERNAL_CAPS),
-           snapshot.last_celsius, snapshot.samples, snapshot.on_time);
+    char domain[96] = "";
 #if CONFIG_FREERTOS_MEMDOM
     MemDomainStats stats;
     TaskStatus_t task;
     xMemDomainStats(DOMAIN_A, &stats);
     vTaskGetInfo(producer_handle, &task, pdFALSE, eInvalid);
     MemBankStats *ext = &stats.bank[MEM_PSRAM];
-    printf(",limit=%u,used=%u,waits=%lu,producer=%s", ext->limit, ext->used,
-           (unsigned long)ext->waits, task.ucMemWaitReason == MEMWAIT_QUOTA ? "MEMWAIT_QUOTA" : "OTHER");
+    snprintf(domain, sizeof(domain), ",limit=%u,used=%u,waits=%lu,producer=%s", ext->limit, ext->used,
+             (unsigned long)ext->waits, task.ucMemWaitReason == MEMWAIT_QUOTA ? "MEMWAIT_QUOTA" : "OTHER");
 #endif
-    putchar('\n');
+    /* One call per record: another task may print too. */
+    printf("FRAME,processed=%u,elapsed_ms=%" PRId64 ",sram_free=%u,psram_free=%u,temp=%.1f,samples=%u,on_time=%u%s\n",
+           processed, (esp_timer_get_time() - started_us) / 1000,
+           heap_caps_get_free_size(INTERNAL_CAPS), heap_caps_get_free_size(EXTERNAL_CAPS),
+           snapshot.last_celsius, snapshot.samples, snapshot.on_time, domain);
 }
 
 static void consume(void *arg)
@@ -195,6 +236,9 @@ static void consume(void *arg)
             while (xQueueReceive(frames, &frame, portMAX_DELAY) == pdTRUE && frame.pixels) {
                 checksum = checksum * 31u + sobel(frame.pixels, rows) + frame.sequence;
                 ++processed;
+#if CONFIG_MEMDOM_FRAME_PERIOD_MS
+                w2_consumed(&frame);
+#endif
                 if (processed % SAMPLE_INTERVAL == 0 || processed == 1) print_progress();
                 if (processed == SAMPLE_INTERVAL) print_memtop();
                 release_buffer(frame.pixels);
@@ -294,12 +338,15 @@ bool camera_demo_run(void)
         temperature_sensor_uninstall(sensor);
         return false;
     }
-    printf("INVENTORY,sram_free=%u,psram_free=%u,frame_bytes=%u,frames=%u\n",
+    printf("INVENTORY,sram_free=%u,psram_free=%u,frame_bytes=%u,frames=%u,period_ms=%u\n",
            heap_caps_get_free_size(INTERNAL_CAPS), heap_caps_get_free_size(EXTERNAL_CAPS),
-           FRAME_BYTES, CONFIG_MEMDOM_FRAMES);
+           FRAME_BYTES, CONFIG_MEMDOM_FRAMES, CONFIG_MEMDOM_FRAME_PERIOD_MS);
     started_us = esp_timer_get_time();
     xEventGroupSetBits(signals, START);
-    xEventGroupWaitBits(signals, PRODUCER_DONE | CONSUMER_DONE, pdFALSE, pdTRUE, portMAX_DELAY);
+    const EventBits_t done = PRODUCER_DONE | CONSUMER_DONE;
+    while ((xEventGroupWaitBits(signals, done, pdFALSE, pdTRUE, pdMS_TO_TICKS(KEY_POLL_MS)) & done) != done) {
+        poll_memtop_key();
+    }
     const int64_t elapsed = esp_timer_get_time() - started_us;
     xEventGroupSetBits(signals, STOP);
     EventBits_t result = xEventGroupWaitBits(signals, SENSOR_DONE, pdFALSE, pdTRUE, portMAX_DELAY);
@@ -309,6 +356,13 @@ bool camera_demo_run(void)
     printf("IMAGE,submitted=%u,processed=%u,dropped=%u,elapsed_us=%" PRId64
            ",fps=%.2f,checksum=%08" PRIx32 ",sram_low=%u,psram_low=%u\n",
            submitted, processed, dropped, elapsed, processed * 1000000.0 / elapsed, checksum, lowest_sram, lowest_psram);
+#if CONFIG_MEMDOM_FRAME_PERIOD_MS
+    printf("W2,period_ms=%u,slow_ms=%u,wait_ms=%u,processed=%u,dropped=%u,blocked_ticks=%lu,age_mean=%lu,"
+           "age_max=%lu,backlog_max=%u,recovery_ticks=%ld\n", CONFIG_MEMDOM_FRAME_PERIOD_MS, CONFIG_MEMDOM_SLOW_MS,
+           FRAME_WAIT_MS, processed, dropped, (unsigned long)w2.blocked,
+           processed ? (unsigned long)(w2.total_age / processed) : 0, (unsigned long)w2.worst_age, w2.worst_backlog,
+           w2.recovered ? (long)(w2.recovered - w2.slow_end) : -1L);
+#endif
     printf("TEMP,samples=%u,delivered=%u,on_time=%u,worst_ticks=%lu,pool_hits=%u,"
            "alloc_errors=%u,sensor_errors=%u,last_c=%.1f\n",
            telemetry.samples, telemetry.delivered, telemetry.on_time, (unsigned long)telemetry.worst_ticks,
