@@ -76,7 +76,7 @@ Muốn xem riêng tác dụng của Adaptive, hãy so với [M4](../results/kern
 
 Giả sử một tác vụ quan trọng phải chờ tác vụ ưu tiên thấp trả bộ nhớ. Một tác vụ khác liên tục chiếm CPU, khiến tác vụ giữ bộ nhớ chưa có cơ hội chạy. Tác vụ quan trọng cũng phải đợi theo.
 
-Đó là vấn đề **đảo ngược ưu tiên**. Cấu hình M6 thử nâng tạm thời ưu tiên của các tác vụ cùng miền đang không chờ ngân sách để chúng có cơ hội chạy và trả RAM sớm hơn. Nhóm mới kiểm tra M6 trên trình mô phỏng QEMU. Kết quả trên bo ở mục 5 chưa bao gồm M6.
+Đó là vấn đề **đảo ngược ưu tiên**. Cấu hình M6 thử nâng tạm thời ưu tiên của các tác vụ cùng miền đang không chờ ngân sách để chúng có cơ hội chạy và trả RAM sớm hơn. Xem [năm cặp đo M5 và M6 trên bo](../results/M6-UART/). Bảng ở mục 5 thuộc loạt đo trước khi có M6.
 
 ## 7. Muốn hiểu sâu hơn thì mở đâu?
 

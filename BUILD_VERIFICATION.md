@@ -1,5 +1,7 @@
 # Kiểm chứng kernel và kết quả trên ESP32-S3 N16R8
 
+**[Thực nghiệm M6 trên ESP32-S3](results/M6-UART/)** · Trong 5 cặp đo đảo ngược ưu tiên, H chờ 338 ms ở M5 và 38 ms ở M6 khi tác vụ trung gian chiếm CPU 300 ms. [Báo cáo có M6](report/main-1-M6.pdf) · [Số liệu từng lượt](results/M6-UART/ket-qua.csv).
+
 > Các bảng dưới đây đo trên bo với phiên bản kernel **trước** [phần mở rộng](docs/04-mo-rong-kernel.md). Phần mở rộng đổi đường tính phí, số bản ghi của mỗi miền và thêm M6. Chi phí chu kỳ và dung lượng cần đo lại trên bo. Kết quả đúng hoặc sai trên QEMU nằm trong trang đó.
 
 ## Thiết kế phép đo

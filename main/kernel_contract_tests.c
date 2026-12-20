@@ -9,6 +9,7 @@
 #include "freertos/semphr.h"
 #include "freertos/stream_buffer.h"
 #include "freertos/timers.h"
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -686,8 +687,11 @@ static bool check_t17(bool tight)
  * random moment around that window. A lost wake-up shows as a wait of RACE_WAIT ticks. */
 enum { RACE_WAIT = 500, RACE_MIN = 20000,
        RACE_ROUNDS = CONFIG_MEMDOM_STRESS_ROUNDS > RACE_MIN ? CONFIG_MEMDOM_STRESS_ROUNDS : RACE_MIN };
-static void *volatile race_block;
-static volatile unsigned race_ask, race_lost, race_rounds;
+/* A successful allocation requires the previous block to have been freed.
+ * Publish each block before its round number, without locking the allocator. */
+static _Atomic(void *) race_block;
+static atomic_uint race_ask;
+static unsigned race_lost, race_rounds;
 
 static void spin_random(uint32_t *random)
 {
@@ -702,18 +706,18 @@ static void race_waiter(void *arg)
     uint32_t random = 362436069;
     const size_t limit = stats_of(DOMAIN_A).bank[MEM_PSRAM].hard_limit;
     void *held = pvMemDomainAlloc(limit - UNIT, EXTERNAL_CAPS, 0);
-    race_block = pvMemDomainAlloc(UNIT, EXTERNAL_CAPS, 0);
-    for (unsigned i = 1; held && race_block && i <= RACE_ROUNDS && race_lost < 5; ++i) {
+    void *block = pvMemDomainAlloc(UNIT, EXTERNAL_CAPS, 0);
+    for (unsigned i = 1; held && block && i <= RACE_ROUNDS && race_lost < 5; ++i) {
+        atomic_store_explicit(&race_block, block, memory_order_relaxed);
         const TickType_t start = xTaskGetTickCount();
-        race_ask = i;
+        atomic_store_explicit(&race_ask, i, memory_order_release);
         spin_random(&random); /* Both sides move, so either one can be first. */
-        void *ptr = pvMemDomainAlloc(UNIT, EXTERNAL_CAPS, RACE_WAIT);
-        if (!ptr || xTaskGetTickCount() - start >= RACE_WAIT) ++race_lost;
-        race_block = ptr;
+        block = pvMemDomainAlloc(UNIT, EXTERNAL_CAPS, RACE_WAIT);
+        if (!block || xTaskGetTickCount() - start >= RACE_WAIT) ++race_lost;
         race_rounds = i;
     }
-    race_ask = UINT32_MAX;
-    vMemDomainFree(race_block);
+    atomic_store_explicit(&race_ask, UINT32_MAX, memory_order_release);
+    vMemDomainFree(block);
     vMemDomainFree(held);
     finish(race_lost == 0 && race_rounds == RACE_ROUNDS);
 }
@@ -722,12 +726,18 @@ static void race_releaser(void *arg)
 {
     uint32_t random = 88172645;
     for (unsigned i = 1;; ++i) {
-        while (race_ask != i && race_ask != UINT32_MAX) {}
-        if (race_ask == UINT32_MAX) break;
+        unsigned request;
+        do {
+            request = atomic_load_explicit(&race_ask, memory_order_acquire);
+        } while (request != i && request != UINT32_MAX);
+        if (request == UINT32_MAX) break;
         spin_random(&random);
-        vMemDomainFree(race_block);
+        vMemDomainFree(atomic_exchange_explicit(&race_block, NULL, memory_order_relaxed));
         if (i % 512 == 0) vTaskDelay(1); /* Let Idle of this core run. */
     }
+    /* On timeout the stop signal can overtake the final request. */
+    void *pending = atomic_exchange_explicit(&race_block, NULL, memory_order_relaxed);
+    if (pending) vMemDomainFree(pending);
     xTaskNotifyGive(supervisor);
     (void)arg;
     vTaskDelete(NULL);

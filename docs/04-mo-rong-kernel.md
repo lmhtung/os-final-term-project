@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Triển khai kernel](02-trien-khai-kernel.md) · [Chạy demo](03-demo.md) · [Kiểm chứng kernel](05-kiem-chung-kernel.md)
 
-**Trạng thái số liệu.** Mọi kết quả trong trang này lấy từ **máy ảo QEMU của Espressif**, không phải từ bo. Chúng cho biết cơ chế chạy đúng hay sai. Chúng không cho biết tốc độ, số chu kỳ hay độ trễ trên chip. Số đo trên bo trong [BUILD_VERIFICATION](../BUILD_VERIFICATION.md) thuộc phiên bản kernel trước phần mở rộng này và cần đo lại.
+**Trạng thái số liệu.** Các kết quả trong trang này lấy từ **máy ảo QEMU của Espressif** để kiểm tra hành vi. Xem [các lượt kiểm tra trên ESP32-S3](../BUILD_VERIFICATION.md) để đối chiếu với phần cứng. Thời gian và số chu kỳ của QEMU không đại diện cho chip.
 
 ## 1. Đã thêm gì
 

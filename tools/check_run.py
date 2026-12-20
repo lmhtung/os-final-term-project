@@ -2,6 +2,9 @@
 import argparse
 from collections import defaultdict
 from pathlib import Path
+import re
+
+CHECKSUMS = {96: "542cb83c", 144: "81eae2c3"}
 
 EVENTS = {"BOOT", "KERNEL", "BENCH", "CHECK", "T04", "T24", "T27", "MEMTOP", "POOL",
           "INVENTORY", "BURST", "FRAME", "ACCOUNT", "IMAGE", "TEMP", "END",
@@ -25,7 +28,7 @@ def require(ok, detail):
         raise ValueError(detail)
 
 
-def check_extended(mode, rows):
+def check_extended(mode, rows, cycles):
     """Records of CONFIG_MEMDOM_EXTENDED_TESTS. Older logs do not have them."""
     require(len(rows["EXTENDED"]) == 1 and rows["EXTENDED"][0]["result"] == "PASS", "Extended suite")
     for name, first in EXTENDED.items():
@@ -34,7 +37,12 @@ def check_extended(mode, rows):
     budgets = [row["budget"] for row in rows["T17"]]
     require(budgets == ["free", "tight"][:min(mode, 2)], "Expected T17 with free and tight budget")
     require(all(row["result"] == "PASS" and row["corrupt"] == row["broken"] == "0" for row in rows["T17"]), "T17")
-    require(all(row["lost"] == "0" for row in rows["T26"]), "Lost wake-up")
+    for race in rows["T26"]:
+        # Same lower bound and coverage window as check_t26 on both cores.
+        rounds = max(20000, cycles)
+        require(int(race["rounds"]) == rounds, "Unexpected T26 round count")
+        require(rounds // 20 < int(race["blocked"]) < rounds - rounds // 20, "T26 coverage")
+        require(race["lost"] == "0", "Lost wake-up")
     require({row["op"] for row in rows["KBENCH"]} ==
             {"task_pair", "context_switch"} | ({"wake_after_free"} if mode >= 3 else set()), "Kernel benchmarks")
     for name, count in [("KBENCH", 2 + (mode >= 3)), ("CAPS", (mode >= 1) + (mode >= 2)), ("W1", 1), ("W3", 2)]:
@@ -52,7 +60,7 @@ def check_extended(mode, rows):
         require((int(inversion["high_wait_ticks"]) < int(inversion["hog_ms"])) == (mode >= 6), "Budget inheritance")
 
 
-def check(lines):
+def check(lines, *, suite=None, target=None):
     rows = defaultdict(list)
     for raw in lines:
         line = raw.strip()
@@ -61,7 +69,9 @@ def check(lines):
             continue
         require(not rows["END"], "More than one run")
         require(name != "END" or line == "END,PASS", line)
-        rows[name].append(fields(line))
+        row = fields(line)
+        require(len(row) == sum("=" in item for item in line.split(",")[1:]), f"Duplicate field in {name}")
+        rows[name].append(row)
 
     def one(name):
         require(len(rows[name]) == 1, f"Expected one {name} record")
@@ -73,6 +83,9 @@ def check(lines):
     boot = one("BOOT")
     mode = int(boot["mode"].removeprefix("M"))
     require(0 <= mode <= 6 and int(boot["psram"]) == 8388608, "Unexpected hardware or mode")
+    require(boot["cores"] == "2" and boot["tick_hz"] == "1000", "Expected dual core and 1 ms ticks")
+    if target:
+        require(boot.get("sensor") == {"board": "chip", "qemu": "emulated"}[target], "Missing or incorrect sensor")
     # A log must carry the marks of its own mode, not only the label.
     require(int(boot["tcb"]) == (108 if mode == 0 else 120 if mode < 6 else 128), "TCB size does not fit the mode")
     for name, first in [("KERNEL", 1), ("ACCOUNT", 1), ("T04", 2), ("T24", 3), ("T27", 3), ("MEMTOP", 3), ("POOL", 4)]:
@@ -83,17 +96,29 @@ def check(lines):
                 "Invalid benchmark sample")
     image, temp, inv = one("IMAGE"), one("TEMP"), one("INVENTORY")
     n, done, dropped = int(inv["frames"]), int(image["processed"]), int(image["dropped"])
-    require(done == int(image["submitted"]) and done + dropped == n and done > 0, "Image accounting")
+    require(done == int(image["submitted"]) and done + dropped == n and 0 < done <= n, "Image accounting")
+    require(int(inv["frame_bytes"]) == 524288 and 32 <= n <= 2048, "Unexpected frame configuration")
+    require(re.fullmatch("[0-9a-f]{8}", image["checksum"]), "Malformed Sobel checksum")
+    # The checksum includes the sequence numbers. A partial run can drop different frames.
+    if done == n and n in CHECKSUMS:
+        require(image["checksum"] == CHECKSUMS[n], "Unexpected Sobel checksum")
     require(0 < int(temp["samples"]) and 0 <= int(temp["on_time"]) <= int(temp["delivered"]) <= int(temp["samples"]),
             "Telemetry accounting")
     one("BURST")
-    require(len(rows["FRAME"]) == 1 + done // 8, "Expected one FRAME record per 8 images")
+    require([int(row["processed"]) for row in rows["FRAME"]] == [1, *range(8, done + 1, 8)],
+            "Unexpected FRAME sequence")
     require(len(rows["CHECK"]) == (mode >= 1) * 2 + (mode >= 4), "Boot checks")
+    cycles = 0
     if mode:
         account = one("ACCOUNT")
         require(account["pending"] == account["live"] == "0", "Domain leak")
         require(any(c.get("objects") == "PASS" for c in rows["CHECK"]), "Dynamic objects")
-        require(any(c.get("owner_refund") == "PASS" for c in rows["CHECK"]), "Refund")
+        refunds = [c for c in rows["CHECK"] if c.get("owner_refund") == "PASS"]
+        require(len(refunds) == 1, "Refund")
+        cycles = int(refunds[0]["cross_core_cycles"])
+        require((1 <= cycles <= 100000) if mode >= 3 else cycles == 0, "Cross-core cycles")
+        if suite and mode >= 3:
+            require(cycles == (100000 if suite == "stress" else 100), "Wrong cross-core profile")
     if mode >= 2:
         require(one("T04")["result"] == "PASS", "Queue admission")
     if mode >= 3:
@@ -107,13 +132,20 @@ def check(lines):
         require(int(account["grow"]) and int(account["shrink"]) and int(account["limit_final"]) == 2097152,
                 "Adaptive target not exercised")
     if any(rows[name] for name in ["EXTENDED", "KBENCH", "W1", "HOARD", *EXTENDED]):
-        check_extended(mode, rows)
+        check_extended(mode, rows, cycles)
+    if suite:
+        require(bool(rows["EXTENDED"]) == (suite in {"ext", "stress"}), "Wrong extended profile")
+        require(n == (144 if suite == "w2" else 96), "Wrong frame count for profile")
+        require(bool(rows["W2"]) == (suite == "w2"), "Wrong W2 profile")
+        require(suite != "stress" or mode >= 3, "Stress requires M3 or higher")
     if inv.get("period_ms", "0") != "0" or rows["W2"]:
         slow = one("W2")
+        require(n == 144 and inv["period_ms"] == slow["period_ms"] == "200"
+                and slow["slow_ms"] == "600" and slow["wait_ms"] == "1000", "Unexpected W2 profile")
         require(int(slow["processed"]) == done and int(slow["dropped"]) == dropped, "W2 accounting")
+        require(0 <= int(slow["age_mean"]) <= int(slow["age_max"]) and 0 <= int(slow["backlog_max"]) <= 16
+                and int(slow["blocked_ticks"]) >= 0 and int(slow["recovery_ticks"]) >= -1, "W2 timing or backlog")
         require(mode >= 3 or int(slow["blocked_ticks"]) <= n, "A blocked without a waiting allocator")
-    if done == n == 96:
-        require(image["checksum"] == "542cb83c", "Unexpected Sobel checksum")
     qos = done == n and temp["on_time"] == temp["samples"]
     return (f"M{mode}  frames={done}/{n}  fps={image['fps']}  on_time={temp['on_time']}/{temp['samples']}"
             f"  complete_and_on_time={'yes' if qos else 'no'}"
@@ -125,9 +157,12 @@ def check(lines):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", type=Path, nargs="+")
+    parser.add_argument("--suite", choices=("demo", "ext", "w2", "stress"), help="Require the selected firmware profile")
+    parser.add_argument("--target", choices=("board", "qemu"), help="Require an explicit sensor source")
     args = parser.parse_args()
     for path in args.files:
         try:
-            print(check(path.read_text(encoding="utf-8", errors="replace").splitlines()))
+            print(check(path.read_text(encoding="utf-8", errors="replace").splitlines(),
+                        suite=args.suite, target=args.target))
         except (ValueError, KeyError) as error:
             parser.error(f"{path}: {error}")

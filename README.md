@@ -1,8 +1,10 @@
 # Quản lý bộ nhớ theo miền trong nhân FreeRTOS trên ESP32-S3
 
+**[Thực nghiệm M6 trên ESP32-S3](results/M6-UART/)** · Trong 5 cặp đo đảo ngược ưu tiên, H chờ 338 ms ở M5 và 38 ms ở M6 khi tác vụ trung gian chiếm CPU 300 ms. [Báo cáo có M6](report/main-1-M6.pdf) · [Số liệu từng lượt](results/M6-UART/ket-qua.csv).
+
 ESP32-S3 vừa xử lý ảnh vừa đo nhiệt độ chip mỗi 10 mili giây. Khi ảnh được tạo nhanh hơn tốc độ xử lý, nhóm cho tác vụ tạo ảnh chờ bộ nhớ, điều chỉnh lượng RAM được phép dùng và dành riêng một phần RAM cho tác vụ đo nhiệt độ.
 
-Một ứng dụng chạy trên ESP32-S3 N16R8. Các chế độ M0–M5 biên dịch cùng tải với từng cơ chế được bật lần lượt. M5 là cấu hình trình diễn. M6 thêm kế thừa ưu tiên theo ngân sách và mới chạy trên QEMU. [Kết quả đo và giới hạn suy luận](BUILD_VERIFICATION.md) đi kèm log UART trong `results/`.
+Một ứng dụng chạy trên ESP32-S3 N16R8. Các chế độ M0–M6 biên dịch cùng tải với từng cơ chế được bật lần lượt. M5 là cấu hình trình diễn. M6 thêm kế thừa ưu tiên theo ngân sách. [Kết quả trên bo và giới hạn suy luận](BUILD_VERIFICATION.md) đi kèm log UART trong `results/`.
 
 ## Tài liệu hướng dẫn
 

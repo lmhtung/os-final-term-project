@@ -1,0 +1,269 @@
+{
+  "start": "2026-12-20T23:03:23+07:00",
+  "target": "board",
+  "port": "COM7",
+  "baud": 115200,
+  "firmware": {
+    "demo-M5": {
+      "build": "domain",
+      "sha256": "6e9756175dcc0e822812f59686862c1f4351ca1ed5b1a369976e9fbde4f5ca6b",
+      "elf": "4fc15e49ee6a99c8f8568c530a22e2eb8745f7f6e635acec8cfc103a5b87f12a",
+      "sdkconfig": "c31ade4847d9b26847c628369b65725414ac3211a7623fb5beb6b92bb99a2d4e"
+    },
+    "ext-M6": {
+      "build": "review-1f5814e-M6ext",
+      "sha256": "30fcc4061468d8bf92e57257a7dc1d04a9286db3f326b694483e4445231abfd4",
+      "elf": "e1ec0d58fb7d5d9e5daa13cea669b58c92c6d84c427d127a19b3360179bdbb49",
+      "sdkconfig": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7"
+    },
+    "ext-M5": {
+      "build": "board-ext-M5",
+      "sha256": "b931ddff05fad46e89b40ba56d40d9c7a75bf309506b8e775b80d3a345c0626d",
+      "elf": "d52287d6dd91c1187a7708fee789f9b3a7124d11b754aae2c9564ad1208da055",
+      "sdkconfig": "32cbdfd64657d89eacee44e1f1532000e72bb6f466e11c5ee8ca4eb4a373bfc3"
+    }
+  },
+  "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+  "commit": "1f5814e3b90f31ab32b60ad7b47bb75728380d1e",
+  "dirty": true,
+  "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+  "criteria": "838751c036da6eb3ff7bda67cf831979df41112f8527a85c6ac95280bf82df0b",
+  "order": [
+    "ext-M6-01",
+    "ext-M5-01",
+    "ext-M5-02",
+    "ext-M6-02",
+    "ext-M6-03",
+    "ext-M5-03",
+    "ext-M5-04",
+    "ext-M6-04",
+    "ext-M6-05",
+    "ext-M5-05"
+  ],
+  "runs": {
+    "ext-M6-01": {
+      "started": "2026-12-20T23:03:28+07:00",
+      "finished": "2026-12-20T23:03:49+07:00",
+      "sha256": "e21c3f85891d6ea0ba640251f14b56561ccd79a0a504e0de368f9973fc209cd7",
+      "raw_sha256": "515cb38234a96b460551b10abbdabb4b95b86dcd138f356cf64cf0f6cb70ea98",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7808,
+        "context_switch_p50_cycles": 676,
+        "wake_after_free_p50_cycles": 4608,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 38
+      }
+    },
+    "ext-M5-01": {
+      "started": "2026-12-20T23:03:54+07:00",
+      "finished": "2026-12-20T23:04:15+07:00",
+      "sha256": "1f544ab63cd118d85f58a58b75ff0a217675248dc1ac99f73ac3fe88e2fdd244",
+      "raw_sha256": "70039223113e56cf305f44a2a2bb543960c92f42b410233aed579f9360544a1d",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7719,
+        "context_switch_p50_cycles": 674,
+        "wake_after_free_p50_cycles": 4263,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 338
+      }
+    },
+    "ext-M5-02": {
+      "started": "2026-12-20T23:04:15+07:00",
+      "finished": "2026-12-20T23:04:36+07:00",
+      "sha256": "6b02a4d2ef280f47550f63d59949efbace7f289fd61a3e35e2831a297fcddf7b",
+      "raw_sha256": "7d0418545c907ec79d742844f1d7bf4d5b8fec3402bb0ad507225ee682d854c5",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7719,
+        "context_switch_p50_cycles": 674,
+        "wake_after_free_p50_cycles": 4263,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 338
+      }
+    },
+    "ext-M6-02": {
+      "started": "2026-12-20T23:04:41+07:00",
+      "finished": "2026-12-20T23:05:02+07:00",
+      "sha256": "b61201d39f8d0e8a95aaace043dd2a38bdd55c2903d738329257d565b354955f",
+      "raw_sha256": "dea79b5ffcc4fa7cc6d4ad76bcb2f447182ab63cc619a2860bac8a9d04d901bc",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7808,
+        "context_switch_p50_cycles": 676,
+        "wake_after_free_p50_cycles": 4608,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 38
+      }
+    },
+    "ext-M6-03": {
+      "started": "2026-12-20T23:05:02+07:00",
+      "finished": "2026-12-20T23:05:23+07:00",
+      "sha256": "14d6046f34eba20b18369be874f8dcb98b7d033f91004bb1d04f334e29a7241c",
+      "raw_sha256": "83180c139a42eef80c03b597037d95bd2ad9299966c9126eee73b5dad0d83947",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7808,
+        "context_switch_p50_cycles": 676,
+        "wake_after_free_p50_cycles": 4608,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 38
+      }
+    },
+    "ext-M5-03": {
+      "started": "2026-12-20T23:05:28+07:00",
+      "finished": "2026-12-20T23:05:49+07:00",
+      "sha256": "7b6a1cb18fbcbf7dea39156cdf43750268f4e5e7f4cb051bc4dcad8ef8d614fb",
+      "raw_sha256": "abed44d9e81a55b66dc0849208e101528bea58d9bd77b9c95d335c6e8d7f8723",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7719,
+        "context_switch_p50_cycles": 674,
+        "wake_after_free_p50_cycles": 4263,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 338
+      }
+    },
+    "ext-M5-04": {
+      "started": "2026-12-20T23:05:49+07:00",
+      "finished": "2026-12-20T23:06:10+07:00",
+      "sha256": "a5e5653f002a8477bdd533381b9cf0f5dbb0a8d9f2d5f1ab0ebce2d3c341d59e",
+      "raw_sha256": "de1306ab149fc30c0c6faf6935f1cd68f64702baaf095cce9f789b3de43b9f86",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7719,
+        "context_switch_p50_cycles": 674,
+        "wake_after_free_p50_cycles": 4263,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 338
+      }
+    },
+    "ext-M6-04": {
+      "started": "2026-12-20T23:06:15+07:00",
+      "finished": "2026-12-20T23:06:36+07:00",
+      "sha256": "b99139d8df0838b4b7cb5a1e0b7137a6443e8247e28f42adae1a8d987b508a10",
+      "raw_sha256": "5945a5137ff327483e25e34df1ec2fddd2259cbe4fa1472d7fe2441c8c780b1d",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7808,
+        "context_switch_p50_cycles": 676,
+        "wake_after_free_p50_cycles": 4608,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 38
+      }
+    },
+    "ext-M6-05": {
+      "started": "2026-12-20T23:06:36+07:00",
+      "finished": "2026-12-20T23:06:57+07:00",
+      "sha256": "a1fb9bde6c80d8114250b0dd63a6ae5bbf8c8690d00cc8cff90cb31a75727657",
+      "raw_sha256": "0961650d35375565cf5f5a9e454bd9b71d1f2c74a669ca0f664dc38ced59a8bf",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7808,
+        "context_switch_p50_cycles": 676,
+        "wake_after_free_p50_cycles": 4608,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 38
+      }
+    },
+    "ext-M5-05": {
+      "started": "2026-12-20T23:07:02+07:00",
+      "finished": "2026-12-20T23:07:24+07:00",
+      "sha256": "521482b112e31d989c666858d7537f8f2be60aa2974636fb49bc1892cae03bb3",
+      "raw_sha256": "fec3647f018cd021bc4bf4fb1917973ef8f48c35c6ce83efdf3bf22a66ce8038",
+      "status": "PASS",
+      "metrics": {
+        "frames_done_pct": 100.0,
+        "fps": 7.84,
+        "b_on_time_pct": 100.0,
+        "alloc_free_p50_cycles": 2704,
+        "queue_pair_p50_cycles": 3111,
+        "task_pair_p50_cycles": 7719,
+        "context_switch_p50_cycles": 674,
+        "wake_after_free_p50_cycles": 4263,
+        "b_failed_pct_hoard_A": 0.0,
+        "b_failed_pct_hoard_SYSTEM": 0.0,
+        "b_failed_pct_hoard_SYSTEM_static": 0.0,
+        "inversion_wait_ticks": 338
+      }
+    }
+  },
+  "restored_demo": {
+    "started": "2026-12-20T23:07:28+07:00",
+    "finished": "2026-12-20T23:07:42+07:00",
+    "sha256": "f902ca7e511a194872763ab5dbc2dec0759211f550a344ae5629e1de970934ad",
+    "raw_sha256": "62ac87f4033abfefc453d5f6f5ef1bc4b35c0db20304b868f4dc23424a6dd808",
+    "status": "PASS",
+    "metrics": {
+      "frames_done_pct": 100.0,
+      "fps": 7.84,
+      "b_on_time_pct": 100.0,
+      "alloc_free_p50_cycles": 2704,
+      "queue_pair_p50_cycles": 3111
+    }
+  }
+}

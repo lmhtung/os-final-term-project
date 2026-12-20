@@ -2,6 +2,7 @@
 from pathlib import Path
 import unittest
 
+from campaign import accept
 from check_run import EVENTS, check
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
@@ -72,6 +73,37 @@ class DamagedLogs(unittest.TestCase):
         for path in LOGS:
             for bad in ["LEAK,domain=1,records=1", "ZOMBIE,step=t17,tasks=1"]:
                 self.reject([*load(path)[:-1], bad, "END,PASS"], path.name)
+
+    def test_w2_profile_and_checksum(self):
+        lines = load(RESULTS / "qemu/w2-M6-01.txt")
+        accept("w2-M6-01", "qemu", lines)
+        for old, new in [("checksum=81eae2c3", "checksum=00000000"),
+                         ("slow_ms=600", "slow_ms=0"), ("wait_ms=1000", "wait_ms=50"),
+                         ("period_ms=200", "period_ms=100"), ("slow_ms=600", "slow_ms=0,slow_ms=600"),
+                         ("FRAME,processed=16,", "FRAME,processed=8,")]:
+            edited = [line.replace(old, new) for line in lines]
+            self.assertNotEqual(lines, edited)
+            self.reject(edited, old)
+        # A run with dropped frames need not have the full-stream checksum.
+        accept("w2-M0-01", "qemu", load(RESULTS / "qemu/w2-M0-01.txt"))
+
+    def test_t26_coverage_and_stress(self):
+        for name, rounds in [("ext-M6-01", 20000), ("stress-M6", 100000)]:
+            lines = load(RESULTS / f"qemu/{name}.txt")
+            check(lines, suite=name.partition("-")[0])
+            for values in ["rounds=1,blocked=1,lost=0", f"rounds={rounds},blocked={rounds // 20},lost=0",
+                           f"rounds={rounds},blocked={rounds // 2},lost=1",
+                           "rounds=20000,blocked=10000,lost=0" if rounds == 100000
+                           else "rounds=100000,blocked=50000,lost=0"]:
+                self.reject([f"T26,{values},result=PASS" if line.startswith("T26,") else line
+                             for line in lines], values)
+        with self.assertRaises(ValueError):
+            accept("ext-M6-01", "qemu", load(RESULTS / "qemu/stress-M6.txt"))
+
+    def test_campaign_requires_source(self):
+        lines = load(RESULTS / "qemu/ext-M6-01.txt")
+        with self.assertRaises(ValueError):
+            accept("ext-M6-01", "board", [line.replace(",sensor=emulated", "") for line in lines])
 
 
 if __name__ == "__main__":

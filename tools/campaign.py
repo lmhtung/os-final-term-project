@@ -46,7 +46,8 @@ def source_digest():
     """The firmware sources as tested, whether they were committed or not."""
     total = hashlib.sha256()
     for folder in ["kernel", "main"]:
-        for path in sorted((PROJECT / folder).iterdir()):
+        # Match the original POSIX manifest even with WindowsPath and CRLF.
+        for path in sorted((PROJECT / folder).iterdir(), key=lambda p: p.name):
             if path.is_file():
                 total.update(f"{folder}/{path.name}\0".encode() + path.read_bytes().replace(b"\r\n", b"\n"))
     return total.hexdigest()
@@ -116,9 +117,9 @@ def run_board(build_dir, log, port, seconds):
 
 def accept(name, target, lines):
     """Check a log and that it belongs to this run. Returns the summary line and the metrics."""
-    detail = check(lines)
-    mode, (source, workload), values = metrics(lines)
     suite, expected, _ = name.split("-")
+    detail = check(lines, suite=suite, target=target)
+    mode, (source, workload), values = metrics(lines)
     if (suite, expected) != (workload, mode) or (source == "emulated") != (target == "qemu"):
         raise ValueError(f"Log is {workload} {mode} from {source}, expected {suite} {expected} from {target}")
     return detail, values
