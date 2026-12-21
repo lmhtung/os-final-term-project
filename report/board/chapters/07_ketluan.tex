@@ -1,0 +1,14 @@
+\unnumchapter{KẾT LUẬN}
+
+Đề tài đã đưa việc quản lý bộ nhớ theo nhóm tác vụ vào bên trong nhân FreeRTOS của ESP-IDF, với ba kết quả chính:
+\begin{itemize}
+\item \textbf{Một bản vá thật cho nhân}, gồm 749 dòng thêm và 26 dòng bớt trong 11 tệp. Nhân biết mỗi tác vụ thuộc miền nào, tính phí mọi đối tượng tạo bằng API chuẩn, và cho tác vụ ngủ trong bộ lập lịch khi hết ngân sách. Khi tắt tính năng, mã máy trở về trùng khít bản gốc.
+\item \textbf{Bảo vệ tác vụ quan trọng.} Hạn mức của A giữ chỗ cho B khi A chiếm SRAM. Khi SYSTEM chiếm SRAM, B cần vùng dự trữ riêng. Trong phép thử đảo ngược ưu tiên, kế thừa ưu tiên theo ngân sách giúp giảm thời gian chờ của H từ 338 xuống 38 ms.
+\item \textbf{Đánh giá trên phần cứng.} Nhóm đo 70 lượt trên ESP32-S3, lưu nhật ký UART, kiểm tra dữ liệu và đánh giá riêng từng tiêu chí. Có 16/16 bản M6 cài lỗi báo thất bại. Hai bản đối chứng sạch đều đạt.
+\end{itemize}
+
+Tác vụ sinh ảnh có thể chờ bộ nhớ từ M3. Cơ chế này giúp xử lý thêm nhiều ảnh trong đợt tải dồn dập. Tuy nhiên, giới hạn chờ 200 ms vẫn làm phát sinh mất ảnh. Trong đợt dồn dập, M5 xử lý thêm một ảnh mỗi lượt so với M4. Ở tải W2, M5 chờ 12,25 giây so với 9,47 giây ở M4. Cả hai đều xử lý đủ 144 ảnh.
+
+Kết quả cho thấy ưu tiên CPU và khả năng lấy được bộ nhớ là hai điều kiện khác nhau. Tác vụ ưu tiên cao vẫn có thể thất bại vì thiếu RAM. Việc phân miền cho phép nhân kiểm soát cả lượng tài nguyên một nhóm được giữ và cách đánh thức tác vụ khi tài nguyên được trả.
+
+Bước tiếp theo là thay đổi thời gian chiếm CPU, số tác vụ cùng chờ và mức cạnh tranh PSRAM. Cần thử thêm camera và Wi-Fi để xác định tác động của những thành phần cấp phát bên ngoài cổng kiểm soát của nhân.

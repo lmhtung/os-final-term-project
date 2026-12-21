@@ -1,0 +1,123 @@
+\chapter{KIỂM CHỨNG}
+\label{chap:kiemchung}
+
+Một lỗi trong nhân có thể nằm im qua hàng nghìn lần chạy. Chương này trình bày cách nhóm kiểm tra rằng bản vá đúng, rằng bộ kiểm thử đủ sức bắt lỗi, và rằng nhân chỉ thay đổi khi tính năng được bật.
+
+\section{Thiết kế phép đo trên ESP32-S3}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{4.0cm}Y@{}}
+\toprule
+\textbf{Thành phần} & \textbf{Điều kiện đo} \\
+\midrule
+Bo mạch & ESP32-S3 N16R8, hai lõi 240 MHz, flash 16 MiB \\
+Bộ nhớ & SRAM nội và 8 MiB PSRAM Octal ở 80 MHz \\
+Phần mềm & ESP-IDF v6.1, FreeRTOS V10.5.1, mỗi tick bằng 1 ms \\
+Tải \code{ext} & Kiểm thử nhân, sau đó xử lý 96 ảnh dồn dập \\
+Tải \code{w2} & 144 ảnh cách nhau 200 ms, có giai đoạn nhận chậm \\
+Thiết kế & 7 cấu hình $\times$ 2 tải $\times$ 5 lượt, tổng cộng 70 lượt \\
+Thu thập & UART 115.200 baud, nhiệt độ từ cảm biến trong chip \\
+\bottomrule
+\end{tabularx}
+\caption[Điều kiện đo trên ESP32-S3]{Điều kiện đo cho cả 14 bản firmware trong loạt chính.}
+\label{tab:env}
+\end{table}
+
+Mỗi vòng gồm đủ 14 tổ hợp cấu hình và tải. Thứ tự được xáo trộn với hạt giống 20261219. Trước mỗi lượt, nhóm nạp phân vùng ứng dụng, đặt lại bo và kiểm tra mã nhận dạng firmware trong nhật ký UART. Nhóm giữ nguyên mã nguồn nhân và các ngưỡng đánh giá. Các phép thử cài lỗi, kiểm tra vùng biên và thử tải kéo dài chạy riêng.
+
+\section{Bộ kiểm thử trong firmware}
+
+Bộ kiểm thử nằm trong firmware và chạy trên chính nhân đang xét. Mỗi ca in một dòng kết quả qua cổng nối tiếp. Một công cụ trên máy tính đọc log và từ chối nếu thiếu ca, thừa ca, log bị cắt hoặc có ca hỏng.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{3.6cm}YP{2.4cm}@{}}
+\toprule
+\textbf{Nhóm} & \textbf{Nội dung kiểm tra} & \textbf{Ca} \\
+\midrule
+Danh tính và quyền & Tác vụ con thừa hưởng miền; A bị từ chối khi tạo tác vụ ở miền khác; tạo tác vụ của B từ lõi kia & T01, T02 \\\addlinespace[3pt]
+Hoàn phí & Tạo tác vụ thất bại giữa chừng; A tạo, B xóa; tự xóa, xóa từ lõi khác & T03, T05, T06 \\\addlinespace[3pt]
+Hạn mức & A đầy thì bị từ chối trong khi B vẫn tạo đủ 7 loại đối tượng; cả 7 loại khi hết ngân sách & T04, T07 \\\addlinespace[3pt]
+Địa chỉ và kích thước & Đúng loại RAM, dùng được cho DMA, làm tròn 16 byte, đối tượng tĩnh không bị tính phí & T09--T11, T16 \\\addlinespace[3pt]
+Vùng dự trữ & SYSTEM vét sạch heap, B vẫn nhận đủ khối; trả hai lần, trả giữa khối & T12, T15 \\\addlinespace[3pt]
+Đồng thời trên hai lõi & 4 tác vụ, mỗi tác vụ 10.000 thao tác có kiểm tra dữ liệu; đua đúng lúc sắp vào danh sách chờ & T17, T26 \\\addlinespace[3pt]
+Hành vi chờ & Trạng thái Blocked, hết giờ, thứ tự ưu tiên, xóa khi đang chờ, gọi từ ngắt & T23--T25, T27, T28 \\\addlinespace[3pt]
+Trần thích nghi & Không dao động quanh ngưỡng giảm, dữ liệu còn nguyên & T19 \\\addlinespace[3pt]
+Kế thừa ưu tiên & Đảo ngược ưu tiên; trả lại phần mượn sau hết giờ, xóa, tạm dừng; trộn ngẫu nhiên với mutex & INVERSION, LOAN, MIX \\
+\bottomrule
+\end{tabularx}
+\caption[Các nhóm ca kiểm thử trong firmware]{Các nhóm ca kiểm thử trong firmware. Sau mỗi bước, firmware còn kiểm tra rằng không sót phí, bản ghi hay tác vụ nào.}
+\label{tab:tests}
+\end{table}
+
+Nhóm kiểm tra tính hợp lệ của từng lượt trước khi đánh giá chất lượng dịch vụ. Một lượt có thể hoàn thành đúng quy trình dù một số ảnh bị bỏ do hết bộ nhớ hoặc hết thời gian chờ.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Phép thử} & \textbf{Số lần thử} & \textbf{Số lỗi} \\
+\midrule
+Đua giữa trả bộ nhớ và vào danh sách chờ (T26) & 400.000 vòng & 0 lần mất đánh thức \\
+Cấp phát có kiểm tra dữ liệu (T17) & 1.093.169 lần & 0 khối hỏng, 0 lần vượt trần \\
+Trộn ngẫu nhiên chờ, hết giờ và mutex (MIX) & 480.000 vòng & 0 lần sai ưu tiên \\
+\bottomrule
+\end{tabularx}
+\caption[Kết quả các phép thử đồng thời]{Tổng số lần thử trên bo qua các cấu hình có hỗ trợ từng ca trong tải \code{ext}. Ở T26, tác vụ phải chờ trong 72,86\% số vòng.}
+\label{tab:stress}
+\end{table}
+
+\clearpage
+\section{Kiểm thử chính bộ kiểm thử}
+
+Nhóm tạo 16 bản M6, mỗi bản chỉ chứa một lỗi. Hai lượt đối chứng dùng bản sạch trước và sau loạt này. Một lỗi chỉ được tính là đã phát hiện khi nhật ký ghi nhận bằng chứng cụ thể. Mất kết nối UART hoặc hết thời gian thu thập chưa đủ để kết luận.
+
+\begin{table}[H]
+\centering\small\setstretch{1.08}
+\begin{tabularx}{\linewidth}{@{}rYP{5.0cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Lỗi cài vào nhân} & \textbf{Nơi phát hiện} \\
+\midrule
+1 & Hoàn phí cho người trả thay vì chủ sở hữu & Kiểm tra lúc khởi động \\
+2 & Cấp phát thất bại nhưng không trả bản ghi & LEAK sau T12 \\
+3 & Tác vụ mới luôn thuộc SYSTEM & Lỗi bước khởi động \\
+4 & A được tạo tác vụ ở miền khác & T01 \\
+5 & Nhận con trỏ nằm giữa một khối dự trữ & T15 \\
+6 & Trả một khối dự trữ hai lần & T15 \\
+7 & Vùng dự trữ của B phục vụ cả A & T03 \\
+8 & Phí không làm tròn lên 16 byte & T09 \\
+9 & A và B dùng chung toàn bộ bản ghi & T03 \\
+10 & Trả bộ nhớ nhưng không đánh thức ai & ZOMBIE ở bước bench \\
+11 & Ưu tiên cho mượn không bao giờ được trả & INVERSION \\
+12 & Trần thích nghi co lại không có khoảng đệm & T19 \\
+13 & Xét ngân sách mà bỏ qua phần giữ chỗ $P$ & T17 \\
+14 & PSRAM bị tính vào SRAM & Lỗi bước khởi động \\
+15 & Không công bố lý do chờ & T27 \\
+16 & Nhả khóa giữa lúc kiểm tra và lúc chờ & T26 \\
+\bottomrule
+\end{tabularx}
+\caption[Mười sáu lỗi cài vào nhân]{Mười sáu lỗi cài vào nhân và nơi phát hiện. Có 16/16 bản M6 cài lỗi báo thất bại. Hai bản đối chứng sạch đều đạt.}
+\label{tab:faults}
+\end{table}
+
+Ca 3 và 14 chỉ in \code{END,FAIL,preflight}, chưa định vị được bước con. Ca 10 cần thu lại cùng firmware với cửa sổ 150 giây vì bản ghi 60 giây bị cắt. Lượt M6 riêng với 100.000 vòng T26 không mất lần đánh thức nào. Khi tác vụ ghi vượt một byte ở cuối vùng dự trữ, bộ xử lý dừng đúng tại điểm giám sát số 1.
+
+\clearpage
+\section{Bằng chứng nhân đã thay đổi, và chỉ khi được bật}
+
+Nhóm biên dịch từng tệp C đã vá và tệp gốc tương ứng của ESP-IDF với cùng một lệnh, rồi so toàn bộ mã máy, dữ liệu và thông tin liên kết:
+\begin{itemize}
+\item \textbf{Khi tắt tính năng (M0)}, cả bốn tệp C bị sửa, gồm 99 hàm, trùng khít với bản gốc.
+\item \textbf{Khi bật M5}, cả bốn tệp đều khác. Phép so vì vậy có khả năng phát hiện khác biệt.
+\end{itemize}
+Phép đối chiếu này kiểm tra mã máy của các tệp đã vá và giúp xác lập M0 làm mốc so sánh. Kết quả về thời gian và chi phí CPU vẫn cần được đo trên bo.
+
+Nhóm kiểm tra các tệp nguồn được biên dịch, cấu hình và ký hiệu liên kết của 14 bản firmware. Các đối chiếu mã máy là phép kiểm tra tĩnh trên máy build. Mọi phép đo thời gian và hành vi ở Chương VI lấy từ ESP32-S3.
+
+\section{Kiểm toán những đường đi vòng}
+\label{sec:audit}
+
+Cơ chế chỉ tính phí những gì đi qua cổng của nhân. Để biết còn gì nằm ngoài, một công cụ đọc bản đồ liên kết và bảng định vị lại của firmware rồi liệt kê mọi hàm gọi thẳng bộ cấp phát bên dưới. Trong firmware trình diễn M5 có 19 hàm như vậy, đều thuộc trình điều khiển và thư viện hệ thống: \code{malloc} của thư viện C, đăng ký ngắt, đọc flash, mbedTLS, watchdog và cảm biến nhiệt.
+
+Ví dụ, ở ảnh thứ 8 của \code{ext-M6-01}, nhân ghi nhận 24.552 byte SRAM thuộc SYSTEM. Đây là một ảnh chụp tại một thời điểm. Muốn biết một ứng dụng có đi vòng qua sổ phí hay không, cần kiểm tra thêm các lời gọi trực tiếp như \code{malloc()} và \code{heap\_caps\_malloc()}. Việc tích hợp camera hoặc Wi-Fi có thể làm thay đổi kết quả.

@@ -1,0 +1,38 @@
+\unnumchapter{PHỤ LỤC}
+
+\textbf{Mã nguồn.} Toàn bộ mã nằm trên GitHub tại \url{https://github.com/lmhtung/os-final-term-project}. Bản vá ở thư mục \code{kernel/}, trong đó \code{freertos.patch} là toàn bộ thay đổi so với FreeRTOS của ESP-IDF, đọc được mà không cần build. Log gốc của mọi số liệu ở \code{results/}.
+
+\textbf{Build và nạp cấu hình trình diễn M5} (cần ESP-IDF v6.1 hoặc v6.1.1, chạy trong PowerShell):
+\begin{lstlisting}[language={}]
+.\tools\build_demo.ps1 -Mode 5 -Port COM7 -Flash
+idf.py -B build/domain -p COM7 monitor        # press m to print the kernel state
+\end{lstlisting}
+
+\textbf{Đo trên bo và kiểm tra kết quả.} Đóng IDF Monitor trước khi dùng COM7. Dùng thư mục trống để bắt đầu một loạt mới.
+\begin{lstlisting}[language={}]
+python tools\campaign.py results\board-new --port COM7 --runs 5
+python tools\campaign.py results\board-01
+python tools\stats_runs.py "results/board-01/ext-*.txt"
+python tools\stats_runs.py "results/board-01/w2-*.txt"
+\end{lstlisting}
+
+\textbf{Đọc nhật ký.} Mỗi lượt có tệp UART gốc và một tệp văn bản chứa các bản ghi thực nghiệm. Tệp \code{manifest.json} ghi lại thứ tự, bản firmware, thời điểm và mã băm. Dòng \code{END,PASS} xác nhận phép thử hoàn tất. Các tiêu chí B và C trong \code{VERDICT.md} đánh giá riêng chất lượng dịch vụ và chi phí.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{6.4cm}Y@{}}
+\toprule
+\textbf{Số liệu trong báo cáo} & \textbf{Nguồn trong thư mục \code{results/}} \\
+\midrule
+\Cref{tab:hoard,tab:stress}, \cref{tab:board,tab:cost} & \code{board-01/ext-M*-*.txt} \\
+\Cref{fig:psram,fig:inversion,fig:cost} & \code{board-01/ext-M*-*.txt} \\
+\Cref{tab:w2} và tải có bên nhận chậm & \code{board-01/w2-M*-*.txt} \\
+\Cref{fig:frames} & Cả hai tải trong \code{board-01/} \\
+Tiêu chí đạt và không đạt & \code{board-01/VERDICT.md} \\
+\Cref{tab:faults} và các phép thử riêng & \code{board-tests/manifest.json} \\
+\bottomrule
+\end{tabularx}
+
+\caption[Nguồn của từng số liệu]{Nguồn của từng số liệu trong báo cáo.}
+\label{tab:sources}
+\end{table}

@@ -31,4 +31,4 @@ python tools/stats_runs.py "results/M6-UART/ext-*.txt"
 python tools/check_run.py --target board --suite ext results/M6-UART/ext-M6-01.txt
 ```
 
-Hình 5 trong [báo cáo M6](../../report/main-1-M6.pdf) dùng 5 cặp đo trên ESP32-S3 từ 10 tệp `ext-*.txt` trong thư mục này. Chương VI trình bày kết quả và chi phí của M6. Phụ lục hai trang được lưu riêng. Biên dịch `report/main.tex` sẽ tạo báo cáo gốc với Hình 5 dùng dữ liệu QEMU.
+Đây là loạt đo riêng của M5 và M6. Hình 5 trong [báo cáo hiện tại](../../report/main-1-M6.pdf) dùng [loạt 70 lượt](../board-01/), gồm các phép thử đảo ngược ưu tiên trên M3–M6.

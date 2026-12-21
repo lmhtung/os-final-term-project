@@ -1,10 +1,16 @@
 # Quản lý bộ nhớ theo miền trong nhân FreeRTOS trên ESP32-S3
 
-**[Thực nghiệm M6 trên ESP32-S3](results/M6-UART/)** · Trong 5 cặp đo đảo ngược ưu tiên, H chờ 338 ms ở M5 và 38 ms ở M6 khi tác vụ trung gian chiếm CPU 300 ms. [Báo cáo có M6](report/main-1-M6.pdf) · [Số liệu từng lượt](results/M6-UART/ket-qua.csv).
+**[Báo cáo ESP32-S3 · 40 trang](report/main-1-M6.pdf)** · [Mã LaTeX](report/board/) · [70 lượt đo](results/board-01/measurements.csv) · [13 tiêu chí](results/board-01/VERDICT.md) · [Kiểm thử bổ sung](results/board-tests/)
+
+Nhóm đo 7 cấu hình trên ESP32-S3 N16R8 với 2 tải, mỗi tổ hợp chạy 5 lần. Cả 70 lượt đều có nhật ký hợp lệ. Hệ thống đạt **12/13 tiêu chí**. M3 và M4 bỏ một ảnh mỗi lượt dồn dập nên B4 không đạt. Trong phép thử đảo ngược ưu tiên, M6 giảm thời gian chờ của H từ 338 ms xuống 38 ms khi tác vụ trung gian chiếm CPU 300 ms.
+
+**Xem demo trên Windows** · Nhấp đúp [Mo-demo.cmd](Mo-demo.cmd) rồi chọn **Phát lại**. Web đặt hai bản ghi trên bo cạnh nhau. M0 xử lý 17/96 ảnh và M5 xử lý 96/96 ảnh. Cả hai đều chuyển đúng hạn 100% bản tin nhiệt độ trong các lượt này. Xem [cách đọc kết quả](docs/03-demo.md).
 
 ESP32-S3 vừa xử lý ảnh vừa đo nhiệt độ chip mỗi 10 mili giây. Khi ảnh được tạo nhanh hơn tốc độ xử lý, nhóm cho tác vụ tạo ảnh chờ bộ nhớ, điều chỉnh lượng RAM được phép dùng và dành riêng một phần RAM cho tác vụ đo nhiệt độ.
 
 Một ứng dụng chạy trên ESP32-S3 N16R8. Các chế độ M0–M6 biên dịch cùng tải với từng cơ chế được bật lần lượt. M5 là cấu hình trình diễn. M6 thêm kế thừa ưu tiên theo ngân sách. [Kết quả trên bo và giới hạn suy luận](BUILD_VERIFICATION.md) đi kèm log UART trong `results/`.
+
+**[Lệnh chạy trên Windows và Ubuntu](docs/07-lenh-chay.md)** · Build, nạp, mở web, thu log, kiểm tra từng cấu hình và đo tự động.
 
 ## Tài liệu hướng dẫn
 
@@ -32,7 +38,7 @@ git -C $env:IDF_PATH rev-parse HEAD
 python tools\camera_demo.py --com COM7 --http-port 8765
 ```
 
-Mở [bảng theo dõi cục bộ](http://127.0.0.1:8765/), chọn COM7, nhấn **Khởi động lại bo và đo**. Nút này tạo xung RTS và đọc UART 115200 baud. Dùng **Lưu log** để lưu kết quả. Máy chủ chỉ lắng nghe trên loopback. Dừng bằng Ctrl+C. Nếu bo đã có M5 thì chỉ cần chạy máy chủ. Mỗi lần reset tự chạy một lượt kể cả khi không mở web.
+Mở [bảng theo dõi cục bộ](http://127.0.0.1:8765/), chọn COM7, nhấn **Đo trên bo**. Nút này tạo xung RTS và đọc UART 115200 baud. Dùng **Lưu log** để lưu kết quả của cột đã chọn. Máy chủ chỉ lắng nghe trên loopback. Dừng bằng Ctrl+C. Mỗi lần reset tự chạy một lượt kể cả khi không mở web.
 
 Để xem log thô, đóng kết nối web đang đo trước khi mở `idf.py -B build/domain -p COM7 monitor`. Thoát monitor bằng Ctrl+]. Mỗi thời điểm chỉ một chương trình được giữ COM7. Giao thức bắt đầu bằng `BOOT,mode=M5` và kết thúc bằng `END,PASS` hoặc `END,FAIL`. Nếu không nhận được BOOT, kiểm tra cổng, firmware và xung RTS. Có thể nhấn EN một lần khi phần mềm đang chờ khởi động.
 
@@ -80,7 +86,7 @@ Phạm vi phù hợp là **mở rộng nhân hiện hữu từ mã nguồn**. Nh
 - Khi giải phóng, kernel gỡ bản ghi, giữ bản sao thông tin chủ sở hữu, trả RAM cho backend rồi hoàn phí đúng miền. Idle hoặc một tác vụ SYSTEM có thể trả hộ. Các tác vụ đang chờ cùng miền và loại RAM được đánh thức để kiểm tra lại ngân sách theo thời gian còn lại. Đánh thức tất cả có chi phí khi nhiều tác vụ cùng chờ và chưa đảm bảo công bằng.
 - Giới hạn SRAM thường của A là 304 KiB, B là 24 KiB. Từ M2, trần cứng PSRAM mỗi miền là 7,5 MiB. Hai trần cùng áp dụng lên một vùng vật lý. M5 khởi động A ở 2 MiB, tăng theo bước 512 KiB khi thử lại sau khi chờ. Yêu cầu đơn lớn hơn trần mềm có thể tăng nhiều bước. Khi trả khối và mức dùng còn tối đa một nửa trần, trần giảm một bước. Khi trống, trần về thẳng 2 MiB. Không di chuyển khối đang sống.
 
-## Một demo, sáu cấu hình thực nghiệm
+## Một demo, bảy cấu hình thực nghiệm
 
 [Ứng dụng](main/camera_demo.c) tạo tải xác định trên bo, không cần module camera. A trên lõi 0 tạo một hàng đợi ảnh và một đợt queue động kích thước 64 × 128 byte để gây áp lực SRAM. Vòng lặp dừng khi chạm quota, đủ 40 queue hoặc gần ngưỡng chừa 48 KiB. Các queue tạo áp lực mô phỏng tồn đọng trong hệ thống, tách biệt với queue truyền khung.
 
@@ -96,6 +102,7 @@ B có ưu tiên 6, cao hơn hai task A ưu tiên 4. Mỗi 10 ms, B đọc cảm 
 | M3 | Cho API bộ đệm ảnh chờ ngân sách | Trả một khung có giúp xử lý được khung kế tiếp? |
 | M4 | Thêm dự trữ vật lý cho B | Gói nhỏ của B có sử dụng đúng pool? |
 | M5 | Điều chỉnh trần PSRAM của A | Khi tải tăng rồi giảm, trần có thay đổi và thu về? |
+| M6 | Kế thừa ưu tiên khi chờ ngân sách | Tác vụ giữ ngân sách có thể trả bộ nhớ trước khi tác vụ trung gian kết thúc không? |
 
 Mỗi chế độ là một firmware riêng. Dùng `.\tools\build_demo.ps1 -Mode 0 -Port COM7 -Flash` để đối chứng rồi lặp với mode cần đo. Cuối buổi nạp lại M5. Chạy lần lượt giúp mỗi bản dùng cùng phần cứng và cùng dung lượng RAM. Các tác vụ của tải vẫn chạy đồng thời.
 
@@ -104,5 +111,5 @@ Mỗi chế độ là một firmware riêng. Dùng `.\tools\build_demo.ps1 -Mode
 1. SYSTEM đi thẳng xuống heap mặc định. Các lệnh `malloc`, `heap_caps_malloc` gọi trực tiếp, bộ nhớ tĩnh và driver nằm ngoài cổng kế toán. Chỉ dùng con trỏ hợp lệ với hàm giải phóng tương ứng. Cơ chế này không cung cấp cách ly địa chỉ, chống ghi tràn hay thu hồi tự động mọi khối khi tác vụ bị xóa.
 2. Pool B chỉ bảo vệ yêu cầu nhỏ còn khối dự trữ. TCB của chính B đã chiếm một khối. Để chứng minh bảo vệ deadline tốt hơn, cần thiết kế tải có cạnh tranh thật sự với B, giảm có kiểm soát phần SRAM thông thường, đối chiếu M3/M4 và ghi nhận cả lần cấp phát thất bại. Không ép cạn RAM hệ thống đang dùng cho kernel.
 3. Để tách hiệu quả của thuật toán thích nghi, so M5 với M4 có nhiều mức trần cố định và một bản M0 có hàng đợi hữu hạn, tái sử dụng khung hoặc chờ ở ứng dụng. Đo diện tích dưới đường bộ nhớ theo thời gian, độ trễ từng khung và mức chiếm dụng CPU. Đỉnh dung lượng chưa đo được băng thông cực đại.
-4. [Phần mở rộng](docs/04-mo-rong-kernel.md) đã thêm ca kiểm thử nhiều waiter, lỗi backend, phân mảnh, đường ISR, Idle và timer, cùng kế thừa ưu tiên và watchpoint. Các phần này đã chạy trên QEMU. Việc còn lại là đo nhiều lượt trên bo theo [quy trình đã chốt](docs/06-quy-trinh-do-tren-bo.md). Thuật toán chọn task của scheduler vẫn giữ nguyên.
+4. [Bộ kiểm thử trên bo](results/board-tests/) bao gồm 16 biến thể M6 cài lỗi, các lượt đối chứng sạch, 100.000 vòng T26 và điểm giám sát phần cứng. [Quy trình đo](docs/06-quy-trinh-do-tren-bo.md) mô tả ngưỡng đánh giá cho loạt chính.
 5. Trong repo, bộ kiểm thử arena 8 KiB nằm riêng tại `regression/arena/` để đối chiếu lịch sử và không tham gia build. `DESIGN_ADAPTIVE.md` và `CHANGES_MINH.md` ghi lại giai đoạn allocator ứng dụng. Gói nộp tạo bằng `python tools/package_source.py` chỉ chứa mã đang dùng, cấu hình, tài liệu, log thực nghiệm và manifest.

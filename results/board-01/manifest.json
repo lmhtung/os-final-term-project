@@ -1,0 +1,769 @@
+{
+  "started": "2026-12-21T09:19:36+07:00",
+  "target": "board",
+  "port": "COM7",
+  "seed": 20261219,
+  "runs_per_mode": 5,
+  "commit": "2f65cc489e165df80628725568dc9b74baf6af9d",
+  "uncommitted_changes": false,
+  "source_sha256": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+  "criteria_sha256": "838751c036da6eb3ff7bda67cf831979df41112f8527a85c6ac95280bf82df0b",
+  "firmware": {
+    "ext-M0": {
+      "build": "build/all_hw/ext-M0",
+      "firmware_sha256": "d4b4d75060e00a42ae30253ac5ea9d0c9791008163df74f28783a56c5c67423b",
+      "elf_sha256": "ef61888f59d242fdfe09eebb9c269fd10fc4405b0d82586e32ca1eec7d53befd",
+      "config_sha256": "511107af2bb89a8cb12458a3206a63bc41748ac1368cf21bf2f99441b5f1a56f",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "w2-M0": {
+      "build": "build/all_hw/w2-M0",
+      "firmware_sha256": "93a2e4764a3b8c97cd812f69ac248e6408e680a3b91e00a288cc3bcc79d7d83f",
+      "elf_sha256": "b2150b0d5f891e1ce7879f7a0f7685c934ca402247ec49a864b77f3899559971",
+      "config_sha256": "1599fe123269c868567e1faec5862829609c2ce4f5dc2acebc19dcf7525d35eb",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "ext-M3": {
+      "build": "build/all_hw/ext-M3",
+      "firmware_sha256": "6f2f57f1035717df52dd893518f834810c1ebf08e08872f134a680847b11542c",
+      "elf_sha256": "d281a28c37febb5b1d5c8f3b0f88a24eec02aeef42e1dc606538bc7168cf9a5a",
+      "config_sha256": "363116e712b622c7865b38be4042f538848be042379a9538204b2744f160868a",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "ext-M6": {
+      "build": "build/review-1f5814e-M6ext",
+      "firmware_sha256": "30fcc4061468d8bf92e57257a7dc1d04a9286db3f326b694483e4445231abfd4",
+      "elf_sha256": "e1ec0d58fb7d5d9e5daa13cea669b58c92c6d84c427d127a19b3360179bdbb49",
+      "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "ext-M1": {
+      "build": "build/all_hw/ext-M1",
+      "firmware_sha256": "913e3823f74a6fcfea02aa196177e76f3d21326b219ec525e80a8a9c483453d2",
+      "elf_sha256": "75e66b7d4eb8abbb8f42e44e89914eb9c8e81bd79855fe7eed21cd9602e6d6db",
+      "config_sha256": "7ed53b465bad1092ad2e37ffb229cec595d5e8a405d762b1011d91de398490f3",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "ext-M4": {
+      "build": "build/all_hw/ext-M4",
+      "firmware_sha256": "031ee241194ae02121dd55e2cfc26e24d3ec458a37bc711a6b0969cc1cf3f0af",
+      "elf_sha256": "d18611eac4a00c1a8a183db71c55c449d5c37583ebc5857d015690dec1ae7d2a",
+      "config_sha256": "5e929929b230bbdfa916f7bb25cd01899efd9f0524900ac3a4f979c037895603",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "w2-M4": {
+      "build": "build/all_hw/w2-M4",
+      "firmware_sha256": "10a2d39c2eebe1a624cb702fdedcca8e7c6ae9d2c2c1a2a2010bebfa39840864",
+      "elf_sha256": "5be52934ff324279a109f9bafb7419fd201022b8f795d6616d0a9c5eea3eebc0",
+      "config_sha256": "0bdd26b8058ec1d1f18deb43cd2ecb0e20f7159ce8b3263ad4c77ad3879ffcc2",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "ext-M2": {
+      "build": "build/all_hw/ext-M2",
+      "firmware_sha256": "ecb8e45c52890f883463c3adab7013b5e7df7c07fdc95f6de43c84eee8be5821",
+      "elf_sha256": "9dcd136cffbe890a0c157cd6f5f5de7ed16b53da006e1fdd32a07f34dc21409f",
+      "config_sha256": "5870d514ba07a018cb66396bd61a784361dfdf345ba1bcff24b28dd51602bc8f",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "w2-M5": {
+      "build": "build/board-w2-M5",
+      "firmware_sha256": "41d4b4d44e8a95d287d73972ebb7007850e46e0e81b34847512bb2ac1974c835",
+      "elf_sha256": "df900a9d91c69db4953be1acfac91015b600decae76bdd88fef0eb539b9a6c1f",
+      "config_sha256": "18863fb07a15d1c2b3c2eebca02b1193915945736c296d83c2389d38eaec0ebf",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "w2-M3": {
+      "build": "build/all_hw/w2-M3",
+      "firmware_sha256": "f1acd6576a9a95eebf8b52a4bec1960579238b620268753373ef24d9ed9fe476",
+      "elf_sha256": "3aa0527b82a74080f215ced2cecbf543e40172e2917be25d6ecec4d2b8ce23bd",
+      "config_sha256": "bbfc3d861a8f393926bdc153dd9a265da33686dc1a49c35de691eae8314fdd61",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "w2-M1": {
+      "build": "build/all_hw/w2-M1",
+      "firmware_sha256": "f0f64f9fc69066384a83ac817bc4153830a9e6fd3846520c10db648976659ad7",
+      "elf_sha256": "81a3351b1e75d7b3cf620db4bf84ca2ae653de0777f3d6d9e4100f3cbbc308dc",
+      "config_sha256": "2f14e7b83499adef344aa7d3e5e51031809a618a1ea768e800917d27ec95dfc2",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "w2-M6": {
+      "build": "build/review-1f5814e-M6w2",
+      "firmware_sha256": "2328ea1de639e3ac9d058098c289c539aa7c57a691a1cf1febe247ebbbddf1b7",
+      "elf_sha256": "1d0c92a33ca8002ca55368bddc51cc01ee59ac8d40677e9948cd6f825937f586",
+      "config_sha256": "73577557a1fb4c878a61fec17e9022042dcb2866b63bcfa66df9d32106cae698",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "ext-M5": {
+      "build": "build/board-ext-M5",
+      "firmware_sha256": "b931ddff05fad46e89b40ba56d40d9c7a75bf309506b8e775b80d3a345c0626d",
+      "elf_sha256": "d52287d6dd91c1187a7708fee789f9b3a7124d11b754aae2c9564ad1208da055",
+      "config_sha256": "32cbdfd64657d89eacee44e1f1532000e72bb6f466e11c5ee8ca4eb4a373bfc3",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "w2-M2": {
+      "build": "build/all_hw/w2-M2",
+      "firmware_sha256": "1149f7f96bc6015f7b9ca90d06fa84f7449af021f7fb6e6c5c84e52e114b7836",
+      "elf_sha256": "f13932afbab60bc0e7ec75c889a63d18e4c6b45fa00457304cef21b72589e8d5",
+      "config_sha256": "d1dc2ddce399defbc95ef3af08398e44a2b5a396c99a9dab28cf8532658520d8",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    }
+  },
+  "order": [
+    "ext-M0-01",
+    "w2-M0-01",
+    "ext-M3-01",
+    "ext-M6-01",
+    "ext-M1-01",
+    "ext-M4-01",
+    "w2-M4-01",
+    "ext-M2-01",
+    "w2-M5-01",
+    "w2-M3-01",
+    "w2-M1-01",
+    "w2-M6-01",
+    "ext-M5-01",
+    "w2-M2-01",
+    "ext-M6-02",
+    "w2-M4-02",
+    "ext-M0-02",
+    "w2-M6-02",
+    "ext-M3-02",
+    "w2-M3-02",
+    "ext-M4-02",
+    "ext-M5-02",
+    "ext-M1-02",
+    "w2-M2-02",
+    "w2-M1-02",
+    "w2-M5-02",
+    "w2-M0-02",
+    "ext-M2-02",
+    "w2-M3-03",
+    "w2-M5-03",
+    "ext-M2-03",
+    "ext-M0-03",
+    "ext-M6-03",
+    "w2-M1-03",
+    "w2-M0-03",
+    "ext-M3-03",
+    "ext-M1-03",
+    "w2-M2-03",
+    "ext-M5-03",
+    "ext-M4-03",
+    "w2-M4-03",
+    "w2-M6-03",
+    "ext-M5-04",
+    "w2-M0-04",
+    "w2-M3-04",
+    "w2-M5-04",
+    "ext-M4-04",
+    "ext-M2-04",
+    "w2-M1-04",
+    "w2-M4-04",
+    "ext-M3-04",
+    "ext-M1-04",
+    "w2-M2-04",
+    "ext-M6-04",
+    "ext-M0-04",
+    "w2-M6-04",
+    "w2-M6-05",
+    "ext-M2-05",
+    "ext-M6-05",
+    "w2-M0-05",
+    "ext-M1-05",
+    "ext-M0-05",
+    "ext-M3-05",
+    "w2-M3-05",
+    "w2-M4-05",
+    "w2-M5-05",
+    "ext-M5-05",
+    "w2-M1-05",
+    "w2-M2-05",
+    "ext-M4-05"
+  ],
+  "runs": {
+    "ext-M0-01": "PASS",
+    "w2-M0-01": "PASS",
+    "ext-M3-01": "PASS",
+    "ext-M6-01": "PASS",
+    "ext-M1-01": "PASS",
+    "ext-M4-01": "PASS",
+    "w2-M4-01": "PASS",
+    "ext-M2-01": "PASS",
+    "w2-M5-01": "PASS",
+    "w2-M3-01": "PASS",
+    "w2-M1-01": "PASS",
+    "w2-M6-01": "PASS",
+    "ext-M5-01": "PASS",
+    "w2-M2-01": "PASS",
+    "ext-M6-02": "PASS",
+    "w2-M4-02": "PASS",
+    "ext-M0-02": "PASS",
+    "w2-M6-02": "PASS",
+    "ext-M3-02": "PASS",
+    "w2-M3-02": "PASS",
+    "ext-M4-02": "PASS",
+    "ext-M5-02": "PASS",
+    "ext-M1-02": "PASS",
+    "w2-M2-02": "PASS",
+    "w2-M1-02": "PASS",
+    "w2-M5-02": "PASS",
+    "w2-M0-02": "PASS",
+    "ext-M2-02": "PASS",
+    "w2-M3-03": "PASS",
+    "w2-M5-03": "PASS",
+    "ext-M2-03": "PASS",
+    "ext-M0-03": "PASS",
+    "ext-M6-03": "PASS",
+    "w2-M1-03": "PASS",
+    "w2-M0-03": "PASS",
+    "ext-M3-03": "PASS",
+    "ext-M1-03": "PASS",
+    "w2-M2-03": "PASS",
+    "ext-M5-03": "PASS",
+    "ext-M4-03": "PASS",
+    "w2-M4-03": "PASS",
+    "w2-M6-03": "PASS",
+    "ext-M5-04": "PASS",
+    "w2-M0-04": "PASS",
+    "w2-M3-04": "PASS",
+    "w2-M5-04": "PASS",
+    "ext-M4-04": "PASS",
+    "ext-M2-04": "PASS",
+    "w2-M1-04": "PASS",
+    "w2-M4-04": "PASS",
+    "ext-M3-04": "PASS",
+    "ext-M1-04": "PASS",
+    "w2-M2-04": "PASS",
+    "ext-M6-04": "PASS",
+    "ext-M0-04": "PASS",
+    "w2-M6-04": "PASS",
+    "w2-M6-05": "PASS",
+    "ext-M2-05": "PASS",
+    "ext-M6-05": "PASS",
+    "w2-M0-05": "PASS",
+    "ext-M1-05": "PASS",
+    "ext-M0-05": "PASS",
+    "ext-M3-05": "PASS",
+    "w2-M3-05": "PASS",
+    "w2-M4-05": "PASS",
+    "w2-M5-05": "PASS",
+    "ext-M5-05": "PASS",
+    "w2-M1-05": "PASS",
+    "w2-M2-05": "PASS",
+    "ext-M4-05": "PASS"
+  },
+  "evidence": {
+    "ext-M0-01": {
+      "start": "2026-12-21T09:19:44+07:00",
+      "end": "2026-12-21T09:19:51+07:00",
+      "sha256": "d668b50a8d12197db2a39c0ccc39a7cc136e932d2ffc63245571186e146cbd3f",
+      "uart_sha256": "5a7e4c11213309e1a777f7fb9a94a31a5c8d305a99fac137c82e1e104ecfe3ea",
+      "code": 0
+    },
+    "w2-M0-01": {
+      "start": "2026-12-21T09:20:56+07:00",
+      "end": "2026-12-21T09:21:26+07:00",
+      "sha256": "7ff43380753bf36484511da2b2603ddce654b13a5f3241afc24c4253687f2be7",
+      "uart_sha256": "3ed65b6e349dbea228e698579b9860783d80698b9f72f689551d51a130d75ca1",
+      "code": 0
+    },
+    "ext-M3-01": {
+      "start": "2026-12-21T09:22:43+07:00",
+      "end": "2026-12-21T09:23:04+07:00",
+      "sha256": "f87ed891b594e5d3c781b4a912e7fc9a7ce523f3db07950b003c32a75dfdd00b",
+      "uart_sha256": "9bea4745d038e8916e84101022fa348404cfea047ba2c66803422d6e644abb86",
+      "code": 0
+    },
+    "ext-M6-01": {
+      "start": "2026-12-21T09:23:09+07:00",
+      "end": "2026-12-21T09:23:31+07:00",
+      "sha256": "a2b37a8b20355ffe002efb7ea62a1138207caf256f7fea0cb5d9dfb6447e1d2c",
+      "uart_sha256": "ff94bf9d78b8dbc0657fbe6bf25bf3679a76a443a8d8ad6e4bd3057f0da5ad9d",
+      "code": 0
+    },
+    "ext-M1-01": {
+      "start": "2026-12-21T09:24:30+07:00",
+      "end": "2026-12-21T09:24:38+07:00",
+      "sha256": "c8ee81af7792fa82d7d7d4e35691032ef588d1a651c127f89109748cca334080",
+      "uart_sha256": "7cf063ee1caf22550aca19aaeab0f0ccabe6b2ef958b47ca1f094ca7ec3925da",
+      "code": 0
+    },
+    "ext-M4-01": {
+      "start": "2026-12-21T09:26:16+07:00",
+      "end": "2026-12-21T09:26:37+07:00",
+      "sha256": "ad85d2d039a03af8924cf5be7d578cfd6e4d924c749d900d36214f6409928ba1",
+      "uart_sha256": "a930e3aaf1c4ef4a58c4102241af3aaea8130a876126fbcd8e59756895bcb234",
+      "code": 0
+    },
+    "w2-M4-01": {
+      "start": "2026-12-21T09:28:00+07:00",
+      "end": "2026-12-21T09:28:30+07:00",
+      "sha256": "8b189f562d1707ffd69a9be9aa8036bd8dde95be3de29c0042f9d259410a5c36",
+      "uart_sha256": "c3b52acbf7d9f75f903d6bf6a251c2257cdff8ac30b0d236251a58f7c0cd93e0",
+      "code": 0
+    },
+    "ext-M2-01": {
+      "start": "2026-12-21T09:29:41+07:00",
+      "end": "2026-12-21T09:29:50+07:00",
+      "sha256": "afcdbbbfc491a7f290741741ff024385b253a939475bd2fc9b6fd1c8186f295a",
+      "uart_sha256": "1607abf8e1516141fcc900dbda05353fad2598e6d9cbe5da8ef39a5baa3474e0",
+      "code": 0
+    },
+    "w2-M5-01": {
+      "start": "2026-12-21T09:29:54+07:00",
+      "end": "2026-12-21T09:30:25+07:00",
+      "sha256": "cc5cd916020a71562fe92b373446fb4f4fdb220cf09e5fd4f8eda7f6aa80cf3a",
+      "uart_sha256": "c57e69a32ff2e567c9626fe0c397eeea527f78ab285cfcb8c0a99d309344d6c3",
+      "code": 0
+    },
+    "w2-M3-01": {
+      "start": "2026-12-21T09:31:24+07:00",
+      "end": "2026-12-21T09:31:55+07:00",
+      "sha256": "9d69f6375265138253a7cb860161b05877e11c03fa1b96580f5a991589217c1a",
+      "uart_sha256": "9dfd36f53a1eda9e8ed40574544ac2a616d0766d979984c8f1caf89aa3e33772",
+      "code": 0
+    },
+    "w2-M1-01": {
+      "start": "2026-12-21T09:33:02+07:00",
+      "end": "2026-12-21T09:33:33+07:00",
+      "sha256": "6b116f56e394b929e1b19ac08a067a0442962bda08f0f5bf8f3a17d476dbf175",
+      "uart_sha256": "13f98a5113b2453c63db39aa38b7b321b52c74b273f3cbf5297f33736263a581",
+      "code": 0
+    },
+    "w2-M6-01": {
+      "start": "2026-12-21T09:33:40+07:00",
+      "end": "2026-12-21T09:34:11+07:00",
+      "sha256": "7597e2b10588674997940da220fb6a1f34a0fefd0152f1277e9502e95271806c",
+      "uart_sha256": "52932a49c0c1a4a722e703cf8a2f51811a44760b103cc3fac0ac51685c6a3dfe",
+      "code": 0
+    },
+    "ext-M5-01": {
+      "start": "2026-12-21T09:34:18+07:00",
+      "end": "2026-12-21T09:34:39+07:00",
+      "sha256": "0e8b5dd5c9fe0fef9ea2c51b3b90144bac1d33a1b17c9ed87c6639c85366caa4",
+      "uart_sha256": "2caf963188f4539367e96b2ea147aad80b6eec074b76d1a0f11b296ef071795a",
+      "code": 0
+    },
+    "w2-M2-01": {
+      "start": "2026-12-21T09:34:59+07:00",
+      "end": "2026-12-21T09:35:30+07:00",
+      "sha256": "291b777f6ad346872f0d1626569595dea994052affdb2194a7d772f05c825c7a",
+      "uart_sha256": "854f8c5203ee869b08f066ff485a92a9bc6361cb8baf61f7a42b8cb7d4e82bf7",
+      "code": 0
+    },
+    "ext-M6-02": {
+      "start": "2026-12-21T09:35:36+07:00",
+      "end": "2026-12-21T09:35:58+07:00",
+      "sha256": "442318ed9b01b4bd068d8206bc88cac437b32cf8f2f6ddb0010af55ce85cf9b6",
+      "uart_sha256": "f3067b64b1e04e0c725f5e9beba9fbba75981d1f5611bd39564277c4b392e3e1",
+      "code": 0
+    },
+    "w2-M4-02": {
+      "start": "2026-12-21T09:36:04+07:00",
+      "end": "2026-12-21T09:36:35+07:00",
+      "sha256": "4b45483a3e5a3d072e7858d0d1314c51e87683227aae8d648b1573402c37162d",
+      "uart_sha256": "9d11b992e4aaae022fbaffa01b08406f93e4fcc266e704935cffea43153194b2",
+      "code": 0
+    },
+    "ext-M0-02": {
+      "start": "2026-12-21T09:36:41+07:00",
+      "end": "2026-12-21T09:36:48+07:00",
+      "sha256": "a16d57e571978d8f45308442037b9da7a8cbc5dcca4972eae4a3e0eff23d535d",
+      "uart_sha256": "7a0e77f3c211a1abcd7ee8f015e525ced43fbd9dd023ae02a42d835246d0974a",
+      "code": 0
+    },
+    "w2-M6-02": {
+      "start": "2026-12-21T09:36:52+07:00",
+      "end": "2026-12-21T09:37:23+07:00",
+      "sha256": "d93a2102dbc5dc5a3630ed22838a38d71e7136666591258f6405da41e5b1958c",
+      "uart_sha256": "f014d8cd90a56e1ce34c9cfbdc0afbc9b504dcb148e774fc18a90760b861ce34",
+      "code": 0
+    },
+    "ext-M3-02": {
+      "start": "2026-12-21T09:37:29+07:00",
+      "end": "2026-12-21T09:37:50+07:00",
+      "sha256": "002ba4a69c0fdd2c598f1b9c30c2d5612fee897de5f956b58ab881700c36eb37",
+      "uart_sha256": "2c5d40e0e7fed837a2c9d2fe0bf7c800993f73de513f11d0ab2f5bd78d039f4d",
+      "code": 0
+    },
+    "w2-M3-02": {
+      "start": "2026-12-21T09:37:56+07:00",
+      "end": "2026-12-21T09:38:27+07:00",
+      "sha256": "3858ff0f80a4e7a1a808470b9b5a4df926fbf7e6b75027fbf1715fd8abfaaec2",
+      "uart_sha256": "cdfeb9552e45e6d5a997d0b832a82a0630fda958009cb336e7a40a5b2837332a",
+      "code": 0
+    },
+    "ext-M4-02": {
+      "start": "2026-12-21T09:38:32+07:00",
+      "end": "2026-12-21T09:38:52+07:00",
+      "sha256": "a96037e2fa177772576ad0687f24b48f3c8255daf01fe55d1f73e533526013b9",
+      "uart_sha256": "18ff77b574d4e9c7aed95f97bb1f7f0d72363d771e14f20256b9fbf8fec84801",
+      "code": 0
+    },
+    "ext-M5-02": {
+      "start": "2026-12-21T09:38:57+07:00",
+      "end": "2026-12-21T09:39:18+07:00",
+      "sha256": "444236409abc8fee587156749c181f83210e0989667349a21f9b858fe649f1d1",
+      "uart_sha256": "c658c8111cb2486bc5a4d3009b24d33049ce903aa39cd28ca0727fe0f6a4b2f2",
+      "code": 0
+    },
+    "ext-M1-02": {
+      "start": "2026-12-21T09:39:23+07:00",
+      "end": "2026-12-21T09:39:31+07:00",
+      "sha256": "d24213ba26fa4e1e82c591feafe8cdcaff7fb97342b75ca9a3ea1428ab8ee2cb",
+      "uart_sha256": "33ad062d9fe66d3bf2b316861a46cfda646dd905ba96ed8a8e4d5bc1b1323a0e",
+      "code": 0
+    },
+    "w2-M2-02": {
+      "start": "2026-12-21T09:39:36+07:00",
+      "end": "2026-12-21T09:40:07+07:00",
+      "sha256": "545f3f60158de6233edee222962ae113e54a80bb7e1c11b101e99bbbc1d85752",
+      "uart_sha256": "a74ff8113a721c5724d98675d028690fd3e09619f7827da0912a87d629d9c0fe",
+      "code": 0
+    },
+    "w2-M1-02": {
+      "start": "2026-12-21T09:40:11+07:00",
+      "end": "2026-12-21T09:40:42+07:00",
+      "sha256": "16dc34acb0cdb252957e991235bd4fe44aa97021f0cf13d41ec40fb37d6884fb",
+      "uart_sha256": "6df11b45e4627ec92b3cdf50055e9a61b77ce8d90303ce505a7b9702886ebb16",
+      "code": 0
+    },
+    "w2-M5-02": {
+      "start": "2026-12-21T09:40:46+07:00",
+      "end": "2026-12-21T09:41:17+07:00",
+      "sha256": "c0e1c82fe626e0204810576aa5de6b4d2a053136f37f2f5ae68f2af12e469b36",
+      "uart_sha256": "e7f6e9cc1fde4bf3dda348b79b68ab7c898342e57662bbb191394dc70804aa96",
+      "code": 0
+    },
+    "w2-M0-02": {
+      "start": "2026-12-21T09:41:22+07:00",
+      "end": "2026-12-21T09:41:52+07:00",
+      "sha256": "7a21c6431b72c4593a262a4a3915ccab3efdcd045ede3823ce39228a2d270fce",
+      "uart_sha256": "ea11e0a600676e94bf00387d59aea3cb7d404d151e4342b12fbcd413eebd5212",
+      "code": 0
+    },
+    "ext-M2-02": {
+      "start": "2026-12-21T09:41:57+07:00",
+      "end": "2026-12-21T09:42:05+07:00",
+      "sha256": "cef3faf6ee032af6b53479e1bbc13050c4ccd3ad5fb64a3e519f04ca21518305",
+      "uart_sha256": "b2aa016f84e06bddd6092981ca0d33c815a32b0e3f3eda8e35d9416dc0e678e3",
+      "code": 0
+    },
+    "w2-M3-03": {
+      "start": "2026-12-21T09:42:10+07:00",
+      "end": "2026-12-21T09:42:41+07:00",
+      "sha256": "bf08699cd0054fa5ce3fe67fb71cf4f5abaf4e371de8c43cb9e20609d6ac255a",
+      "uart_sha256": "7bffa79c4466bf92b6aa20c23a332a133c48f13fa67a192f142fee75999cedac",
+      "code": 0
+    },
+    "w2-M5-03": {
+      "start": "2026-12-21T09:42:45+07:00",
+      "end": "2026-12-21T09:43:16+07:00",
+      "sha256": "9077933055af173094037205829e7af4a830f8d78967b14cbf3a7d9ea6944122",
+      "uart_sha256": "b3b4195b5200e6e4db347b2a9a9c9061efe9f18562f193c07e0b91538b8e13e2",
+      "code": 0
+    },
+    "ext-M2-03": {
+      "start": "2026-12-21T09:43:21+07:00",
+      "end": "2026-12-21T09:43:29+07:00",
+      "sha256": "08a32c900a67d22b956e0ca7141b5e76c122d07d0cdd1b3d90232aa24471e958",
+      "uart_sha256": "035283b23b5eaf8d844ce9bbeff1db48f64c757dca49e316efb85c8eb5c1f1ae",
+      "code": 0
+    },
+    "ext-M0-03": {
+      "start": "2026-12-21T09:43:34+07:00",
+      "end": "2026-12-21T09:43:41+07:00",
+      "sha256": "8148179067f65ef69663b0bb0cb8a01d1876e30f50abe166bdd60b7ba2080199",
+      "uart_sha256": "a278dd2e5863d0061c86223da0d9ca74940d6de6e75ad77e176b139e45f162d8",
+      "code": 0
+    },
+    "ext-M6-03": {
+      "start": "2026-12-21T09:43:46+07:00",
+      "end": "2026-12-21T09:44:07+07:00",
+      "sha256": "f3776c297209e27a662d493fc0f75797d2fb4eeeadf140d206b919e4dfe5cbb2",
+      "uart_sha256": "c3bd924774f9cc937c76affd753d85db31894af8f3ed21ec18abe6d0dc75b3c4",
+      "code": 0
+    },
+    "w2-M1-03": {
+      "start": "2026-12-21T09:44:12+07:00",
+      "end": "2026-12-21T09:44:42+07:00",
+      "sha256": "fea7fb2da7880f9207bc0f07e54290dceab232f837837613fabc8ece7251397c",
+      "uart_sha256": "e170925cd962fe3611f42135a5044a374cf3a25ade3278489f1c746e7d7f7cc5",
+      "code": 0
+    },
+    "w2-M0-03": {
+      "start": "2026-12-21T09:44:47+07:00",
+      "end": "2026-12-21T09:45:17+07:00",
+      "sha256": "8808fb2d2d1b689514df2386097516402dffbd6904a53154317de3a4608901e6",
+      "uart_sha256": "f22f194f8bc544dc11c0ac10f3223e5ae7bd9ce96e033b5ceabb76c48082c14c",
+      "code": 0
+    },
+    "ext-M3-03": {
+      "start": "2026-12-21T09:45:22+07:00",
+      "end": "2026-12-21T09:45:43+07:00",
+      "sha256": "e4de599b2f54e9ceb3b6446895279f46a17560f4c97bcb6b23fc28354385450a",
+      "uart_sha256": "866f3bb97f203d4830ce5d7cb3dfb3ef8dcfbe2eddf27ee9a1fa1722ab3ca98e",
+      "code": 0
+    },
+    "ext-M1-03": {
+      "start": "2026-12-21T09:45:47+07:00",
+      "end": "2026-12-21T09:45:56+07:00",
+      "sha256": "bf6025424a722f7ff884aeef2015bfee82ef367325198db0913bbc8f596bf4c9",
+      "uart_sha256": "1b273bd9268f5f1bd4f6f2028930af6b1e2f40c8d2ade078739292bdc3e2a45b",
+      "code": 0
+    },
+    "w2-M2-03": {
+      "start": "2026-12-21T09:46:00+07:00",
+      "end": "2026-12-21T09:46:31+07:00",
+      "sha256": "bfa47a7d02d1019631c52d3330d46936a853134b28acd17105b9a18b7c1576df",
+      "uart_sha256": "98b2bd587396eb41ae14eb88afa2f31838548d5c5627352fdae1aa3d8553c00c",
+      "code": 0
+    },
+    "ext-M5-03": {
+      "start": "2026-12-21T09:46:36+07:00",
+      "end": "2026-12-21T09:46:57+07:00",
+      "sha256": "a9bde9c1ccb5eec21623172fdcff1da01483c632e0b17aa8a72af1811da9ac2f",
+      "uart_sha256": "607c66b43e4b32fdb393debabc3c244ba44b3f3496ce4927ae9be3ec7e6d5dd6",
+      "code": 0
+    },
+    "ext-M4-03": {
+      "start": "2026-12-21T09:47:02+07:00",
+      "end": "2026-12-21T09:47:22+07:00",
+      "sha256": "aed1a24c7522599896b40c86e3c1e0b0948f2285986d72f537ed7c4f80b497cb",
+      "uart_sha256": "9544947a7e0fe25204525f3ed3a6b319f4ddad7f587368857bb783945d8fa6b1",
+      "code": 0
+    },
+    "w2-M4-03": {
+      "start": "2026-12-21T09:47:27+07:00",
+      "end": "2026-12-21T09:47:58+07:00",
+      "sha256": "ec6980f088ae8184e77f00dee0a142e28917a9742a1a0de25dab927f223d53db",
+      "uart_sha256": "d2b13b108becbca67dc0a1f8aa916caf6e2244638e2f324491fbda73f66b2f25",
+      "code": 0
+    },
+    "w2-M6-03": {
+      "start": "2026-12-21T09:48:02+07:00",
+      "end": "2026-12-21T09:48:33+07:00",
+      "sha256": "3d22e38b061282e7abcff410762db7d09cb8af6a0ba33ae1fce8b2b2684e6b73",
+      "uart_sha256": "f3603dba75c1e68e596205a61bcae17f43c4baaf92db51044c450a19a6269b4a",
+      "code": 0
+    },
+    "ext-M5-04": {
+      "start": "2026-12-21T09:48:38+07:00",
+      "end": "2026-12-21T09:48:59+07:00",
+      "sha256": "d5bf00cc58694014439c561680bf18104d35b7f3e1f3cd710d1bfbaf4d3f4c26",
+      "uart_sha256": "e53ac1131f69033ea9e811a4d8a3ed401af748931a7753c301965cd2c7ab82a5",
+      "code": 0
+    },
+    "w2-M0-04": {
+      "start": "2026-12-21T09:49:04+07:00",
+      "end": "2026-12-21T09:49:34+07:00",
+      "sha256": "4e278f465c8a4a70a1fe2a2f14ee25c86704723861302350bee7adb0ab2e9fb2",
+      "uart_sha256": "3750f6938c541b3c6c97bdc091448ac264e2e669688a4f0ba4c5e50e66a6de37",
+      "code": 0
+    },
+    "w2-M3-04": {
+      "start": "2026-12-21T09:49:39+07:00",
+      "end": "2026-12-21T09:50:10+07:00",
+      "sha256": "36ca83f0cd168fafea9dc286e81dfd399f3d37cd28ccf661d40713c5f67d0118",
+      "uart_sha256": "88ed68889abe3321dbbe8f7276d33ebebd475dc12903dff4e6cf36246acac4be",
+      "code": 0
+    },
+    "w2-M5-04": {
+      "start": "2026-12-21T09:50:14+07:00",
+      "end": "2026-12-21T09:50:45+07:00",
+      "sha256": "1428b7ab35ee8e977421a96eedb8a788cc90a808825aa2fc5bb3c610367b0e47",
+      "uart_sha256": "688e1b6fa62b2899802a3b571f0b75196c18fbd120ce576aecf0cff9208c7601",
+      "code": 0
+    },
+    "ext-M4-04": {
+      "start": "2026-12-21T09:50:50+07:00",
+      "end": "2026-12-21T09:51:11+07:00",
+      "sha256": "f37f84d7a42c45d12ad84253138b751b4eb59a9b3234a5f985529df3fa29a40a",
+      "uart_sha256": "114fb71da138cdc07fd67e2240b984865a026d45afbb349e6eadba8d688b9577",
+      "code": 0
+    },
+    "ext-M2-04": {
+      "start": "2026-12-21T09:51:15+07:00",
+      "end": "2026-12-21T09:51:24+07:00",
+      "sha256": "89337cfb724da09c3fd6806ac7f9813553933c40e7f329a6caa40119576fff1c",
+      "uart_sha256": "8ad3a87a0b6a824b56c9996a8b4354de8e48ff71e3ec5a91d9398a61bfe77cc3",
+      "code": 0
+    },
+    "w2-M1-04": {
+      "start": "2026-12-21T09:51:29+07:00",
+      "end": "2026-12-21T09:51:59+07:00",
+      "sha256": "2a4b068a145e12e7639752506d7d8981b3806ae41996663f31bf6f6107e273c9",
+      "uart_sha256": "fa76d886b8ee783c98343b8ee80213d46283046b6fef4ce3c20add4099470ca9",
+      "code": 0
+    },
+    "w2-M4-04": {
+      "start": "2026-12-21T09:52:04+07:00",
+      "end": "2026-12-21T09:52:35+07:00",
+      "sha256": "f313c2bd1345ff393377577fba65fa08273996a46c63d719897604a30a3ea2fe",
+      "uart_sha256": "0fe3eab3257446df7450725f69030d71a57fb5361cc4554f8afa5db01206fa0a",
+      "code": 0
+    },
+    "ext-M3-04": {
+      "start": "2026-12-21T09:52:39+07:00",
+      "end": "2026-12-21T09:53:00+07:00",
+      "sha256": "f7b8be3354b24148fac5b6accb7a72864ce855e057f02afdcab010d0571ad3ae",
+      "uart_sha256": "7d1f74a7f1314ccf312a1ebe59ca8db3b414f736b62a383611bcbad33080d62c",
+      "code": 0
+    },
+    "ext-M1-04": {
+      "start": "2026-12-21T09:53:05+07:00",
+      "end": "2026-12-21T09:53:13+07:00",
+      "sha256": "0931d57620d691036abe44097515c60f56dcf615035f44207a7dcc8cf5fa9b97",
+      "uart_sha256": "17ef84c6047714f7074d047d3105b2f454fe0897f09b4f749cb33448bb52cec1",
+      "code": 0
+    },
+    "w2-M2-04": {
+      "start": "2026-12-21T09:53:17+07:00",
+      "end": "2026-12-21T09:53:48+07:00",
+      "sha256": "eee53f7e14dc5e8feff1b5fc859e393f209616857d3dfdf5efe2966ce7e932cc",
+      "uart_sha256": "b49f067737551eec0aef036f793115f56efb14ac85f0bdf16ba7d7c223eed4f7",
+      "code": 0
+    },
+    "ext-M6-04": {
+      "start": "2026-12-21T09:53:53+07:00",
+      "end": "2026-12-21T09:54:14+07:00",
+      "sha256": "48acbd0e73f9714ef31c14f6c41678a045bf25e4c6fe826ccf4ccba4af5643f3",
+      "uart_sha256": "2bd75b4aaeb8eae2284d70fb9852071170bd88a2061028489aac1a0280eff0bf",
+      "code": 0
+    },
+    "ext-M0-04": {
+      "start": "2026-12-21T09:54:19+07:00",
+      "end": "2026-12-21T09:54:26+07:00",
+      "sha256": "ece34850f4add3bf13e25e2b228b87ceee5cb875df676c646475002d69b531fa",
+      "uart_sha256": "153fbccd1b618ffe72370d08601a97cc79eed2d95c9f1e6227839349c05990e3",
+      "code": 0
+    },
+    "w2-M6-04": {
+      "start": "2026-12-21T09:54:30+07:00",
+      "end": "2026-12-21T09:55:01+07:00",
+      "sha256": "7b65a4b20fc175f4376cbc2d3e961d7f7348d98bac8e27d1c50578d5935497ae",
+      "uart_sha256": "f6d6171d700501e4f02288ef89bd4f89898602b43c6077d08f4586b55b2098b9",
+      "code": 0
+    },
+    "w2-M6-05": {
+      "start": "2026-12-21T09:55:06+07:00",
+      "end": "2026-12-21T09:55:36+07:00",
+      "sha256": "439b7bd4f217ea1013c8adb57655d378cc5e390da1f81dfb9417617cd6d08b66",
+      "uart_sha256": "c222915f343a54725d323a064b415883718070d721e9f3a1b37d88de2b97c7c4",
+      "code": 0
+    },
+    "ext-M2-05": {
+      "start": "2026-12-21T09:55:41+07:00",
+      "end": "2026-12-21T09:55:50+07:00",
+      "sha256": "89337cfb724da09c3fd6806ac7f9813553933c40e7f329a6caa40119576fff1c",
+      "uart_sha256": "1654af1b8947822f4470ce6d7e1bcf58519c7f43f8c8a4f006d2cbce46a985b6",
+      "code": 0
+    },
+    "ext-M6-05": {
+      "start": "2026-12-21T09:55:55+07:00",
+      "end": "2026-12-21T09:56:16+07:00",
+      "sha256": "3c9ab56d69aa8edb1f4e56c8baf09f5ec9713a5b751393dca4032570d988cb90",
+      "uart_sha256": "f254a41a057cc132c703247d22f17acac592a157e7c657dc7bc5b26b5b016b28",
+      "code": 0
+    },
+    "w2-M0-05": {
+      "start": "2026-12-21T09:56:20+07:00",
+      "end": "2026-12-21T09:56:51+07:00",
+      "sha256": "c2da5d9713935ab089c29c53d0f15515aede52be00dba8760e537037f9654360",
+      "uart_sha256": "7a4790c2521258806ad8c68fe6669abaa6d9e3ad7c540b6d973c7a3c51a5cab8",
+      "code": 0
+    },
+    "ext-M1-05": {
+      "start": "2026-12-21T09:56:56+07:00",
+      "end": "2026-12-21T09:57:04+07:00",
+      "sha256": "4b1a38141ccf486a70492a081a09ba973e49e4d22147afa610ac69f7c2a0fbcd",
+      "uart_sha256": "0dd31b45427b6f6bf91768753e8dc038b3e5e97bd067b64a99aa78c431799194",
+      "code": 0
+    },
+    "ext-M0-05": {
+      "start": "2026-12-21T09:57:08+07:00",
+      "end": "2026-12-21T09:57:15+07:00",
+      "sha256": "9539df04f744cfd15d0be9cda700137de081e2dcdfcc931be2a5cdc78ae2e748",
+      "uart_sha256": "c4bece7f1eb77f89fecdd3b312e82e24636f80d1b6f344d0d5f1bfc281cf56c4",
+      "code": 0
+    },
+    "ext-M3-05": {
+      "start": "2026-12-21T09:57:20+07:00",
+      "end": "2026-12-21T09:57:41+07:00",
+      "sha256": "b3e257343c72f17b5df8585aaf29f7b3aa85119f00caef748cb49c127966c971",
+      "uart_sha256": "e29a84b45ca7f90719021a9985da848a54c9bce34268b62dff8d9a1babc9149a",
+      "code": 0
+    },
+    "w2-M3-05": {
+      "start": "2026-12-21T09:57:45+07:00",
+      "end": "2026-12-21T09:58:16+07:00",
+      "sha256": "1c2a5ee5717cd66bd4cf4ba72e0e3bc2a5dd415548dd69966e9189c9f6cd1e8a",
+      "uart_sha256": "4767c633a4bfb8d799932f0b378ae022437ec09fbbfe9bf71a9964df07ad63b9",
+      "code": 0
+    },
+    "w2-M4-05": {
+      "start": "2026-12-21T09:58:21+07:00",
+      "end": "2026-12-21T09:58:52+07:00",
+      "sha256": "49a1e37252ff6cbaaaf3c9bc9d8204e9a02c1c7106a7a3d01acac21cc741caeb",
+      "uart_sha256": "27c645dcde6e3a75ce7b91db44ccbdcfe4649a3c3cb4081204f5f40151ec83e4",
+      "code": 0
+    },
+    "w2-M5-05": {
+      "start": "2026-12-21T09:58:56+07:00",
+      "end": "2026-12-21T09:59:27+07:00",
+      "sha256": "f0bc100ab43cd48e7e0b3a3966c78e12a59c7117e01c4bdd32820cebf334cd79",
+      "uart_sha256": "d778719f290d89ee3baa831af265e810d0e2b8afb6958ff6d559c2d99bf24020",
+      "code": 0
+    },
+    "ext-M5-05": {
+      "start": "2026-12-21T09:59:32+07:00",
+      "end": "2026-12-21T09:59:53+07:00",
+      "sha256": "d7454c1448de4562c3c665d9107a03cfde3fb037212f47b099c17c3e8b4cf75a",
+      "uart_sha256": "c00dae85c82ece1c80e3c9d5d3e35aff1b94ef2d5fd3f87b852fdeeb26b2a191",
+      "code": 0
+    },
+    "w2-M1-05": {
+      "start": "2026-12-21T09:59:57+07:00",
+      "end": "2026-12-21T10:00:28+07:00",
+      "sha256": "6470ac7a29ab0ac1b151b8fced3421b74663209bd28e15d9ac0747e5ff6cec91",
+      "uart_sha256": "64d21dcffe18d63a6c7e861633fde8deb61012996df553d54433e92d28e2ee77",
+      "code": 0
+    },
+    "w2-M2-05": {
+      "start": "2026-12-21T10:00:33+07:00",
+      "end": "2026-12-21T10:01:03+07:00",
+      "sha256": "10890d0a22f3ad88bff36b9229e748bf9c55ecd796776f863f403d4476dc7578",
+      "uart_sha256": "8976de5f91622834d7f7753d79d34a93e71609877c79f97da7f7ab9e352a3217",
+      "code": 0
+    },
+    "ext-M4-05": {
+      "start": "2026-12-21T10:01:08+07:00",
+      "end": "2026-12-21T10:01:29+07:00",
+      "sha256": "e9cbe0b9742e47a205d670b28e30b9ee1896f426884dfb73ec60649d3c1d1f1d",
+      "uart_sha256": "dbb0b7f9c74e9ab5ca2c918d27c10e475b8b4858f9b02b81f11bf83d313bb240",
+      "code": 0
+    }
+  },
+  "idf_revision": "fff9895c82d744c7237be8847347bdd1b07c6643",
+  "restore": {
+    "start": "2026-12-21T10:01:33+07:00",
+    "end": "2026-12-21T10:01:48+07:00",
+    "sha256": "02a93c264e3bce882c0a70c2c7cff95e60022de0ffeb1ad564685c7f4bce792d",
+    "uart_sha256": "4bc11d036195bd5beb831c35fe88eeec7306a5c026b0b1c633161a4245f0543b",
+    "code": 0
+  }
+}

@@ -1,0 +1,130 @@
+ÙπÅ3)ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x2a (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x14f0
+load:0x403c8700,len:0xde4
+load:0x403cb700,len:0x2f58
+entry 0x403c8904
+I (24) boot: ESP-IDF v6.1 2nd stage bootloader
+I (25) boot: compile time Dec 19 2026 11:57:10
+I (25) boot: Multicore bootloader
+I (25) boot: chip revision: v0.2
+I (28) boot: efuse block revision: v1.4
+I (31) boot.esp32s3: Boot SPI Speed : 80MHz
+I (35) boot.esp32s3: SPI Mode       : DIO
+I (39) boot.esp32s3: SPI Flash Size : 16MB
+I (43) boot: Enabling RNG early entropy source...
+I (47) boot: Partition Table:
+I (50) boot: ## Label            Usage          Type ST Offset   Length
+I (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+I (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+I (69) boot:  2 factory          factory app      00 00 00010000 00100000
+I (76) boot: End of partition table
+I (79) esp_image: segment 0: paddr=00010020 vaddr=3c020020 size=08f94h ( 36756) map
+I (93) esp_image: segment 1: paddr=00018fbc vaddr=3fc90500 size=0338ch ( 13196) load
+I (97) esp_image: segment 2: paddr=0001c350 vaddr=40374000 size=03cc8h ( 15560) load
+I (105) esp_image: segment 3: paddr=00020020 vaddr=42000020 size=12a64h ( 76388) map
+I (123) esp_image: segment 4: paddr=00032a8c vaddr=40377cc8 size=08788h ( 34696) load
+I (131) esp_image: segment 5: paddr=0003b21c vaddr=50000000 size=00024h (    36) load
+I (137) boot: Loaded app from partition at offset 0x10000
+I (137) boot: Disabling RNG early entropy source...
+I (149) octal_psram: vendor id    : 0x0d (AP)
+I (149) octal_psram: dev id       : 0x02 (generation 3)
+I (149) octal_psram: density      : 0x03 (64 Mbit)
+I (151) octal_psram: good-die     : 0x01 (Pass)
+I (155) octal_psram: Latency      : 0x01 (Fixed)
+I (160) octal_psram: VCC          : 0x01 (3V)
+I (164) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (169) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (173) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (178) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (183) octal_psram: DriveStrength: 0x00 (1/1)
+I (187) MSPI Timing: Enter psram timing tuning
+I (192) esp_psram: Found 8MB PSRAM device
+I (195) esp_psram: Speed: 80MHz
+I (198) cpu_start: Multicore app
+I (608) esp_psram: SPI SRAM memory test OK
+I (616) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (617) cpu_start: Pro cpu start user code
+I (617) cpu_start: cpu freq: 240000000 Hz
+I (618) app_init: Application information:
+I (622) app_init: Project name:     os-btl
+I (626) app_init: App version:      2f65cc4-dirty
+I (630) app_init: Compile time:     Dec 21 2026 09:27:29
+I (635) app_init: ELF file SHA256:  5be52934f...
+I (640) app_init: ESP-IDF:          v6.1
+I (643) efuse_init: Min chip rev:     v0.0
+I (647) efuse_init: Max chip rev:     v0.99 
+I (651) efuse_init: Chip rev:         v0.2
+I (655) heap_init: Initializing. RAM available for dynamic allocation:
+I (661) heap_init: At 3FC96640 len 000530D0 (332 KiB): RAM
+I (666) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (672) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (677) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM
+I (682) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (689) spi_flash: detected chip: boya
+I (692) spi_flash: flash io: dio
+I (695) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (701) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (708) main_task: Started on CPU0
+I (711) main_task: Calling app_main()
+BOOT,mode=M4,idf=v6.1,kernel=V10.5.1,cores=2,tick_hz=1000,tcb=120,psram=8388608,sensor=chip
+KERNEL,metadata=2992,pool_bytes=4096
+BENCH,op=alloc_free,bytes=32,n=10000,p50=2677,p99=3716,max=8585
+BENCH,op=alloc_free,bytes=128,n=10000,p50=2699,p99=3819,max=3924
+BENCH,op=alloc_free,bytes=256,n=10000,p50=2699,p99=3825,max=3930
+BENCH,op=alloc_free,bytes=512,n=10000,p50=2699,p99=3825,max=3930
+BENCH,op=alloc_free,bytes=1024,n=10000,p50=2699,p99=3825,max=3930
+BENCH,op=queue_pair,bytes=256,n=10000,p50=3106,p99=4335,max=8017
+CHECK,objects=PASS,child_domain=1,before=4224,held=5328,after=4224
+T04,xQueueCreate=NULL,quota_delta=1,largest_sram=31744,result=PASS
+T24,timeout_ticks=20,result=PASS
+T27,delete_blocked=PASS
+MEMTOP,task=quota-probe,domain=A,state=Blocked,reason=MEMWAIT_QUOTA
+CHECK,cross_core_cycles=100,owner_refund=PASS
+POOL,initial=1,peak=16,fallbacks=1,final=1
+CHECK,reserve=PASS,fallback=PASS
+I (1481) temperature_sensor: Range [-10¬∞C ~ 80¬∞C], error < 1¬∞C
+INVENTORY,sram_free=368348,psram_free=8386188,frame_bytes=524288,frames=144,period_ms=200
+BURST,queues=36,denials=1,sram_free=60708,largest=31744
+FRAME,processed=1,elapsed_ms=347,sram_free=60708,psram_free=7861896,temp=32.2,samples=35,on_time=35,limit=7864320,used=524288,waits=0,producer=OTHER
+FRAME,processed=8,elapsed_ms=1747,sram_free=60708,psram_free=7861896,temp=32.2,samples=175,on_time=175,limit=7864320,used=524288,waits=0,producer=OTHER
+TASK,name=sobel-A,domain=A,state=Running,prio=4,base=4,reason=-
+TASK,name=IDLE0,domain=SYSTEM,state=Ready,prio=0,base=0,reason=-
+TASK,name=IDLE1,domain=SYSTEM,state=Ready,prio=0,base=0,reason=-
+TASK,name=main,domain=SYSTEM,state=Blocked,prio=1,base=1,reason=-
+TASK,name=frames-A,domain=A,state=Blocked,prio=4,base=4,reason=-
+TASK,name=telemetry-B,domain=B,state=Blocked,prio=6,base=6,reason=-
+TASK,name=ipc1,domain=SYSTEM,state=Suspended,prio=24,base=24,reason=-
+TASK,name=Tmr Svc,domain=SYSTEM,state=Blocked,prio=1,base=1,reason=-
+TASK,name=ipc0,domain=SYSTEM,state=Suspended,prio=24,base=24,reason=-
+DOMAIN,id=A,bank=SRAM,used=310176,limit=311296,peak=310176,quota=1,no_block=0,waits=0,wait_ticks=0
+DOMAIN,id=B,bank=SRAM,used=4096,limit=24576,peak=4096,quota=0,no_block=0,waits=0,wait_ticks=0
+DOMAIN,id=SYSTEM,bank=SRAM,used=24488,free=60708,largest=31744
+DOMAIN,id=A,bank=PSRAM,used=1048576,limit=7864320,peak=1048576,quota=0,no_block=0,waits=0,wait_ticks=0
+DOMAIN,id=B,bank=PSRAM,used=0,limit=7864320,peak=0,quota=0,no_block=0,waits=0,wait_ticks=0
+DOMAIN,id=SYSTEM,bank=PSRAM,used=112,free=7337604,largest=7208960
+FRAME,processed=16,elapsed_ms=3347,sram_free=60708,psram_free=7861896,temp=32.2,samples=335,on_time=335,limit=7864320,used=524288,waits=0,producer=OTHER
+FRAME,processed=24,elapsed_ms=4947,sram_free=60708,psram_free=7861896,temp=32.2,samples=495,on_time=495,limit=7864320,used=524288,waits=0,producer=OTHER
+FRAME,processed=32,elapsed_ms=10822,sram_free=60708,psram_free=521808,temp=31.2,samples=1083,on_time=1083,limit=7864320,used=7864320,waits=3,producer=MEMWAIT_QUOTA
+FRAME,processed=40,elapsed_ms=14233,sram_free=60708,psram_free=521808,temp=31.2,samples=1424,on_time=1424,limit=7864320,used=7864320,waits=11,producer=MEMWAIT_QUOTA
+FRAME,processed=48,elapsed_ms=15243,sram_free=60708,psram_free=521808,temp=32.2,samples=1525,on_time=1525,limit=7864320,used=7864320,waits=19,producer=MEMWAIT_QUOTA
+FRAME,processed=56,elapsed_ms=16253,sram_free=60708,psram_free=521808,temp=32.2,samples=1626,on_time=1626,limit=7864320,used=7864320,waits=27,producer=MEMWAIT_QUOTA
+FRAME,processed=64,elapsed_ms=17263,sram_free=60708,psram_free=521808,temp=32.2,samples=1727,on_time=1727,limit=7864320,used=7864320,waits=35,producer=MEMWAIT_QUOTA
+FRAME,processed=72,elapsed_ms=18273,sram_free=60708,psram_free=521808,temp=32.2,samples=1828,on_time=1828,limit=7864320,used=7864320,waits=43,producer=MEMWAIT_QUOTA
+FRAME,processed=80,elapsed_ms=19283,sram_free=60708,psram_free=521808,temp=32.2,samples=1929,on_time=1929,limit=7864320,used=7864320,waits=51,producer=MEMWAIT_QUOTA
+FRAME,processed=88,elapsed_ms=20290,sram_free=60708,psram_free=1046100,temp=32.2,samples=2029,on_time=2029,limit=7864320,used=7340032,waits=54,producer=OTHER
+FRAME,processed=96,elapsed_ms=21289,sram_free=60708,psram_free=2618976,temp=32.2,samples=2129,on_time=2129,limit=7864320,used=5767168,waits=54,producer=OTHER
+FRAME,processed=104,elapsed_ms=22289,sram_free=60708,psram_free=4191852,temp=32.2,samples=2229,on_time=2229,limit=7864320,used=4194304,waits=54,producer=OTHER
+FRAME,processed=112,elapsed_ms=23288,sram_free=60708,psram_free=5764728,temp=32.2,samples=2329,on_time=2329,limit=7864320,used=2621440,waits=54,producer=OTHER
+FRAME,processed=120,elapsed_ms=24288,sram_free=60708,psram_free=7337604,temp=32.2,samples=2429,on_time=2429,limit=7864320,used=1048576,waits=54,producer=OTHER
+FRAME,processed=128,elapsed_ms=25747,sram_free=60708,psram_free=7861896,temp=32.2,samples=2575,on_time=2575,limit=7864320,used=524288,waits=54,producer=OTHER
+FRAME,processed=136,elapsed_ms=27347,sram_free=60708,psram_free=7861896,temp=32.2,samples=2735,on_time=2735,limit=7864320,used=524288,waits=54,producer=OTHER
+FRAME,processed=144,elapsed_ms=28947,sram_free=60708,psram_free=7861896,temp=32.2,samples=2895,on_time=2895,limit=7864320,used=524288,waits=54,producer=OTHER
+ACCOUNT,sram_peak=310176,psram_peak=7864320,quota_sram=1,quota_psram=54,waits=54,wait_ticks=9469,timeouts=0,grow=0,shrink=0,limit_final=7864320,pending=0,live=0
+IMAGE,submitted=144,processed=144,dropped=0,elapsed_us=28950850,fps=4.97,checksum=81eae2c3,sram_low=60708,psram_low=521808
+W2,period_ms=200,slow_ms=600,wait_ms=1000,processed=144,dropped=0,blocked_ticks=9471,age_mean=2273,age_max=6452,backlog_max=14,recovery_ticks=10432
+TEMP,samples=2896,delivered=2896,on_time=2896,worst_ticks=0,pool_hits=2896,alloc_errors=0,sensor_errors=0,last_c=32.2
+END,PASS

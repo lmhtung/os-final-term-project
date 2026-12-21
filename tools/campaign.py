@@ -1,6 +1,6 @@
 """Build, run and judge a whole measurement series with one command.
 
-Board:  python tools/campaign.py results/board-01 --port COM7
+Board:  python tools/campaign.py results/board-new --port COM7
 QEMU:   python tools/campaign.py results/qemu --qemu qemu-system-xtensa
 
 Run it from an activated ESP-IDF environment. The order of the modes is shuffled in every
@@ -152,7 +152,7 @@ def report(out, manifest):
     for row in judge(runs, manifest["target"] == "board"):
         lines.append("| " + " | ".join(row) + " |")
     text = "\n".join(lines) + "\n"
-    (out / "VERDICT.md").write_text(text, encoding="utf-8")
+    (out / "VERDICT.md").write_bytes(text.encode("utf-8"))
     print(text)
 
 

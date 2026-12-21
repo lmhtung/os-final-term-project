@@ -2,14 +2,14 @@
 
 [Trang chính](../README.md) · [Phần mở rộng](04-mo-rong-kernel.md) · [Kiểm chứng kernel](05-kiem-chung-kernel.md)
 
-**Trạng thái.** Quy trình và ngưỡng trong trang này được chốt ngày 2026-12-19, **trước** khi có lượt đo nào của phiên bản kernel hiện tại trên bo. Cả script lẫn ngưỡng đã chạy thử trên QEMU. Các ngưỡng hành vi được đặt sau khi đã thấy các lượt thử trên QEMU, nên loạt đo trên bo mới là phép thử thật của chúng. Phần nạp firmware và đọc UART mới được thử bằng cổng nối tiếp giả, vì máy viết script không có bo.
+**Kết quả trên bo.** [Loạt đo chính](../results/board-01/VERDICT.md) đã hoàn tất 70/70 lượt và đạt 12/13 tiêu chí. [Bảng dữ liệu](../results/board-01/measurements.csv) cho thấy M3 và M4 xử lý 95/96 ảnh nên B4 không đạt. Dùng thư mục mới như `board-new` để đo lại. Thư mục `board-01` chứa dữ liệu đã công bố.
 
 ## 1. Chạy cả loạt bằng một lệnh
 
 Cắm bo vào cổng UART, đóng IDF Monitor và trang web demo, mở PowerShell của ESP-IDF rồi chạy:
 
 ```powershell
-python tools\campaign.py results\board-01 --port COM7
+python tools\campaign.py results\board-new --port COM7
 ```
 
 Lệnh này build 14 firmware (7 mode × 2 tải), kiểm tra từng bản bằng `verify_kernel.py`, rồi nạp và đo 70 lượt. Kết quả gồm một log cho mỗi lượt, `manifest.json` và `VERDICT.md`.
@@ -30,7 +30,7 @@ python tools\campaign.py results\board-thu --port COM7 --suites ext --modes 0 5 
 Nếu cả hai lượt đạt, đo 35 lượt của tải `ext`:
 
 ```powershell
-python tools\campaign.py results\board-01 --port COM7 --suites ext
+python tools\campaign.py results\board-new --port COM7 --suites ext
 ```
 
 Loạt rút gọn này bỏ tải `w2`, nên B5, B6 và C5 sẽ ghi `NOT ENOUGH DATA`. Trong báo cáo, dùng số W2 của QEMU và ghi rõ nguồn.
@@ -91,8 +91,8 @@ Cận xa của khoảng tin cậy 95% phải nằm trong ngưỡng, không chỉ
    python tools\stats_runs.py results\board-01\w2-*.txt
    ```
 
-3. Thay các bảng trong [BUILD_VERIFICATION](../BUILD_VERIFICATION.md). Số cũ thuộc phiên bản kernel trước, không trộn với số mới.
-4. Đưa cả thư mục `results\board-01` vào repo, gồm cả lượt hỏng nếu có.
+3. So sánh với [kết quả đã công bố](../BUILD_VERIFICATION.md). Tách riêng từng loạt đo.
+4. Đưa thư mục kết quả của loạt mới vào repo, gồm cả lượt hỏng nếu có.
 
 ## 5. Hai phép thử riêng
 
@@ -105,4 +105,4 @@ python tools\capture_serial.py --reset --port COM7 --seconds 900 --out build\str
 python tools\check_run.py build\stress-01.log
 ```
 
-**Watchpoint quanh pool.** Dùng `idf.py menuconfig` trên một thư mục build riêng để bật bộ kiểm thử mở rộng, `CONFIG_FREERTOS_MEMDOM_GUARD` và `CONFIG_MEMDOM_GUARD_TRIP`. Firmware cố ý ghi một byte ra ngoài pool, và bo phải dừng với `Watchpoint 1 triggered`. Phép thử này đã đạt trên QEMU, chưa thử trên chip.
+**Watchpoint quanh pool.** Dùng `idf.py menuconfig` trên một thư mục build riêng để bật bộ kiểm thử mở rộng, `CONFIG_FREERTOS_MEMDOM_GUARD` và `CONFIG_MEMDOM_GUARD_TRIP`. Firmware cố ý ghi một byte ra ngoài pool, và bo phải dừng với `Watchpoint 1 triggered`. [Nhật ký trên chip](../results/board-tests/guard.uart) xác nhận điểm giám sát số 1 đã kích hoạt.

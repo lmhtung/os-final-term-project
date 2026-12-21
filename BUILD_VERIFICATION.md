@@ -1,8 +1,29 @@
 # Kiểm chứng kernel và kết quả trên ESP32-S3 N16R8
 
-**[Thực nghiệm M6 trên ESP32-S3](results/M6-UART/)** · Trong 5 cặp đo đảo ngược ưu tiên, H chờ 338 ms ở M5 và 38 ms ở M6 khi tác vụ trung gian chiếm CPU 300 ms. [Báo cáo có M6](report/main-1-M6.pdf) · [Số liệu từng lượt](results/M6-UART/ket-qua.csv).
+[Báo cáo đo trên bo](report/main-1-M6.pdf) · [Dữ liệu 70 lượt](results/board-01/measurements.csv) · [Kết quả theo tiêu chí](results/board-01/VERDICT.md)
 
-> Các bảng dưới đây đo trên bo với phiên bản kernel **trước** [phần mở rộng](docs/04-mo-rong-kernel.md). Phần mở rộng đổi đường tính phí, số bản ghi của mỗi miền và thêm M6. Chi phí chu kỳ và dung lượng cần đo lại trên bo. Kết quả đúng hoặc sai trên QEMU nằm trong trang đó.
+## Kết quả trên ESP32-S3 N16R8
+
+Nhóm dùng ESP-IDF v6.1, FreeRTOS V10.5.1, hai lõi 240 MHz, tick 1 ms và 8 MiB PSRAM Octal. Mỗi cấu hình chạy 5 lần trên mỗi tải. Ảnh do phần mềm tạo. Tác vụ nhiệt độ đọc cảm biến trong chip mỗi 10 ms. Số ảnh dưới đây giống nhau trong cả 5 lần đo của mỗi tổ hợp.
+
+| Cấu hình | Đợt 96 ảnh | Bên nhận chậm, 144 ảnh | H chờ khi M chiếm CPU 300 ms |
+|---|---:|---:|---:|
+| M0–M2 | 17/96 | 126/144 | Không áp dụng |
+| M3–M4 | 95/96 | 144/144 | 338 ms |
+| M5 | 96/96 | 144/144 | 338 ms |
+| M6 | 96/96 | 144/144 | 38 ms |
+
+Cả 70 lượt đều có log hợp lệ. **12/13 tiêu chí đạt**. B4 yêu cầu M3–M6 xử lý đủ 96 ảnh ở mọi lượt. M3 và M4 đều ghi nhận một lần chờ quá hạn mỗi lượt. Trong tải có bên nhận chậm, M5 chờ khoảng 12,25 giây so với 9,47 giây ở M4. Hai cấu hình cùng xử lý đủ 144 ảnh.
+
+Trong cả hai tải ảnh, B chuyển đúng hạn 129.129/129.129 mẫu. Phép thử HOARD đánh giá riêng khả năng xin SRAM. Khi SYSTEM chiếm SRAM, B thất bại 150/150 lần ở từng cấu hình M0–M3 và 0/150 lần ở M4–M6.
+
+[Kiểm thử bổ sung](results/board-tests/) ghi nhận cả 16 bản cài lỗi báo thất bại. Hai ca 3 và 14 chỉ báo lỗi ở bước khởi động. T26 không mất lần đánh thức nào trong 100.000 vòng. Điểm giám sát số 1 phát hiện lần ghi vượt vùng dự trữ.
+
+[Thống kê ext](results/board-01/ext-stats.md) · [Thống kê W2](results/board-01/w2-stats.md) · [Cách chạy](docs/07-lenh-chay.md)
+
+## Số liệu lưu trữ của phiên bản trước
+
+> Các bảng dưới đây lưu số liệu của phiên bản trước M6. Kết quả của phiên bản hiện tại nằm ở đầu trang.
 
 ## Thiết kế phép đo
 

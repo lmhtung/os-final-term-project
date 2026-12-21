@@ -1,0 +1,9 @@
+\unnumchapter{MỞ ĐẦU}
+
+Một vi điều khiển hiện đại thường chạy nhiều công việc cùng lúc trên một lượng RAM nhỏ. Camera cần những bộ đệm lớn, mạng cần hàng đợi, còn tác vụ giám sát chỉ cần vài trăm byte nhưng phải có đúng lúc. Hệ điều hành thời gian thực như FreeRTOS đã trả lời tốt câu hỏi tác vụ nào được dùng CPU. Câu hỏi tác vụ nào được dùng bộ nhớ thì gần như bỏ ngỏ: ai xin trước được trước, hết thì trả về \code{NULL}. Một tác vụ có độ ưu tiên cao nhất hệ thống vẫn có thể thất bại chỉ vì một tác vụ khác đã lấy hết RAM.
+
+Đề tài \emph{“Thiết kế bộ quản lý bộ nhớ thích nghi theo nhóm tác vụ tích hợp vào FreeRTOS trên ESP32-S3”} đưa câu hỏi đó vào bên trong nhân. Mỗi tác vụ mang theo một \emph{miền bộ nhớ} ghi trong khối điều khiển tác vụ (TCB). Mọi đối tượng tạo bằng API chuẩn của FreeRTOS đều được tính phí vào miền đó ngay tại cổng cấp phát của nhân. Khi miền hết ngân sách, tác vụ có thể ngủ trong danh sách chờ của bộ lập lịch cho tới khi có bộ nhớ được trả, thay vì nhận lỗi. Nhóm tác vụ quan trọng có một vùng dự trữ mà không nhóm nào khác lấy được.
+
+Nhóm chạy 70 lượt trên một bo ESP32-S3 N16R8. Bảy cấu hình M0--M6 lần lượt bổ sung ghi sổ, hạn mức, chờ bộ nhớ, dự trữ, trần thích nghi và kế thừa ưu tiên. Mỗi cấu hình chạy 5 lần với đợt 96 ảnh và 5 lần với tải 144 ảnh có bên nhận chậm. Bộ lọc Sobel xử lý ảnh tổng hợp. Tác vụ quan trọng đọc cảm biến nhiệt trong chip mỗi 10 ms.
+
+Khi A chiếm SRAM, số lần B thất bại giảm từ 150/150 ở M0 xuống 0/150 ở M2. Nếu SYSTEM chiếm SRAM, B cần thêm vùng dự trữ của M4. Trong phép thử đảo ngược ưu tiên, M6 giảm thời gian chờ trung vị của H từ 338 xuống 38 ms. Tuy vậy, M3 và M4 vẫn có lượt bỏ ảnh khi hết thời gian chờ. Báo cáo tách kết quả bảo vệ B, khả năng xử lý đủ ảnh và chi phí của từng cơ chế.

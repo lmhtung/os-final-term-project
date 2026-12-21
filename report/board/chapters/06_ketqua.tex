@@ -1,0 +1,196 @@
+\chapter{KẾT QUẢ VÀ THẢO LUẬN}
+\label{chap:ketqua}
+
+\section{Các tải thí nghiệm}
+
+\begin{itemize}
+\item \textbf{Đợt ảnh dồn dập.} A tạo 36--38 hàng đợi để chiếm SRAM, rồi xin liên tiếp 96 bộ đệm ảnh, mỗi bộ đệm 512 KiB PSRAM. Một tác vụ khác của A lọc Sobel từng ảnh rồi trả bộ đệm. B lấy mẫu nhiệt độ mỗi 10 ms.
+\item \textbf{Bên nhận chậm rồi hồi phục.} 144 ảnh, mỗi ảnh cách nhau 200 ms. Từ ảnh 24 đến ảnh 35, bên nhận chậm thêm 600 ms mỗi ảnh. A chờ bộ nhớ tối đa 1.000 ms.
+\item \textbf{Chiếm hết SRAM.} Một tác vụ của A, hoặc của SYSTEM, lấy toàn bộ SRAM lấy được và giữ 300 ms. Trong lúc đó B tạo một hàng đợi và xin một khối 256 byte mỗi 10 ms.
+\item \textbf{Đảo ngược ưu tiên.} Tác vụ ưu tiên thấp giữ hết ngân sách, tác vụ ưu tiên cao phải chờ, và một tác vụ ưu tiên trung bình chiếm CPU 300 tick.
+\end{itemize}
+
+B0 kiểm tra tính hợp lệ của 70 lượt. B1--B7 kiểm tra hành vi trong từng lượt. C1--C4 dùng cận bất lợi của khoảng tin cậy 95\% cho chênh lệch trung bình, lấy mẫu lại 10.000 lần. C5 yêu cầu B đúng hạn ít nhất 99\% trong từng lượt M3--M6 ở cả hai tải. Nhóm giữ nguyên ngưỡng trong \code{tools/criteria.py}.
+
+\section{RQ1: Phí có được tính đúng chủ?}
+
+Trong 30 lượt \code{ext} của M1--M6, mọi ca kiểm tra danh tính và hoàn phí áp dụng cho từng cấu hình đều đạt. Khi tác vụ tự xóa, Idle có thể là bên giải phóng ngăn xếp. Nhân vẫn phải hoàn phí cho miền sở hữu khối nhớ.
+
+Ví dụ ở \code{ext-M6-01}, sổ phí của A tăng từ 4.224 byte lên 5.328 byte trong khi giữ các đối tượng thử nghiệm. Sau khi xóa các đối tượng, con số trở về đúng 4.224 byte. Bản ghi gắn chủ sở hữu với khối nhớ suốt vòng đời cấp phát.
+
+\answer{RQ1}{Có, với mọi đối tượng đi qua API chuẩn của FreeRTOS và họ \code{WithCaps}. Phí về đúng chủ kể cả khi người tạo, người dùng và người trả khác nhau. Phần gọi thẳng \code{malloc()} hay \code{heap\_caps\_malloc()} vẫn nằm ngoài sổ.}
+
+\section{RQ2: B còn cấp phát được không khi SRAM bị chiếm hết?}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{A chiếm SRAM} & \textbf{SYSTEM chiếm SRAM} & \textbf{Đối chứng} \\
+\midrule
+\rows{hoard}
+\bottomrule
+\end{tabular}
+\caption[Số lần B cấp phát thất bại khi SRAM bị chiếm hết]{Số chu kỳ B cấp phát thất bại trên tổng số chu kỳ, cộng qua 5 lượt trên ESP32-S3. Ở cột đối chứng, SYSTEM cũng chiếm hết SRAM nhưng B dùng bộ nhớ tĩnh có sẵn.}
+\label{tab:hoard}
+\end{table}
+
+\Cref{tab:hoard} cho thấy hai tình huống mà cùng một tác vụ B gặp phải. Khi A chiếm SRAM, hạn mức 304 KiB của A từ M2 chừa chỗ cho B. Khi SYSTEM chiếm SRAM, hạn mức của A không còn tác dụng vì SYSTEM được miễn hạn mức. Từ M4, B vẫn lấy được khối từ vùng dự trữ riêng. Trong phép đối chứng, B dùng bộ nhớ tĩnh và không phụ thuộc vào việc cấp phát khi heap đã cạn.
+
+\answer{RQ2}{M0 và M1 không bảo vệ được B khi A chiếm SRAM. M2 và M3 bảo vệ được B trước A. Từ M4, B còn được bảo vệ trước SYSTEM trong giới hạn 16 khối, mỗi khối tối đa 256 byte.}
+
+\section{RQ3: Chờ trong bộ lập lịch thay đổi điều gì?}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/frames.pdf}
+\caption[Tỉ lệ ảnh được xử lý ở hai tải]{Tỉ lệ ảnh được xử lý ở hai tải trên ESP32-S3, trung bình 5 lượt (\%). Vạch dọc chỉ khoảng nhỏ nhất đến lớn nhất. Cột xanh lá biểu thị các cấu hình luôn xử lý đủ ảnh.}
+\label{fig:frames}
+\end{figure}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Ảnh xử lý} & \textbf{Thời gian (s)} & \textbf{Ảnh/giây} & \textbf{B đúng hạn} & \textbf{Số lần A chờ} \\
+\midrule
+\rows{board}
+\bottomrule
+\end{tabular}
+\caption[Đợt 96 ảnh trên bo ESP32-S3]{Đợt 96 ảnh trên ESP32-S3. Số ảnh và số lần chờ ghi theo khoảng, thời gian và tốc độ ghi trung vị. Cột B cộng số mẫu của cả 5 lượt.}
+\label{tab:board}
+\end{table}
+
+Ở M0--M2, tác vụ sinh ảnh bỏ yêu cầu ngay khi hết chỗ. M0 kết thúc sớm vì chỉ xử lý 17 ảnh mỗi lượt. Từ M3, tác vụ được chờ tối đa 200 ms mỗi lần xin bộ đệm. Trong cả 5 lượt, M3 và M4 đều xử lý 95/96 ảnh và ghi nhận một lần chờ quá hạn mỗi lượt. M5 và M6 xử lý đủ 96/96 ảnh trong cả 5 lượt. Như vậy B4 không đạt dù tỷ lệ hoàn thành tăng mạnh.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\setlength{\tabcolsep}{4.5pt}\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Ảnh xử lý} & \textbf{Ảnh bỏ} & \textbf{A chờ (s)} & \textbf{Ảnh trễ nhất (s)} & \textbf{Hồi phục (ms)} \\
+\midrule
+\rows{w2}
+\bottomrule
+\end{tabular}
+\caption[Tải bên nhận chậm rồi hồi phục]{Bên nhận chậm rồi hồi phục trên ESP32-S3. Khoảng đo qua 5 lượt. Thời gian hồi phục tính từ khi kết thúc đợt nhận chậm đến khi tuổi ảnh giảm về tối đa 400 ms.}
+\label{tab:w2}
+\end{table}
+
+Tuổi ảnh tính từ lịch chụp dự kiến nên bao gồm cả thời gian chờ bộ nhớ. Khi bên nhận chậm, ảnh xếp hàng lâu hơn. M0 bỏ 18 ảnh mỗi lượt. M4 chờ 9,47 giây và M5 chờ 12,25 giây. Đó là tổng thời gian tác vụ sinh ảnh bị chặn trong một lượt, khác với thời gian hồi phục ở cột cuối.
+
+Ví dụ, ở lượt đầu, M0 nhận 126/144 ảnh và hồi phục sau 4,441 giây. M4 xử lý đủ 144 ảnh nhưng mất 10,432 giây để hồi phục. Các ảnh tồn đọng tiếp tục được xử lý ngay cả khi bên nhận đã trở lại tốc độ bình thường.
+
+Với ứng dụng giám sát cần khung hình mới nhất, chấp nhận bỏ bớt ảnh có thể giúp giảm độ trễ. Với ứng dụng lưu trữ cần đủ ảnh, cơ chế chờ cho phép giữ lại dữ liệu khi bên nhận tạm thời chậm đi.
+
+\answer{RQ3}{Cơ chế chờ giúp giữ lại nhiều ảnh hơn. Với tải có bên nhận chậm, M3--M6 xử lý 144 ảnh trên tổng số 144. Ứng dụng cần cân nhắc giữa số ảnh giữ được và thời gian chờ của tác vụ sinh ảnh.}
+
+\clearpage
+\section{RQ4: Trần thích nghi và kế thừa ưu tiên}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.90\linewidth]{figures/psram.pdf}
+\caption[Trần và lượng PSRAM của miền A trên bo]{Trần và lượng PSRAM miền A đang giữ trong đợt 96 ảnh, lượt đầu của M4 và M5 trên ESP32-S3. Nét đứt là hạn mức, nét liền là lượng đang giữ.}
+\label{fig:psram}
+\end{figure}
+
+Ở ảnh thứ 8, A giữ 5,5 MiB ở M5 so với 7,5 MiB ở M4. Khi tải giảm, trần M5 hạ về 2 MiB. Ở tải dồn dập, M5 xử lý thêm một ảnh mỗi lượt. Ở tải W2, cả hai xử lý đủ 144 ảnh, nhưng A chờ 12,25 giây ở M5 so với 9,47 giây ở M4.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\linewidth]{figures/inversion.pdf}
+\caption[Thời gian chờ của tác vụ ưu tiên cao khi có đảo ngược ưu tiên]{Thời gian tác vụ ưu tiên cao phải chờ khi một tác vụ ưu tiên trung bình chiếm CPU 300 tick. Trung vị 5 lượt trên ESP32-S3, mỗi tick bằng 1 ms. Vạch đỏ đánh dấu 300 ms.}
+\label{fig:inversion}
+\end{figure}
+
+Tác vụ L (ưu tiên 2) giữ hết ngân sách PSRAM của A. H (ưu tiên 6) cần thêm 1 KiB trong cùng miền. M (ưu tiên 4) chiếm CPU 300 ms trên cùng lõi. Ở M6, nhân tạm nâng ưu tiên của L lên 6, giúp L trả bộ nhớ trước khi M kết thúc. Sau đó L trở về mức 2. H là tác vụ thử riêng, khác với tác vụ đo nhiệt độ B.
+
+\answer{RQ4}{Khi M chiếm CPU 300 ms, thời gian chờ trung vị của H giảm từ 338 ms ở M5 xuống 38 ms ở M6, tương ứng 88,76\%.}
+
+\clearpage
+\section{RQ5: Chi phí của bản vá}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/cost.pdf}
+\caption[Chi phí CPU của hai cặp thao tác trên bo]{Số chu kỳ CPU trên ESP32-S3. Mỗi lượt lấy 10.000 mẫu cho từng thao tác. Biểu đồ dùng trung vị của 5 giá trị P50 và 5 giá trị P99.}
+\label{fig:cost}
+\end{figure}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Cấp và trả 256 byte}} & \multicolumn{2}{c}{\textbf{Tạo và xóa hàng đợi}} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{Cấu hình} & \textbf{P50} & \textbf{P99} & \textbf{P50} & \textbf{P99} \\
+\midrule
+\rows{cost}
+\bottomrule
+\end{tabular}
+\caption[Số chu kỳ CPU của hai cặp thao tác]{Số liệu của \cref{fig:cost}, đơn vị chu kỳ CPU ở 240 MHz.}
+\label{tab:cost}
+\end{table}
+
+So với M0, ở M6 chi phí P50 của một cặp cấp và trả 256 byte tăng 1.256 chu kỳ (5,23 µs). Một cặp tạo và xóa hàng đợi tăng 1.291 chu kỳ (5,38 µs). Phần tăng đã xuất hiện từ M1 khi nhân bắt đầu ghi nhận chủ sở hữu và thống kê theo miền.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Bộ nhớ thêm vào (phiên bản hiện tại)} & \textbf{M5} & \textbf{M6} \\
+\midrule
+Sổ phí, bản ghi, danh sách chờ (byte) & 2.992 & 3.016 \\
+Vùng dự trữ cho B (byte) & 4.096 & 4.096 \\
+Mỗi TCB (byte) & +12 & +20 \\
+\bottomrule
+\end{tabularx}
+\caption[Bộ nhớ tĩnh do bản vá thêm vào]{Bộ nhớ tĩnh do bản vá thêm vào. Nhóm đọc kích thước cấu trúc từ các bản ghi \code{BOOT} và \code{KERNEL}.}
+\label{tab:memcost}
+\end{table}
+
+M6 cần thêm 24 byte dữ liệu quản lý và 8 byte cho mỗi TCB so với M5. Từ lúc bắt đầu trả khối đến khi tác vụ chờ nhận bộ nhớ, trung vị P50 tăng từ 4.263 lên 4.608 chu kỳ. Chi phí đánh thức này khác thời gian H bị chặn bởi tác vụ trung gian ở phép thử đảo ngược ưu tiên.
+
+\answer{RQ5}{M6 dùng 7.112 byte SRAM cho dữ liệu quản lý và vùng dự trữ, cộng thêm 20 byte mỗi TCB so với M0. Các tiêu chí chi phí C1--C4 đều đạt.}
+
+\section{Giới hạn của kết quả}
+\label{sec:limits}
+
+\begin{itemize}
+\item \textbf{Phạm vi đo.} Nhóm đo 5 lần mỗi tổ hợp trên một bo, với cùng phiên bản phần mềm và nguồn điện. Kết quả của 5 lượt chưa đủ để suy ra thời gian chờ lớn nhất cho mọi tải.
+\item \textbf{Nhiệt độ.} Khi xử lý ảnh, hệ thống còn SRAM. Phép thử chiếm hết SRAM ở RQ2 cho thấy rõ hơn tác dụng của hạn mức và vùng dự trữ.
+
+\item \textbf{Ảnh là ảnh tổng hợp.} Chưa có camera thật và chưa có Wi-Fi, hai thành phần có thể cấp phát ngoài cổng của nhân.
+\item \textbf{Không cách ly địa chỉ.} Một con trỏ sai vẫn ghi được vào vùng của miền khác.
+\item \textbf{SYSTEM không có hạn mức}, và vùng dự trữ chỉ phục vụ khối không quá 256 byte.
+\item \textbf{Không chống phân mảnh.} Yêu cầu thất bại vì thiếu khối liên tục vẫn trả lỗi ngay ở mọi cấu hình.
+\item \textbf{Phạm vi kiểm thử.} Cấp phát trước khi bộ lập lịch chạy (T08) và thứ tự khóa (T18) chưa có ca tự động riêng. Không có cam kết công bằng giữa các tác vụ cùng độ ưu tiên.
+\end{itemize}
+
+\clearpage
+\subsection*{Đối chiếu với ngưỡng đặt trước}
+\begin{table}[H]
+\centering\small\setstretch{1.12}
+\begin{tabularx}{\linewidth}{@{}P{1.6cm}YP{2.55cm}@{}}
+\toprule
+\textbf{Mã} & \textbf{Tiêu chí trên ESP32-S3} & \textbf{Kết quả} \\
+\midrule
+B0 & Nhật ký hợp lệ, đúng cấu hình và tải & \good{Đạt} \\
+B1 & Hạn mức giữ B khi A chiếm SRAM & \good{Đạt} \\
+B2 & Vùng dự trữ giữ B khi SYSTEM chiếm SRAM & \good{Đạt} \\
+B3 & Đối chứng dùng khối tĩnh không thất bại & \good{Đạt} \\
+B4 & M0--M2 dưới 50\%, M3--M6 đủ 96 ảnh & \bad{Không đạt} \\
+B5 & M0--M2 mất ảnh, M3--M6 đủ 144 ảnh & \good{Đạt} \\
+B6 & Tuổi ảnh hồi phục về tối đa 400 ms & \good{Đạt} \\
+B7 & H chờ ít nhất 300 ms ở M3--M5, tối đa 100 ms ở M6 & \good{Đạt} \\
+C1 & Chuyển ngữ cảnh tăng tối đa 5\% so với M0 & \good{Đạt} \\
+C2 & Cấp và trả 256 byte tăng tối đa 2.400 chu kỳ & \good{Đạt} \\
+C3 & Tạo và xóa hàng đợi tăng tối đa 2.400 chu kỳ & \good{Đạt} \\
+C4 & Tốc độ M4--M6 giảm tối đa 5\% so với M3 & \good{Đạt} \\
+C5 & B đúng hạn ít nhất 99\% ở M3--M6 trong cả hai tải & \good{Đạt} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Nhóm đạt 12/13 tiêu chí. Chỉ có B4 không đạt. Trong phép thử tải dồn dập, thời hạn chờ 200 ms vẫn có thể hết trước khi có bộ đệm trống. M3 và M4 đều xử lý 475/480 ảnh, còn M5 và M6 đều đạt 480/480 ảnh.
+
+Trong 70 lượt, B chuyển đúng hạn cả 129.129 mẫu nhiệt độ của hai tải ảnh. Đây là số mẫu ở bản ghi \code{TEMP}, được thống kê riêng với phép thử cố ý chiếm SRAM ở RQ2.

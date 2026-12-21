@@ -1,0 +1,408 @@
+{
+  "started": "2026-12-21T10:02:00+07:00",
+  "target": "board",
+  "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+  "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+  "runs": {
+    "stress": {
+      "firmware": {
+        "build": "build/stress-m6",
+        "firmware_sha256": "e76d0996e95589bb7b116a7b194ad4cb1e803a2f25173fdc7fccb7b5836b63b2",
+        "elf_sha256": "abf06d37bb76cbb4a71ce2e53a86082ab56e27ac4531ebf76d0f562f40292b3e",
+        "config_sha256": "085c00918db8e646aa305b57e4286951d7b68b73426ef654a2c60108011c0dde",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+      },
+      "started": "2026-12-21T10:02:05+07:00",
+      "start": "2026-12-21T10:02:05+07:00",
+      "end": "2026-12-21T10:02:34+07:00",
+      "sha256": "d9b72abe7917170b0cc4a4c360c86f96d33fed7f948a131f3a1f7593805e9627",
+      "uart_sha256": "1575920a694a1d2e8d59a80274f5d678e86b98254529bc8e2ece0a84456ca5b9",
+      "code": 0,
+      "status": "PASS",
+      "evidence": "M6  frames=96/96  fps=7.84  on_time=1225/1225  complete_and_on_time=yes  extended=PASS",
+      "finished": "2026-12-21T10:02:34+07:00"
+    },
+    "control-before": {
+      "firmware": {
+        "build": "build/all_hw/fault-M6",
+        "firmware_sha256": "55e5224432bdadba8de86128c709b594fa730ab46cede13399a9344c0130d804",
+        "elf_sha256": "647617e542a9c3ac4ac9a6bcc7abf72fa954b0db065aeae5449efbd5dc536561",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+      },
+      "started": "2026-12-21T10:02:39+07:00",
+      "start": "2026-12-21T10:02:39+07:00",
+      "end": "2026-12-21T10:03:00+07:00",
+      "sha256": "2aa6c64da83a59c035620d2ec20f1c94015911e5af0d8d69b04c6b7b6acd343c",
+      "uart_sha256": "d8aea4c581c9e49767b469877c98b2b38ed4637c80bcf325b1467119e36482b5",
+      "code": 0,
+      "status": "PASS",
+      "evidence": "M6  frames=96/96  fps=7.84  on_time=1225/1225  complete_and_on_time=yes  extended=PASS",
+      "finished": "2026-12-21T10:03:00+07:00"
+    },
+    "fault-01": {
+      "firmware": {
+        "build": "build/all_hw/fault-01",
+        "firmware_sha256": "4a13106f9a19032749c65d1602f071904050f62aeea633ced7f0a10a4e924121",
+        "elf_sha256": "8decb91c42d0de0423e437aaa0fd006940a6279564a4ce8a82b1622b40f527de",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "The refund goes to the task that frees",
+        "modified_file": "memdom.c",
+        "modified_sha256": "2afb071606936ad898babd809fed70d5eec552744048b31b23417307e1961683"
+      },
+      "started": "2026-12-21T10:03:05+07:00",
+      "sha256": "ff05f095e40b1b85b93dc362531f02aa28a99a9a16d02d9c911780f7ab58a176",
+      "uart_sha256": "c1a3fdd53e8da24ce4429aaa3bffc4d87fe063da0af4387a076f9d464e4bd53e",
+      "fault": "The refund goes to the task that frees",
+      "status": "CAUGHT",
+      "evidence": "CHECK,objects=FAIL,child_domain=1,before=4224,held=5328,after=6448",
+      "finished": "2026-12-21T10:03:06+07:00"
+    },
+    "fault-02": {
+      "firmware": {
+        "build": "build/all_hw/fault-02",
+        "firmware_sha256": "55934279d92bcf23b9bc2e452bb6a4ccfe3445d1463782f97ed6ccc249775138",
+        "elf_sha256": "fadafc95e8be69b0e02eb6d5ee9a116d9677bbc69eca99f5220ce7bf7f7b7b3a",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "A failed allocation keeps its record",
+        "modified_file": "memdom.c",
+        "modified_sha256": "982925fc4adef9eb6ed260dfbb0c2561e84f484841aeb2d1210e7b17878cf59d"
+      },
+      "started": "2026-12-21T10:03:11+07:00",
+      "sha256": "926af2f07e8b9f481d81c4af77d38cf4e98767111d55670814ac198ba59b7175",
+      "uart_sha256": "82b32e2b1c1e0953dc3be38c0c49fa510d238ec9d6b341123db8f9c79dc35093",
+      "fault": "A failed allocation keeps its record",
+      "status": "CAUGHT",
+      "evidence": "LEAK,domain=1,records=0,sram=0,psram=0,pending=0,pool=0",
+      "finished": "2026-12-21T10:03:14+07:00"
+    },
+    "fault-03": {
+      "firmware": {
+        "build": "build/all_hw/fault-03",
+        "firmware_sha256": "52851714117f9f4dece60532e9de13f5ca194068cf8bdf9c39ca034da016ec4c",
+        "elf_sha256": "5990751cd014121a693bac2092f8c41e206ab3fea8586a730d4cd72c1f2f665e",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "A new task always belongs to SYSTEM",
+        "modified_file": "FreeRTOS-Kernel/tasks.c",
+        "modified_sha256": "f1b6f73a873c0a88d6db17ff5141da28a3337403d47218f937384b24eef61980"
+      },
+      "started": "2026-12-21T10:03:19+07:00",
+      "sha256": "ad2b12d763932a18fed384f3a08521fc0d9067fe7078a23004b4746ca3b87067",
+      "uart_sha256": "863dba763a36eff919a13068cf760d89144571ff6e5855bd7f1877aab605443a",
+      "fault": "A new task always belongs to SYSTEM",
+      "status": "INCONCLUSIVE",
+      "evidence": "",
+      "finished": "2026-12-21T10:03:20+07:00"
+    },
+    "fault-04": {
+      "firmware": {
+        "build": "build/all_hw/fault-04",
+        "firmware_sha256": "3fca45b6c9112d8e5a81d910438606329e486b0a76bcbe5e060891e48717d939",
+        "elf_sha256": "5211e45edf6c3eefc3b6fac4aecd52a5bf42dcf154a4f2225077b23ff37bb18e",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "A may create tasks in another domain",
+        "modified_file": "memdom_tasks.inc",
+        "modified_sha256": "176e6f4c3c97914aeba848d8840e807cc76f43434ad76991aa796e663a036440"
+      },
+      "started": "2026-12-21T10:03:25+07:00",
+      "sha256": "9770001215f946c0049a07073310b6813c81110653cc8de294d00d67e7d75425",
+      "uart_sha256": "8af96185925c1a3c1b71caac5baae1c0774015f6a9b7b12a37c1cc39fc718b5c",
+      "fault": "A may create tasks in another domain",
+      "status": "CAUGHT",
+      "evidence": "T01,child_domain=3,refused=2/4,result=FAIL",
+      "finished": "2026-12-21T10:03:28+07:00"
+    },
+    "fault-05": {
+      "firmware": {
+        "build": "build/all_hw/fault-05",
+        "firmware_sha256": "46bb89d38ff66242b230ddf7c435395674307f4fd4f38c852ba3ffa1e3794ff5",
+        "elf_sha256": "4272a427770f580d8d39beecd0346b012ba82364cc710ae03f4c89803049988b",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "A pointer into the middle of a pool block is accepted",
+        "modified_file": "memdom.c",
+        "modified_sha256": "ece4e66a1b7ac254b386ac3002b71c13e39bf27b37d01016b5f58117e0366d60"
+      },
+      "started": "2026-12-21T10:03:33+07:00",
+      "sha256": "35e43e24d8c53ff2aaa5529503d806a5ecbbc738e841906f482b59e6ff75d8d0",
+      "uart_sha256": "54ea5957066e8582de55ab62093527343327d0fdb2c8d2ccc8894433b2d684e6",
+      "fault": "A pointer into the middle of a pool block is accepted",
+      "status": "CAUGHT",
+      "evidence": "T15,foreign_free=1,pool_misuse_ignored=1,result=FAIL",
+      "finished": "2026-12-21T10:03:36+07:00"
+    },
+    "fault-06": {
+      "firmware": {
+        "build": "build/all_hw/fault-06",
+        "firmware_sha256": "9ad8e93c6a4059331c590873003c6721be363ce0eb59363c88f6608d739d23b0",
+        "elf_sha256": "8dbb79ab213b5b9bfd68b7aa2a0487abc1c80ccfbe9be8e8b925207541bc9cf2",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "A pool block can be freed twice",
+        "modified_file": "memdom.c",
+        "modified_sha256": "4729e6f3fa3bd1bac33a0e2bac0065138a2836c002e11c572febddbc88b5663f"
+      },
+      "started": "2026-12-21T10:03:41+07:00",
+      "sha256": "76b03096f3f964b2d3e8d2f93786f031652e075e0ab6fd00013aee38c66a9622",
+      "uart_sha256": "72a122eb7f5409981c9052ff271ebc3efcc8472812301ae09abe5c33eb3a3bae",
+      "fault": "A pool block can be freed twice",
+      "status": "CAUGHT",
+      "evidence": "T15,foreign_free=1,pool_misuse_ignored=1,result=FAIL",
+      "finished": "2026-12-21T10:03:44+07:00"
+    },
+    "fault-07": {
+      "firmware": {
+        "build": "build/all_hw/fault-07",
+        "firmware_sha256": "c4eb71187cd478afd318ba25904c521542e415d3e4bfd94f64f2485f166df5d2",
+        "elf_sha256": "5f926940114074f05fc263aef185ce4cbd0c779a2eef64772520446f0025f2ce",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "The pool of B also serves A",
+        "modified_file": "memdom.c",
+        "modified_sha256": "3895676d3a97dff5725d1d8b01849a6905b9a72fa55cf047bcfd33b38a18a75b"
+      },
+      "started": "2026-12-21T10:03:49+07:00",
+      "sha256": "c8ff13f1395edf6769f745a0f81fa14b2d5da81fc2eb0a4402dc2d1afea33c50",
+      "uart_sha256": "2dc13c4b07ceb98c92d74fb4e3f89e2bb8a58c17f8291972cf24c27ff0e0cbfe",
+      "fault": "The pool of B also serves A",
+      "status": "CAUGHT",
+      "evidence": "T03,stack=1,tcb=0,record=1,result=FAIL",
+      "finished": "2026-12-21T10:03:52+07:00"
+    },
+    "fault-08": {
+      "firmware": {
+        "build": "build/all_hw/fault-08",
+        "firmware_sha256": "c8e48abbed923af916ebf0a465258f436a9181028318b8da006ab309c29b584b",
+        "elf_sha256": "2c3154e8161f6064c767ac782592c67d77f4093de8d5576e1212d52f019ce732",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "The charge is not rounded up",
+        "modified_file": "memdom.c",
+        "modified_sha256": "af2d86fd29056d0ec90ae279712a753afec5c190b4d6425ff455a6ae0579ac56"
+      },
+      "started": "2026-12-21T10:03:57+07:00",
+      "sha256": "cf24bea508c64b83ed43cf56735f8b9dd8be433e61f50fda6413739b244f7c0c",
+      "uart_sha256": "1ce6bf31b8847bdfdc1607faa5fcedcd4af25833438e5638203b5febb35f807a",
+      "fault": "The charge is not rounded up",
+      "status": "CAUGHT",
+      "evidence": "T09,sram=1,psram=1,unsupported_refused=4/4,oversize_refused=1,result=FAIL",
+      "finished": "2026-12-21T10:04:00+07:00"
+    },
+    "fault-09": {
+      "firmware": {
+        "build": "build/all_hw/fault-09",
+        "firmware_sha256": "b95898499e8484f0e0e3c6e94053a4bae588d4d9a74f37c280f791b4a047e79b",
+        "elf_sha256": "00550fbf8668239dce14fa025315e75b66ba12d096b738e94b92021f20dee388",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "A and B share all records",
+        "modified_file": "memdom.c",
+        "modified_sha256": "a269ee7c539cf36c2b3401a6dfa7b519f9716a820323c8a670b245b5fb529ce9"
+      },
+      "started": "2026-12-21T10:04:05+07:00",
+      "sha256": "cc507f0a71f62b64e0566f2764960c6721674ead1ba0c4e3ed037396b2897602",
+      "uart_sha256": "760671bf2a81caaa22528fbd8766ebe4b2b44c25fb9606b249d489a329dc5f44",
+      "fault": "A and B share all records",
+      "status": "CAUGHT",
+      "evidence": "T03,stack=1,tcb=1,record=0,result=FAIL",
+      "finished": "2026-12-21T10:04:08+07:00"
+    },
+    "fault-10": {
+      "firmware": {
+        "build": "build/all_hw/fault-10",
+        "firmware_sha256": "021b2bfef28535b187450b7580636252192612252cbaa6f503358313303e16ce",
+        "elf_sha256": "87db9d587be6f70a8ca4cc5c4d6578e2246a56055a35e71d32f27a6afc6c62fb",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "A free does not wake the waiters",
+        "modified_file": "memdom.c",
+        "modified_sha256": "c8f7ced9ad8528163215df0477cf8162f0395053f7b87d79506134580e570f61"
+      },
+      "started": "2026-12-21T10:04:13+07:00",
+      "sha256": "a6fd03b49f2b6242145e12670a2582ce04eb9f4095206303706f20abcdd462f3",
+      "uart_sha256": "9e3a38335c5d1e82217e21188472d0f5ef80c9258dda46e1b7baf9bc9ea96d20",
+      "fault": "A free does not wake the waiters",
+      "status": "INCONCLUSIVE",
+      "evidence": "",
+      "finished": "2026-12-21T10:05:14+07:00"
+    },
+    "fault-11": {
+      "firmware": {
+        "build": "build/all_hw/fault-11",
+        "firmware_sha256": "a3635e798dd93c10b5390694c2abbc47d6297d16e5b228efdeb3071841d7772c",
+        "elf_sha256": "0dc02f162fd96d4d2f4808aab43f85a3128eea4f644fa13356b177f8efa3942b",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "A lent priority is never returned",
+        "modified_file": "memdom_tasks.inc",
+        "modified_sha256": "faf2dd3d8e84b3cc801c4cb66938b9f48a51367471a5ab528b9a2f8cd276e9d3"
+      },
+      "started": "2026-12-21T10:05:19+07:00",
+      "sha256": "20857ee283de11955a360f7186a75f0432da0e84a158e6bb50f98221ff31371d",
+      "uart_sha256": "e575409424744862da12dd8290924806cf22aa9a19eb2ec1fc20611d4532e16a",
+      "fault": "A lent priority is never returned",
+      "status": "CAUGHT",
+      "evidence": "INVERSION,hog_ms=300,high_wait_ticks=38,low_prio_waiting=6,low_prio_after=6,served_before_hog_ends=YES,result=FAIL",
+      "finished": "2026-12-21T10:05:23+07:00"
+    },
+    "fault-12": {
+      "firmware": {
+        "build": "build/all_hw/fault-12",
+        "firmware_sha256": "6cb132dd0a1acd7f935bd96aff14eec065a6c3c0db1805b9150acdb646d471e4",
+        "elf_sha256": "8f998ad36de84ba7a3866865f3fdb5ad439a9fe62f85c7e944896ef2797607bd",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "The adaptive limit shrinks without a margin",
+        "modified_file": "memdom.c",
+        "modified_sha256": "64274c56d5021d7258b8e2eb2f457250eee6ea7a2872118d89f917d8e84aa0af"
+      },
+      "started": "2026-12-21T10:05:28+07:00",
+      "sha256": "15260d40c775b6ca0a936fdb63ca7581743bae980bef057949884af390b57633",
+      "uart_sha256": "02bebf6214a66a03525546b35823c98777d1409e0db2389f682f3e7a58548edf",
+      "fault": "The adaptive limit shrinks without a margin",
+      "status": "CAUGHT",
+      "evidence": "T19,floor=2097152,top=7864320,edge_rounds=100,limit_changes=1,data_intact=1,limit_covers_use=1,result=FAIL",
+      "finished": "2026-12-21T10:05:32+07:00"
+    },
+    "fault-13": {
+      "firmware": {
+        "build": "build/all_hw/fault-13",
+        "firmware_sha256": "0823902780b1ff6937f83333d3b361eac03a572bcfaee040d12b31852c5a6b53",
+        "elf_sha256": "bdbe6dcb15a6226a90f39c381c2082f10c6fb3e5f9f96051487111bfedc7fc48",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "Admission ignores pending bytes",
+        "modified_file": "memdom.c",
+        "modified_sha256": "b39449c3285236a5a052afc6cebcb0bbc513998255905247b2a2fe6841b4e457"
+      },
+      "started": "2026-12-21T10:05:37+07:00",
+      "sha256": "99d4dc4100e5a3a0e96679533543beeddd8e4f938013d5fbea6ed302c1cf70c9",
+      "uart_sha256": "19139a2529518ec79e66bfc1a388609d65bca042925fe7897c74675143a106c2",
+      "fault": "Admission ignores pending bytes",
+      "status": "CAUGHT",
+      "evidence": "T17,budget=tight,ops_per_task=10000,tasks=4,served=19742,denied=538,corrupt=0,a_in_pool=0,snapshots=2,broken=1,result=FAIL",
+      "finished": "2026-12-21T10:05:41+07:00"
+    },
+    "fault-14": {
+      "firmware": {
+        "build": "build/all_hw/fault-14",
+        "firmware_sha256": "69ad0dff708b54cf8396ff344e27bc95f30cd38c357dd3aabffe5a348b9f2002",
+        "elf_sha256": "722f5c01de0aecddc2233397067282cb4fe94faa83b03e6eed1667ca6b633710",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "PSRAM is charged as SRAM",
+        "modified_file": "memdom.c",
+        "modified_sha256": "94ee2142b62c662724d6965d5b47988db835aae993fdace6894eafa6d8a9b581"
+      },
+      "started": "2026-12-21T10:05:46+07:00",
+      "sha256": "65d40598061a22af5c6ab7793b8d0e7043531acf6fe193c1a9770a3fc61654a5",
+      "uart_sha256": "c9fd79ad2eaba9e373b507c1cbc053e8a1374be4ab4b494cd3af3a45cb010b9a",
+      "fault": "PSRAM is charged as SRAM",
+      "status": "INCONCLUSIVE",
+      "evidence": "",
+      "finished": "2026-12-21T10:05:48+07:00"
+    },
+    "fault-15": {
+      "firmware": {
+        "build": "build/all_hw/fault-15",
+        "firmware_sha256": "197742293ce001fbb1f2952dad8f3d81e6bc1e0cce661f17c12212b2d851b661",
+        "elf_sha256": "f59ce6d8f81eed8f66f2ff9a7e4df637b7988be92f212e045c55b0e102cb24df",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "The wait reason is not published",
+        "modified_file": "memdom_tasks.inc",
+        "modified_sha256": "64a1cc98e1282ab267b1a0fa6a4818998692841395ddca7143b5ba5bc06f40aa"
+      },
+      "started": "2026-12-21T10:05:53+07:00",
+      "sha256": "8f46be87b6edb8a7b699b60e8f09bd554593e605012e5cc6300a6e1c2cc07b60",
+      "uart_sha256": "eef89babb3d969ac4ad7f77d0441990a3865201d83534404e3c09b61cd49c6e3",
+      "fault": "The wait reason is not published",
+      "status": "CAUGHT",
+      "evidence": "T27,delete_blocked=FAIL",
+      "finished": "2026-12-21T10:05:54+07:00"
+    },
+    "fault-16": {
+      "firmware": {
+        "build": "build/all_hw/fault-16",
+        "firmware_sha256": "9225815e415d89ec3d9bd2f410d852ce1324fef0e383d7579aaed4c681ab3d95",
+        "elf_sha256": "b4b844ec1000117b035ee5444a15af664ddf913563824c3f8a28fd1b9041632a",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+        "title": "The lock is released between the check and the wait",
+        "modified_file": "memdom.c",
+        "modified_sha256": "2eb845ce6755816b7dcd1a2ba8321b47a27d5d49d8cbf3d20962a760824323dc"
+      },
+      "started": "2026-12-21T10:06:00+07:00",
+      "sha256": "88f66096a184fcffa736dc553b298e277f4d83dbead3c1593fb6b38283d091ee",
+      "uart_sha256": "c6d592e2dd86a152350ae00dc7b76103048935fffaf60c29b8f17fa7a8938934",
+      "fault": "The lock is released between the check and the wait",
+      "status": "CAUGHT",
+      "evidence": "T26,rounds=7,blocked=5,lost=5,result=FAIL",
+      "finished": "2026-12-21T10:06:06+07:00"
+    },
+    "control-after": {
+      "firmware": {
+        "build": "build/all_hw/fault-M6",
+        "firmware_sha256": "55e5224432bdadba8de86128c709b594fa730ab46cede13399a9344c0130d804",
+        "elf_sha256": "647617e542a9c3ac4ac9a6bcc7abf72fa954b0db065aeae5449efbd5dc536561",
+        "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+      },
+      "started": "2026-12-21T10:06:11+07:00",
+      "start": "2026-12-21T10:06:11+07:00",
+      "end": "2026-12-21T10:06:32+07:00",
+      "sha256": "c362b99eab4fe39f6b3d47bd6b8b9474798d87db9040bdf3afa94d1cdecb75c2",
+      "uart_sha256": "cab92cddc35b0cabd336f51738c43bbd2f016389888547af4f107e976b4f6057",
+      "code": 0,
+      "status": "PASS",
+      "evidence": "M6  frames=96/96  fps=7.84  on_time=1225/1225  complete_and_on_time=yes  extended=PASS",
+      "finished": "2026-12-21T10:06:32+07:00"
+    },
+    "guard": {
+      "firmware": {
+        "build": "build/all_hw/guard-M6",
+        "firmware_sha256": "dfb35cbbabc6300b940d9af02cf12486ee175b63b1d7d6dfdc99e8ee5d7b86c3",
+        "elf_sha256": "e03debf850b4cb2aa38dc024869dfe07e66653eb9e83a4fcb4884d7c60512a1a",
+        "config_sha256": "35c7666aeb23fe03fa2e6df8e611fa92e51422881f21387ca7eb7801e6bb9039",
+        "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+        "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+      },
+      "started": "2026-12-21T10:06:37+07:00",
+      "sha256": "cc316e812413ed6bf7f6da7e79ce88d03b1ee12311f61ad24e69e3683d563d06",
+      "uart_sha256": "09c279905798fcce7de5a877f0565a280158d8e0ce75f55efe926f9db3c984db",
+      "status": "PASS",
+      "evidence": "Debug exception reason: Watchpoint 1 triggered ",
+      "finished": "2026-12-21T10:06:47+07:00"
+    }
+  },
+  "restore": {
+    "start": "2026-12-21T10:06:51+07:00",
+    "end": "2026-12-21T10:07:05+07:00",
+    "sha256": "59e631dd4b68fe5a4e7278f19c0f4c5335c48d7530b45d04651f89056f756811",
+    "uart_sha256": "f9e1b0bac2d06474777e941b018ed7a5989a7cc53ecc936d6114d2999a83db71",
+    "code": 0
+  }
+}
