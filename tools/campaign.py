@@ -1,6 +1,6 @@
 """Build, run and judge a whole measurement series with one command.
 
-Board:  python tools/campaign.py results/board-01 --port COM7
+Board:  python tools/campaign.py results/board-new --port COM7
 QEMU:   python tools/campaign.py results/qemu --qemu qemu-system-xtensa
 
 Run it from an activated ESP-IDF environment. The order of the modes is shuffled in every
@@ -46,7 +46,8 @@ def source_digest():
     """The firmware sources as tested, whether they were committed or not."""
     total = hashlib.sha256()
     for folder in ["kernel", "main"]:
-        for path in sorted((PROJECT / folder).iterdir()):
+        # Match the original POSIX manifest even with WindowsPath and CRLF.
+        for path in sorted((PROJECT / folder).iterdir(), key=lambda p: p.name):
             if path.is_file():
                 total.update(f"{folder}/{path.name}\0".encode() + path.read_bytes().replace(b"\r\n", b"\n"))
     return total.hexdigest()
@@ -116,9 +117,9 @@ def run_board(build_dir, log, port, seconds):
 
 def accept(name, target, lines):
     """Check a log and that it belongs to this run. Returns the summary line and the metrics."""
-    detail = check(lines)
-    mode, (source, workload), values = metrics(lines)
     suite, expected, _ = name.split("-")
+    detail = check(lines, suite=suite, target=target)
+    mode, (source, workload), values = metrics(lines)
     if (suite, expected) != (workload, mode) or (source == "emulated") != (target == "qemu"):
         raise ValueError(f"Log is {workload} {mode} from {source}, expected {suite} {expected} from {target}")
     return detail, values
@@ -151,7 +152,7 @@ def report(out, manifest):
     for row in judge(runs, manifest["target"] == "board"):
         lines.append("| " + " | ".join(row) + " |")
     text = "\n".join(lines) + "\n"
-    (out / "VERDICT.md").write_text(text, encoding="utf-8")
+    (out / "VERDICT.md").write_bytes(text.encode("utf-8"))
     print(text)
 
 

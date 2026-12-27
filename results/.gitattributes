@@ -1,0 +1,6 @@
+board-*/**/*.uart binary
+board-*/**/*.txt text eol=lf
+board-*/**/*.json text eol=lf
+board-*/**/*.csv text eol=lf
+board-*/**/*.md text eol=lf
+board-tests/guard.txt -whitespace

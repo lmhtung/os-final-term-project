@@ -158,7 +158,9 @@ def prepare(idf, output):
     if subprocess.check_output(["git", "-C", str(idf), "status", "--porcelain", "--", "components/freertos"]):
         raise RuntimeError("Use an unmodified ESP-IDF FreeRTOS component.")
     patch_lines = []
-    for file in sorted(sdk.rglob("*")):
+    # WindowsPath compares names case-insensitively. The reviewed diff uses
+    # case-sensitive POSIX paths, independent of the checkout location.
+    for file in sorted(sdk.rglob("*"), key=lambda p: p.relative_to(sdk).as_posix()):
         relative = file.relative_to(sdk)
         if not file.is_file() or relative.parts[0] in {"test_apps", "FreeRTOS-Kernel-SMP"}:
             continue
@@ -173,7 +175,7 @@ def prepare(idf, output):
         write_if_changed(output / relative, data)
     for name in ["memdom_tasks.inc", "memdom.c", "memdom.h"]:
         relative = "esp_additions/include/freertos/memdom.h" if name == "memdom.h" else name
-        data = (HERE / name).read_bytes()
+        data = (HERE / name).read_text(encoding="utf-8").encode("utf-8")
         write_if_changed(output / relative, data)
         patch_lines.extend(difflib.unified_diff([], data.decode().splitlines(True), "/dev/null", "b/" + relative))
     write_if_changed(output.parent / "freertos.patch", "".join(patch_lines).encode())

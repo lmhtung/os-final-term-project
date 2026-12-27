@@ -1,0 +1,79 @@
+\chapter{GIỚI THIỆU ĐỀ TÀI}
+\label{chap:gioithieu}
+
+\section{Bối cảnh}
+
+ESP32-S3 là vi điều khiển hai lõi có SRAM trong chip và có thể gắn thêm PSRAM bên ngoài. Trên bo N16R8 của đề tài, PSRAM có 8 MiB, còn SRAM trống cho ứng dụng chỉ khoảng 370 KiB. Hai loại bộ nhớ phục vụ hai nhu cầu khác nhau: ảnh lớn nằm trong PSRAM, còn ngăn xếp tác vụ, hàng đợi và semaphore mặc định nằm trong SRAM.
+
+Xét một ứng dụng có hai nhóm tác vụ chạy song song. Nhóm A nhận ảnh, lọc ảnh rồi trả bộ đệm. Nhóm B đọc nhiệt độ của chip mỗi 10 ms, mỗi lần chỉ cần một hàng đợi và một gói tin nhỏ, tổng cộng vài trăm byte SRAM. Khi ảnh đến nhanh hơn tốc độ xử lý, bộ đệm của A dồn lại. Nếu A đồng thời tạo nhiều hàng đợi, SRAM cũng cạn theo. Đến kỳ đo tiếp theo, B được bộ lập lịch cho chạy ngay vì có độ ưu tiên cao hơn, nhưng lệnh tạo hàng đợi trả về \code{NULL}. Bộ lập lịch đã làm đúng việc của mình, và B vẫn thất bại.
+
+Ví dụ này cho thấy độ ưu tiên CPU không kéo theo quyền dùng bộ nhớ. Đó là hai loại tài nguyên, và FreeRTOS chỉ quản lý loại thứ nhất theo tác vụ.
+
+\section{Xuất phát điểm của nhóm}
+
+Phiên bản đầu của đề tài (tháng 11/2026) là một bộ cấp phát riêng trên một vùng SRAM 8 KiB, có vùng riêng cho từng nhóm, vùng chung, hạn mức và cơ chế phát hiện hỏng vùng nhớ. Ứng dụng phải gọi \code{ah\_alloc()} và tự truyền mã nhóm. Cách làm này có ba giới hạn:
+\begin{itemize}
+\item \textbf{Không chạm tới đối tượng của nhân.} Lệnh \code{xQueueCreate()} hay \code{xTaskCreate()} đi theo đường cấp phát riêng của FreeRTOS, nên nhóm A vẫn lấy hết SRAM được mà bộ cấp phát không biết.
+\item \textbf{Danh tính do ứng dụng tự khai.} Truyền sai mã nhóm thì tính sai, và nhân không có căn cứ nào để kiểm tra.
+\item \textbf{Chỉ biết từ chối.} Khi hết ngân sách, tác vụ nhận lỗi và phải tự thử lại.
+\end{itemize}
+
+Cả ba giới hạn đều do cơ chế nằm ngoài nhân. Phiên bản này chuyển cơ chế vào trong nhân FreeRTOS: danh tính nằm trong TCB, điểm kiểm soát nằm ở cổng cấp phát của nhân, và việc chờ do bộ lập lịch đảm nhiệm.
+
+\section{Các hệ điều hành khác giải quyết ra sao}
+\label{sec:related-short}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{3.1cm}YY@{}}
+\toprule
+\textbf{Hệ điều hành} & \textbf{Cơ chế có sẵn} & \textbf{Liên hệ với đề tài} \\
+\midrule
+FreeRTOS trong ESP-IDF \cite{espidf_freertos,espidf_heap} & Một heap chung theo loại bộ nhớ; hết thì trả \code{NULL} ngay & Nền tảng được mở rộng \\\addlinespace[3pt]
+Tock \cite{levy2017tock} & Mỗi tiến trình có phần heap nhân riêng (\emph{grant}), nên không tiến trình nào làm tiến trình khác thiếu bộ nhớ & Tính phí đối tượng của nhân vào đúng người yêu cầu \\\addlinespace[3pt]
+Zephyr \cite{zephyr_heap,zephyr_memdomain} & \code{k\_heap\_alloc()} có thời gian chờ; mỗi luồng có thể gắn một vùng tài nguyên riêng & Chờ bộ nhớ là một dịch vụ của nhân \\\addlinespace[3pt]
+ThreadX \cite{threadx_ch3} & Luồng có thể ngủ để chờ bộ nhớ của một vùng byte & Như trên \\\addlinespace[3pt]
+Linux, cgroup v2 \cite{linux_cgroupv2} & \code{memory.min} bảo vệ, \code{memory.high} điều tiết, \code{memory.max} chặn cứng & Ba khái niệm dự trữ, trần mềm và trần cứng \\
+\bottomrule
+\end{tabularx}
+\caption[Cơ chế quản lý bộ nhớ theo nhóm ở các hệ điều hành]{Cơ chế quản lý bộ nhớ theo nhóm ở một số hệ điều hành và phần đề tài kế thừa.}
+\label{tab:related}
+\end{table}
+
+\Cref{tab:related} cho thấy tính phí, chờ và dự trữ bộ nhớ đều đã có tiền lệ. Phần việc của đề tài là đưa cả ba vào nhân FreeRTOS của ESP-IDF mà không đổi API chuẩn, làm cho chúng chạy đúng trên hai lõi, rồi đo xem từng cơ chế đóng góp bao nhiêu.
+
+\section{Bài toán, mục tiêu và phạm vi}
+
+\begin{problem}
+“Mở rộng nhân FreeRTOS trên ESP32-S3 để mỗi nhóm tác vụ có ngân sách bộ nhớ riêng, sao cho đối tượng tạo bằng API chuẩn được tính đúng chủ, nhóm quan trọng vẫn cấp phát được khi nhóm khác quá tải, và tác vụ vượt ngân sách có thể chờ trong bộ lập lịch thay vì nhận lỗi, với chi phí đo được.”
+\end{problem}
+
+Đề tài có ba mục tiêu: (i) xây dựng một bản vá thật cho nhân FreeRTOS, được liên kết vào firmware và tắt được hoàn toàn; (ii) chia cơ chế thành các cấu hình cộng dồn để tách được tác dụng của từng phần; (iii) trả lời năm câu hỏi ở \cref{tab:rq} bằng số đo lấy từ log.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\textbf{RQ} & \textbf{Câu hỏi nghiên cứu} \\
+\midrule
+RQ1 & Bộ nhớ của đối tượng tạo bằng API chuẩn có được tính và hoàn đúng miền không, kể cả khi tác vụ tạo, tác vụ dùng và tác vụ giải phóng khác nhau? \\
+RQ2 & Khi một nhóm chiếm hết SRAM, tác vụ quan trọng còn cấp phát được không, và cơ chế nào bảo vệ nó? \\
+RQ3 & Cho tác vụ chờ bộ nhớ trong bộ lập lịch thay vì trả \code{NULL} thay đổi kết quả ra sao? \\
+RQ4 & Trần thích nghi và kế thừa ưu tiên mang lại thêm điều gì? \\
+RQ5 & Bản vá tốn thêm bao nhiêu bộ nhớ và thời gian CPU? \\
+\bottomrule
+\end{tabularx}
+\caption[Các câu hỏi nghiên cứu]{Các câu hỏi nghiên cứu của đề tài.}
+\label{tab:rq}
+\end{table}
+
+Phạm vi gồm ba miền cố định: SYSTEM, A và B. Đề tài giới hạn \emph{lượng} bộ nhớ mỗi miền được dùng và không cách ly địa chỉ: một con trỏ sai trong tác vụ của A vẫn có thể ghi vào dữ liệu của B. Đề tài giữ nguyên thuật toán cấp phát vật lý của ESP-IDF. Ảnh trong bài trình diễn do phần mềm sinh ra, nên camera thật và Wi-Fi nằm ngoài phạm vi. B đọc nhiệt độ bên trong chip ESP32-S3. Đại lượng này chịu ảnh hưởng của tải xử lý và khác nhiệt độ phòng.
+
+\section{Đóng góp chính}
+
+\begin{itemize}
+\item \textbf{Một bản vá cho nhân FreeRTOS} gồm miền bộ nhớ trong TCB, cổng tính phí, danh sách chờ trong bộ lập lịch, vùng dự trữ, trần thích nghi và kế thừa ưu tiên.
+\item \textbf{Bảy cấu hình M0--M6}, mỗi cấu hình thêm đúng một cơ chế, giúp đánh giá tác động của từng cơ chế trên cùng hai tải.
+\item \textbf{Một quy trình kiểm chứng} gồm bộ kiểm thử trong firmware, cài lỗi vào nhân, so mã máy với bản gốc và kiểm toán các đường cấp phát đi vòng.
+\item \textbf{Một lỗi có sẵn trong FreeRTOS của ESP-IDF} được phát hiện trong lúc kiểm thử, xảy ra cả khi không có bản vá (\cref{sec:bugs}).
+\end{itemize}

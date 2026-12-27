@@ -1,0 +1,149 @@
+\chapter{THIẾT KẾ}
+\label{chap:thietke}
+
+\section{Nguyên tắc}
+
+Thiết kế dựa trên bốn nguyên tắc:
+\begin{itemize}
+\item \textbf{Nhân giữ danh tính.} Miền được ghi vào TCB trước khi tác vụ chạy lần đầu. Ứng dụng không truyền mã nhóm theo từng lệnh cấp phát.
+\item \textbf{Một cổng duy nhất.} Mọi phí được tính ở một hàm, đặt ngay sau \code{pvPortMalloc()}.
+\item \textbf{API chuẩn giữ nguyên ý nghĩa.} \code{xQueueCreate()} khi hết ngân sách vẫn trả \code{NULL} ngay như trước. Chỉ API mới có tham số thời gian mới được phép chờ.
+\item \textbf{Mỗi cấu hình thêm một cơ chế.} Nhờ vậy có thể tắt từng phần để đo tác dụng riêng.
+\end{itemize}
+
+\section{Kiến trúc tổng thể}
+
+\Cref{fig:arch} cho thấy vị trí của phần thêm vào. Ứng dụng vẫn gọi API của FreeRTOS. Lời gọi đi qua cổng kiểm soát, nơi nhân đọc miền từ TCB, kiểm tra ngân sách, rồi mới chuyển xuống bộ cấp phát của ESP-IDF.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  box/.style={draw,rounded corners=2pt,align=center,minimum height=0.95cm,inner sep=4pt},
+  new/.style={box,draw=kern,very thick,fill=kern!7},
+  arr/.style={-{Latex[length=2mm]},thick}]
+\node[box,minimum width=3.6cm] (a) at (-4.6,0) {Miền A\\ảnh, hàng đợi};
+\node[box,minimum width=3.6cm] (b) at (0,0) {Miền B\\nhiệt độ};
+\node[box,minimum width=3.6cm] (s) at (4.6,0) {SYSTEM\\dịch vụ hệ thống};
+\node[box,minimum width=12.8cm] (api) at (0,-1.6) {API chuẩn của FreeRTOS: \code{xTaskCreate}, \code{xQueueCreate}, \dots};
+\node[new,minimum width=3.7cm] (pool) at (-4.75,-3.5) {\textbf{Vùng dự trữ}\\16 khối 256 byte\\chỉ dành cho B};
+\node[new,minimum width=3.9cm] (gate) at (-0.35,-3.5) {\textbf{Cổng tính phí}\\sổ theo khối, hạn mức,\\trần thích nghi};
+\node[new,minimum width=3.9cm] (sched) at (4.45,-3.5) {\textbf{TCB, bộ lập lịch}\\miền, danh sách chờ,\\kế thừa ưu tiên};
+\node[box,minimum width=12.8cm] (heap) at (0,-5.75) {Bộ cấp phát của ESP-IDF: \code{heap\_caps\_malloc}, SRAM và PSRAM};
+\foreach \n in {a,b,s} \draw[arr] (\n.south) -- (\n.south |- api.north);
+\draw[arr] (gate.north |- api.south) -- (gate.north);
+\draw[arr,{Latex[length=2mm]}-{Latex[length=2mm]}] (gate) -- (sched);
+\draw[arr] (gate) -- (pool);
+\draw[arr] (gate.south) -- (gate.south |- heap.north);
+\begin{scope}[on background layer]
+\node[draw=kern,dashed,rounded corners=4pt,fit=(gate)(sched)(pool),inner sep=6pt] (k) {};
+\end{scope}
+\end{tikzpicture}
+\caption[Vị trí của cơ chế miền bộ nhớ trong nhân]{Vị trí của cơ chế trong hệ thống. Khối viền đỏ là phần đề tài thêm vào nhân FreeRTOS; các khối còn lại giữ nguyên.}
+\label{fig:arch}
+\end{figure}
+
+\section{Miền bộ nhớ và ngân sách}
+
+Có ba miền. SYSTEM gồm nhân, trình điều khiển và các tác vụ khởi động. Miền này không có hạn mức vì nhân không được phép bị chính cơ chế của mình chặn lại. A chứa các tác vụ xử lý ảnh, B chứa tác vụ giám sát. Mỗi miền có hai ngân sách tách biệt cho SRAM và PSRAM.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\setlength{\tabcolsep}{4.8pt}\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Tài nguyên} & \textbf{SYSTEM} & \textbf{Miền A} & \textbf{Miền B} \\
+\midrule
+Trần cứng SRAM & không giới hạn & 304 KiB & 24 KiB \\
+Trần cứng PSRAM & không giới hạn & 7,5 MiB & 7,5 MiB \\
+Trần mềm PSRAM (từ M5) & --- & 2--7,5 MiB, bước 512 KiB & --- \\
+Số khối được ghi sổ cùng lúc & --- & 144 & 48 \\
+Vùng dự trữ (từ M4) & --- & --- & 16 khối 256 byte \\
+\bottomrule
+\end{tabular}
+\caption[Ngân sách của từng miền]{Ngân sách của từng miền, có hiệu lực từ M2. Số khối được ghi sổ cũng là một tài nguyên, nên mỗi miền có phần riêng.}
+\label{tab:budget}
+\end{table}
+
+Với mỗi miền $d$ và mỗi loại bộ nhớ $r$, nhân giữ bốn số: $U$ là lượng đang dùng, $P$ là lượng đã giữ chỗ nhưng chưa cấp xong, $Q$ là trần hiện tại và $H$ là trần cứng. Một yêu cầu $n$ byte bị tính phí
+\begin{equation}
+c(n) = 16 \left\lceil \frac{n}{16} \right\rceil
+\label{eq:charge}
+\end{equation}
+và chỉ được chấp nhận khi
+\begin{equation}
+U_{d,r} + P_{d,r} + c(n) \le Q_{d,r} \le H_{d,r}.
+\label{eq:admit}
+\end{equation}
+Đại lượng $P$ cần thiết vì lệnh cấp phát vật lý chạy ngoài khóa của nhân. Nếu bỏ qua $P$, hai lõi có thể cùng thấy đủ chỗ và cùng vượt trần. Phí là bội số của 16 byte, không tính phần đầu khối của bộ cấp phát bên dưới.
+
+\section{Quy tắc về chủ sở hữu}
+
+\begin{itemize}
+\item Tác vụ con thừa hưởng miền của tác vụ tạo ra nó.
+\item Chỉ tác vụ thuộc SYSTEM được tạo tác vụ ở miền khác. Một tác vụ của A không thể đưa công việc sang B để dùng ngân sách của B.
+\item Ngăn xếp và TCB của tác vụ mới được tính cho miền của chính tác vụ mới, kể cả khi SYSTEM là người tạo.
+\item Mỗi khối nhớ có một bản ghi gồm địa chỉ, phí, chủ và loại bộ nhớ. Ai trả khối đó thì phí vẫn hoàn về chủ ghi trong bản ghi.
+\end{itemize}
+
+\section{Đường xử lý một yêu cầu}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  st/.style={draw,rounded corners=2pt,align=center,minimum height=0.85cm,minimum width=4.6cm,inner sep=3pt},
+  dec/.style={draw,diamond,aspect=2.7,align=center,inner sep=1pt},
+  lock/.style={fill=kern!7,draw=kern,thick},
+  arr/.style={-{Latex[length=2mm]},thick}]
+\node[st] (req) at (0,0) {Yêu cầu $n$ byte, thời gian chờ $w$};
+\node[dec,lock] (pool) at (0,-1.9) {B xin $\le$ 256 byte\\SRAM và còn khối?};
+\node[dec,lock] (fit) at (0,-4.5) {Đủ ngân sách\\theo (\ref{eq:admit})?};
+\node[st,lock] (pend) at (0,-6.5) {Giữ chỗ: $P \leftarrow P + c$, lấy bản ghi};
+\node[st] (heap) at (0,-7.8) {\code{heap\_caps\_malloc()}, ngoài khóa};
+\node[st,lock] (commit) at (0,-9.1) {$P \leftarrow P - c$; có khối thì $U \leftarrow U + c$};
+\node[st,lock,minimum width=2.6cm] (take) at (-5.6,-1.9) {Trả khối\\dự trữ};
+\node[dec,lock] (can) at (6.1,-4.5) {Được chờ\\và còn giờ?};
+\node[st,lock,minimum width=3.3cm] (sleep) at (6.1,-1.9) {Vào danh sách chờ,\\nhường CPU};
+\node[st,minimum width=3.3cm] (null) at (6.1,-6.5) {Trả \code{NULL}};
+\draw[arr] (req) -- (pool);
+\draw[arr] (pool) -- node[above,font=\footnotesize]{có} (take);
+\draw[arr] (pool) -- node[right,font=\footnotesize]{không} (fit);
+\draw[arr] (fit) -- node[right,font=\footnotesize]{đủ} (pend);
+\draw[arr] (fit) -- node[above,font=\footnotesize]{thiếu} (can);
+\draw[arr] (can) -- node[right,font=\footnotesize]{có} (sleep);
+\draw[arr] (can) -- node[right,font=\footnotesize]{không} (null);
+\draw[arr] (sleep.north) |- ($(req.south)!0.45!(pool.north)$);
+\node[font=\footnotesize,anchor=south] at (4.6,-0.57) {được đánh thức};
+\draw[arr] (pend) -- (heap);
+\draw[arr] (heap) -- (commit);
+\end{tikzpicture}
+\caption[Đường xử lý một yêu cầu cấp phát]{Đường xử lý một yêu cầu cấp phát. Các bước nền đỏ chạy khi đang giữ khóa của nhân; lệnh cấp phát vật lý nằm ngoài khóa.}
+\label{fig:flow}
+\end{figure}
+
+\Cref{fig:flow} tóm tắt toàn bộ quyết định. Ba trường hợp thất bại được đếm riêng: hết ngân sách (\code{quota}), còn ngân sách nhưng không có khối liên tục (\code{no\_block}) và hết bản ghi (\code{no\_record}). Chỉ trường hợp đầu được chờ, vì chỉ ở trường hợp đó nhân mới biết chắc việc một khối của miền được trả sẽ làm điều kiện thay đổi.
+
+\section{Trần thích nghi của miền A}
+
+Ở M5, trần mềm PSRAM của A bắt đầu từ 2 MiB. Khi một tác vụ đã phải chờ rồi được đánh thức, trần tăng thêm một bước 512 KiB; một yêu cầu lớn hơn cả trần hiện tại thì nâng trần ngay cho vừa. Trần không bao giờ vượt quá trần cứng 7,5 MiB. Khi lượng dùng sau một lần trả xuống còn không quá một nửa trần, trần giảm một bước; nếu A không còn giữ gì, trần về thẳng 2 MiB. Ngưỡng tăng và ngưỡng giảm cách xa nhau để trần không dao động khi lượng dùng nằm quanh một mức. Cơ chế chỉ đổi giới hạn kế toán, không di chuyển dữ liệu và không cắt vật lý PSRAM.
+
+\section{Bảy cấu hình thí nghiệm}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Thêm vào} & \textbf{Câu hỏi mà cấu hình này trả lời} \\
+\midrule
+M0 & Nhân gốc & Hệ thống hành xử ra sao khi không có gì? \\
+M1 & Ghi sổ theo miền & Việc ghi sổ tốn bao nhiêu? \\
+M2 & Hạn mức & Giới hạn A có giữ được bộ nhớ cho B? \\
+M3 & Chờ trong bộ lập lịch & Chờ có cứu được công việc bị bỏ? \\
+M4 & Dự trữ cho B & B sống được khi chính SYSTEM dùng hết SRAM? \\
+M5 & Trần PSRAM thích nghi & Trần tự điều chỉnh mang lại gì thêm? \\
+M6 & Kế thừa ưu tiên theo ngân sách & Có chặn được đảo ngược ưu tiên? \\
+\bottomrule
+\end{tabularx}
+\caption[Bảy cấu hình thí nghiệm]{Bảy cấu hình cộng dồn: mỗi cấu hình gồm mọi cơ chế của các cấu hình phía trên nó. M5 là cấu hình trình diễn mặc định.}
+\label{tab:modes}
+\end{table}
+
+Cấu hình được chọn lúc biên dịch. M0 tắt toàn bộ tính năng nên cũng là mốc so sánh về chi phí. Phần cốt lõi của đề tài là M2, M3 và M4; M5 và M6 là phần mở rộng.

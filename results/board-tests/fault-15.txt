@@ -1,0 +1,13 @@
+BOOT,mode=M6,idf=v6.1,kernel=V10.5.1,cores=2,tick_hz=1000,tcb=128,psram=8388608,sensor=chip
+KERNEL,metadata=3016,pool_bytes=4096
+BENCH,op=alloc_free,bytes=32,n=10000,p50=2682,p99=3905,max=8195
+BENCH,op=alloc_free,bytes=128,n=10000,p50=2704,p99=3757,max=3966
+BENCH,op=alloc_free,bytes=256,n=10000,p50=2704,p99=3762,max=3972
+BENCH,op=alloc_free,bytes=512,n=10000,p50=2704,p99=3762,max=3972
+BENCH,op=alloc_free,bytes=1024,n=10000,p50=2704,p99=3762,max=3972
+BENCH,op=queue_pair,bytes=256,n=10000,p50=3111,p99=4238,max=5924
+CHECK,objects=PASS,child_domain=1,before=4224,held=5328,after=4224
+T04,xQueueCreate=NULL,quota_delta=1,largest_sram=31744,result=PASS
+T24,timeout_ticks=20,result=PASS
+T27,delete_blocked=FAIL
+END,FAIL,preflight

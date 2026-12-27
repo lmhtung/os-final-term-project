@@ -1,0 +1,82 @@
+{
+  "fault-01": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "CHECK,objects=FAIL,child_domain=1,before=4224,held=5328,after=6448"
+  },
+  "fault-02": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "LEAK,domain=2,records=1,sram=0,psram=0,pending=0,pool=0"
+  },
+  "fault-03": {
+    "initial": "INCONCLUSIVE",
+    "result": "PREFLIGHT_ONLY",
+    "evidence": "END,FAIL,preflight"
+  },
+  "fault-04": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T01,child_domain=3,refused=2/4,result=FAIL"
+  },
+  "fault-05": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T15,foreign_free=1,pool_misuse_ignored=1,result=FAIL"
+  },
+  "fault-06": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T15,foreign_free=1,pool_misuse_ignored=1,result=FAIL"
+  },
+  "fault-07": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T03,stack=1,tcb=0,record=1,result=FAIL"
+  },
+  "fault-08": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T09,sram=1,psram=1,unsupported_refused=4/4,oversize_refused=1,result=FAIL"
+  },
+  "fault-09": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T03,stack=1,tcb=1,record=0,result=FAIL"
+  },
+  "fault-10": {
+    "initial": "INCONCLUSIVE",
+    "result": "NAMED",
+    "evidence": "ZOMBIE,step=bench,tasks=2"
+  },
+  "fault-11": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "INVERSION,hog_ms=300,high_wait_ticks=38,low_prio_waiting=6,low_prio_after=6,served_before_hog_ends=YES,result=FAIL"
+  },
+  "fault-12": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T19,floor=2097152,top=7864320,edge_rounds=100,limit_changes=1,data_intact=1,limit_covers_use=1,result=FAIL"
+  },
+  "fault-13": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T17,budget=tight,ops_per_task=10000,tasks=4,served=19742,denied=538,corrupt=0,a_in_pool=0,snapshots=2,broken=1,result=FAIL"
+  },
+  "fault-14": {
+    "initial": "INCONCLUSIVE",
+    "result": "PREFLIGHT_ONLY",
+    "evidence": "END,FAIL,preflight"
+  },
+  "fault-15": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T27,delete_blocked=FAIL"
+  },
+  "fault-16": {
+    "initial": "CAUGHT",
+    "result": "NAMED",
+    "evidence": "T26,rounds=7,blocked=5,lost=5,result=FAIL"
+  }
+}

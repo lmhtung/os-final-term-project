@@ -18,7 +18,7 @@ def check_fresh(build, compiled):
             raise ValueError(f"{path.name} is newer than the linked firmware. Build again.")
     reviewed = (PROJECT / "kernel" / "freertos.patch").read_text(encoding="utf-8")
     if (build / "kernel_src" / "freertos.patch").read_text(encoding="utf-8") != reviewed:
-        raise ValueError("kernel/freertos.patch is not the diff of this build. Copy it from kernel_src.")
+        raise ValueError(f"Generated patch differs from kernel/freertos.patch. Review {build / 'kernel_src' / 'freertos.patch'} and the ESP-IDF revision before flashing.")
 
 
 def verify(build, mode):

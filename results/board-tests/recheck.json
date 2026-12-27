@@ -1,0 +1,43 @@
+{
+  "fault-10": {
+    "started": "2026-12-21T10:07:23+07:00",
+    "firmware": {
+      "build": "build/all_hw/fault-10",
+      "firmware_sha256": "021b2bfef28535b187450b7580636252192612252cbaa6f503358313303e16ce",
+      "elf_sha256": "87db9d587be6f70a8ca4cc5c4d6578e2246a56055a35e71d32f27a6afc6c62fb",
+      "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643",
+      "title": "A free does not wake the waiters",
+      "modified_file": "memdom.c",
+      "modified_sha256": "c8f7ced9ad8528163215df0477cf8162f0395053f7b87d79506134580e570f61"
+    },
+    "timeout_seconds": 150,
+    "finished": "2026-12-21T10:08:36+07:00",
+    "sha256": "f86db8ca30bb45de876ffff75957d78c0edc9e6f7f46a95080d7d50f0b555446",
+    "uart_sha256": "8e4b779b2393a39b0ae8e653f987d2c5bfe6e84b81c6fe81007b9007482fd234"
+  },
+  "control": {
+    "start": "2026-12-21T10:08:41+07:00",
+    "end": "2026-12-21T10:09:02+07:00",
+    "sha256": "364b0e92545132cc8d24b39bb39cc88e1feb0f3414d4ed876259c92b81a8c205",
+    "uart_sha256": "dfe1377f8a62d35f7425f915d022464c9b78b0cb8dfe0db10fc8dc09b7c1425a",
+    "code": 0,
+    "firmware": {
+      "build": "build/all_hw/fault-M6",
+      "firmware_sha256": "55e5224432bdadba8de86128c709b594fa730ab46cede13399a9344c0130d804",
+      "elf_sha256": "647617e542a9c3ac4ac9a6bcc7abf72fa954b0db065aeae5449efbd5dc536561",
+      "config_sha256": "66a7506b6c37ac21b0bf14527b0d75ab16ed718c4b60f09741bf7598b1ff68c7",
+      "source": "fbd20b0bba9754ec71fc5e3bd74490b99a8a00bab1299f9e6627653e459831ce",
+      "idf": "fff9895c82d744c7237be8847347bdd1b07c6643"
+    },
+    "check": "M6  frames=96/96  fps=7.84  on_time=1225/1225  complete_and_on_time=yes  extended=PASS"
+  },
+  "restore": {
+    "start": "2026-12-21T10:09:07+07:00",
+    "end": "2026-12-21T10:09:21+07:00",
+    "sha256": "5917e24ce0d81de79ddc745fe1ce8025d5ef785b432744f00e3ab4b60ebc9aef",
+    "uart_sha256": "00f4b0a85249aebdbcad5bff788692f7cce77d0e99de7d9fa59e7d8171be762b",
+    "code": 0
+  }
+}

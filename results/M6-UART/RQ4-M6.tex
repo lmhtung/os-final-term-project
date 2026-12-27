@@ -1,0 +1,44 @@
+% Chèn ngay sau Hình 5 ở mục VI.5, trước mục VI.6.
+\paragraph{Kế thừa ưu tiên theo ngân sách trên ESP32-S3.}
+Nhóm chạy năm cặp thử nghiệm M5 và M6 trên cùng một ESP32-S3 N16R8
+(ESP-IDF v6.1, FreeRTOS V10.5.1, hai lõi 240~MHz, một tick bằng 1~ms).
+Mỗi lượt bắt đầu bằng việc đặt lại bo. Thứ tự M6 rồi M5 ở cặp lẻ
+được đảo lại ở cặp chẵn. Hai tệp \texttt{sdkconfig} chỉ khác chế độ
+quản lý miền. Các số liệu trên bo được thống kê riêng với QEMU.
+
+Ba tác vụ đều được ghim vào lõi 1. Trong miền A, tác vụ L (ưu tiên 2)
+giữ hết ngân sách PSRAM và tác vụ H (ưu tiên 6) chờ cấp phát 1~KiB.
+Tác vụ trung gian M (ưu tiên 4, miền SYSTEM) đánh thức L rồi chiếm CPU
+trong 300 tick. Thời gian chờ của H được tính từ khi gọi hàm cấp phát
+đến khi hàm trả về thành công.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\hline
+Chế độ & H chờ [min--max] & Ưu tiên L & H được cấp trước khi M xong \\
+\hline
+M5 & 338 [338--338] ms & $2\to2\to2$ & 0/5 \\
+M6 & 38 [38--38] ms & $2\to6\to2$ & 5/5 \\
+\hline
+\end{tabular}
+\caption{Thử đảo ngược ưu tiên trên ESP32-S3. Ưu tiên L được ghi trước, trong và sau khi H chờ.}
+\label{tab:m6-board-inversion}
+\end{table}
+
+Ở M5, L phải đợi M nhường CPU. Ở M6, nhân nâng ưu tiên các tác vụ
+không chờ ngân sách trong cùng miền lên ít nhất bằng mức ưu tiên cao nhất
+của các tác vụ đang chờ. L có thể chạy trước M, trả bộ nhớ rồi trở về
+ưu tiên 2. Trung vị thời gian chờ giảm 300~ms, tương ứng
+$(338-38)/338 \times 100\% \approx 88{,}76\%$.
+
+\paragraph{Chi phí và giới hạn.}
+M6 thêm 8 byte mỗi TCB và 24 byte dữ liệu quản lý tĩnh so với M5.
+Trung vị của năm giá trị P50 cho phép đo từ khi bắt đầu trả khối tới khi
+tác vụ chờ nhận được bộ nhớ tăng từ 4.263 lên 4.608 chu kỳ CPU.
+Cả hai cấu hình xử lý đủ 480/480 ảnh và đạt hạn 10~ms ở toàn bộ mẫu
+nhiệt độ. Mức giảm 88{,}76\% chỉ áp dụng cho thời gian chờ của H khi M
+chiếm CPU 300 tick. Phép thử chưa xác định giới hạn chờ với tải khác
+và chưa đánh giá riêng lợi ích của trần thích nghi M5 so với M4.

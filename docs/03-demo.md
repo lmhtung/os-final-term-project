@@ -4,7 +4,15 @@
 
 **Câu hỏi cho người xem.** Nếu bộ nhớ chỉ đủ giữ một số khung ảnh trong lúc bộ xử lý chưa kịp tiêu thụ, nên bỏ ngay yêu cầu tiếp theo hay cho bên tạo ảnh đợi? Khi đó, việc đo nhiệt độ định kỳ có còn đúng hạn? Khi nào cần tăng hoặc thu hẹp ngân sách ảnh?
 
-Đây là một chương trình chạy trên ESP32-S3. M0 đến M5 là sáu cấu hình biên dịch của chương trình đó. Bảng web hiển thị cấu hình đang có trên bo. Đổi mode cần nạp firmware tương ứng. Có thể mở các log đã ghi ở cửa sổ khác để so với lượt đang chạy.
+Trên Windows, nhấp đúp [Mo-demo.cmd](../Mo-demo.cmd). Chọn **Phát lại** để xem hai bản ghi [M0](../results/board-01/ext-M0-01.txt) và [M5](../results/board-01/ext-M5-01.txt). Hai firmware chạy trên bo ở hai lượt riêng. Web đồng bộ mốc bắt đầu xử lý ảnh, hiển thị đúng các mẫu UART đã ghi và chỉ tô số ảnh bị bỏ khi có kết quả cuối. Không cần cắm bo khi xem lại.
+
+**Ba điểm dừng để giải thích trước lớp**
+
+1. **Khoảng giây thứ nhất** · Mỗi ảnh chiếm 512 KiB. A tạo ảnh nhanh hơn tốc độ lọc. M5 cho phép chờ và điều chỉnh hạn mức để nhận thêm ảnh.
+2. **Sau 2,25 giây** · M0 đã kết thúc vì ứng dụng bỏ 79 ảnh khi xin bộ nhớ thất bại. M5 vẫn đang xử lý. Kết thúc sớm chưa nói lên tốc độ nếu lượng việc hoàn thành khác nhau.
+3. **Sau 12,24 giây** · M5 xử lý đủ 96 ảnh. Cả hai đều đạt 100% đúng hạn cho B. Số bản tin của M5 nhiều hơn vì thời gian chạy dài hơn. Đồ thị cho thấy hạn mức tăng khi tải tăng, sau đó dòng `ACCOUNT` xác nhận trần về 2 MiB và A trả hết bộ nhớ.
+
+Kéo xuống phần thử riêng về SRAM. Khi hệ thống chiếm gần hết SRAM, B xin bộ nhớ động thất bại 30/30 lần ở M0 và 0/30 lần ở M5. Kết quả này minh họa tác dụng của dự trữ. Trong tải ảnh, khả năng chờ đã có từ M3. Muốn đánh giá riêng hạn mức thích nghi, cần so M4 và M5.
 
 ## 1. Chạy nhanh trong buổi bảo vệ
 
@@ -20,9 +28,9 @@ python -m serial.tools.list_ports -v
 python tools\camera_demo.py --com COM7 --http-port 8765
 ```
 
-4. Mở [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Chọn COM7, bấm **Quét COM** nếu vừa cắm lại USB.
-5. Bấm **Khởi động lại bo và đo** một lần. Nút gửi yêu cầu đến Python, mở UART 115200 baud và tạo xung RTS. Chờ qua phần benchmark và kiểm tra kernel. Trên bản M5 mặc định, riêng phần tải ảnh mất khoảng 12,35 giây trong lượt mẫu.
-6. Quan sát số khung, thanh PSRAM, vạch hạn mức, số lần chờ và số mẫu B đúng hạn. Chờ `END,PASS` hoặc thông báo lỗi. Nhấn **Lưu log** sau khi kết thúc để có dữ liệu trọn lượt.
+4. Mở [http://127.0.0.1:8765/](http://127.0.0.1:8765/). Chọn COM7, dùng nút quét lại cạnh tên cổng nếu vừa cắm lại USB.
+5. Bấm **Đo trên bo** một lần. Nút gửi yêu cầu đến Python, mở UART 115200 baud và tạo xung RTS. Bo chạy cấu hình đang nạp. Cột M0 ghi “Mẫu” là mốc từ bản ghi mở rộng khi so với tải dồn 96 ảnh.
+6. Quan sát số khung, đồ thị PSRAM, số lần chờ và số mẫu B đúng hạn. Chờ web xác minh log. Chọn cột nhật ký rồi nhấn **Lưu log**.
 7. Đóng tab khi xong và nhấn Ctrl+C trong PowerShell đang chạy máy chủ. Chương trình web chỉ lắng nghe trên địa chỉ máy cục bộ. Không cần mở đường hầm hay kết nối Internet.
 
 ### Khi chưa biết bo đang chứa firmware gì
@@ -109,7 +117,7 @@ B đọc nhiệt độ của chip, không đo nhiệt độ phòng. Mỗi kỳ B
 | Tỷ lệ đúng hạn | `on_time / samples` | Đếm theo nhịp trên bo, không theo thời điểm trình duyệt vẽ lại |
 | Nhật ký bên phải | Các dòng có cấu trúc do máy chủ chọn từ UART | Dùng capture khi cần cả log ROM và IDF |
 
-Web cập nhật khi bo phát dòng `FRAME` ở khung đầu và mỗi 8 khung tiếp theo theo điều kiện chia hết cho 8. Vì thế đồng hồ cảm biến trên màn hình có thể nhảy hàng chục mẫu giữa hai lần vẽ. Cuối lượt, thanh bộ nhớ dùng mức giảm lớn nhất **đã lấy mẫu**, không thể hiện số byte vẫn bị giữ. Xem `ACCOUNT` để xác nhận đã hoàn trả.
+Web cập nhật khi bo phát dòng `FRAME` ở khung đầu và ở các khung có số thứ tự chia hết cho 8. Số mẫu cảm biến có thể tăng hàng chục giữa hai lần vẽ. Đường nối các điểm trên đồ thị chỉ giúp theo dõi xu hướng. Điểm cuối được lấy trước khi trả khối ảnh cuối, nên cần xem `ACCOUNT` để xác nhận đã hoàn trả sau khi dọn bộ nhớ.
 
 ## 4. Giải mã một lượt M5
 

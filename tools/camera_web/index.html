@@ -3,55 +3,93 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Heap Lab · ESP32-S3</title>
+  <title>Heap Lab · Bộ nhớ ESP32-S3</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-<header><div class="wrap top"><strong><i></i> Heap Lab</strong><span>ESP32-S3 N16R8 &nbsp; / &nbsp; FreeRTOS</span></div></header>
-<main class="wrap">
-  <section class="intro">
-    <div><h1>Bộ nhớ dưới tải ảnh</h1>
-      <p>Hai lõi xử lý ảnh Sobel và đo nhiệt độ chip mỗi 10 ms.</p></div>
-    <div class="controls">
+<header>
+  <div class="wrap row mast">
+    <div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M2 11 17 3l15 8-15 8zM2 17l15 8 15-8M2 23l15 8 15-8"/></svg>Heap Lab</div>
+    <span class="hardware">ESP32-S3 N16R8 <i></i> FreeRTOS</span>
+    <div class="row actions">
       <select id="port" aria-label="Cổng USB UART"></select>
-      <button id="scan">Quét COM</button><button id="start" disabled>Khởi động lại bo và đo</button>
+      <button id="scan" aria-label="Quét lại cổng USB" title="Quét lại cổng USB"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6m2-13v7h-7"/></svg></button>
+      <button id="start" class="primary" disabled><svg viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-13h-8z"/></svg>Đo trên bo</button>
     </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="row title">
+    <h1>Khi bộ nhớ đầy, nên bỏ ảnh hay chờ?</h1>
+    <button id="back" hidden>Xem lại hai lượt mẫu</button>
+  </div>
+  <p id="intro">Bo tạo 96 ảnh thử, mỗi ảnh 512 KiB. Mục tiêu là A lọc biên đủ 96 ảnh và B chuyển ít nhất 99% bản tin nhiệt độ trong 10 ms.</p>
+  <div id="notice" role="alert" hidden></div>
+  <section class="toolbar row" aria-label="Điều khiển thí nghiệm">
+    <div class="row label"><i class="signal"></i><strong id="source">Đang đọc bản ghi…</strong></div>
+    <div id="player" class="row">
+      <button id="play" disabled>Phát lại</button>
+      <input type="range" id="seek" min="0" max="1" step="1" value="1" aria-label="Thời điểm xem lại" disabled>
+      <output id="clock" for="seek">—</output>
+    </div>
+    <span id="live" role="status" hidden></span>
   </section>
-  <div id="status" role="status">Đang tìm cổng USB-UART…</div>
-  <div class="grid">
-    <div class="left">
-      <section class="card">
-        <div class="heading"><h2>Bộ nhớ trên bo</h2><b id="mode">Chờ bo</b></div>
-        <div class="row"><strong>SRAM nội</strong><span id="sram">—</span></div>
-        <div class="track"><div id="srambar"></div></div>
-        <p id="burst">Mức giảm so với RAM trống khi bắt đầu tải.</p>
-        <div class="row"><strong>PSRAM</strong><span id="psram">—</span></div>
-        <div class="track external"><div id="psrambar"></div><i id="marker" hidden></i></div>
-        <p id="limit">Vạch vàng biểu thị hạn mức PSRAM của A.</p>
-        <div class="row footer"><span id="producer">Tác vụ tạo ảnh</span><strong id="waits">—</strong></div>
-      </section>
-      <div class="pair">
-        <section class="card">
-          <h2>A · Lọc biên Sobel</h2>
-          <div class="value" id="frames">—</div>
-          <div class="track"><div id="progress"></div></div>
-          <p id="speed">Ảnh thử 1024 × 512 trên PSRAM</p><p id="image">Mỗi khung chiếm 512 KiB.</p>
+  <div id="dashboard" hidden>
+    <div id="cards" class="pair"></div>
+    <div class="row key">
+      <span><i class="swatch done"></i>Đã xử lý</span><span><i class="swatch lost"></i>Bị bỏ</span><span><i class="swatch"></i>Chưa có kết quả</span>
+      <span>Mỗi ô là một ảnh, xếp theo số lượng.</span>
+    </div>
+    <section class="verdict row" aria-live="polite">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 18h18M4 14l5-5 4 4 7-8m-6 0h6v6"/></svg></div>
+      <div><h2 id="headline"></h2><p id="reason"></p></div>
+    </section>
+    <div class="details">
+      <div class="analysis">
+        <section class="panel" id="ramPanel">
+          <div class="row spread"><h2 id="ramTitle">PSRAM dành cho ảnh</h2><span id="ramMode" class="tag"></span></div>
+          <p id="ramInfo"></p>
+          <div id="chart"></div>
+          <div class="row key graphKey"><span><i class="line"></i><span id="usedKey">A đang giữ</span></span><span id="limitKey"><i class="line dashed"></i>Hạn mức A</span></div>
+          <p id="ramSummary"></p>
+          <div class="row strip"><span id="sram"></span><span id="waits"></span></div>
         </section>
-        <section class="card">
-          <h2>B · Nhiệt độ chip</h2>
-          <div class="value" id="temp">—</div>
-          <div class="track external"><div id="ontime"></div></div>
-          <p id="samples">Số mẫu đúng hạn trong 10 ms</p><p id="sensor">Dữ liệu từ cảm biến nội.</p>
+        <section id="hoard" class="panel" hidden>
+          <div class="row spread"><h2>Khi gần cạn SRAM, B còn xin được bộ nhớ?</h2><span class="tag">Thử riêng</span></div>
+          <p>Trong bài này, tác vụ hệ thống giữ gần hết SRAM. B thử xin bộ nhớ động cho từng bản tin. Càng ít lần thất bại càng tốt.</p>
+          <div id="proof"></div>
+          <p id="prose"></p>
+        </section>
+        <section class="panel guide">
+          <h2>Đọc kết quả thế nào?</h2>
+          <p><strong>1 · Ảnh</strong> &nbsp;Ưu tiên xử lý đủ số ảnh yêu cầu, không bỏ khung. Chỉ so thời gian hoàn thành khi hai bên làm cùng lượng việc.</p>
+          <p><strong>2 · Nhiệt độ</strong> &nbsp;Mục tiêu của nhóm là ít nhất 99% bản tin đúng hạn 10 ms. So tỷ lệ vì mỗi lượt có thể kéo dài khác nhau.</p>
+          <p><strong>3 · Bộ nhớ</strong> &nbsp;Khi tải giảm, M5 cần trả các khối đã dùng và đưa hạn mức về 2 MiB. Dùng nhiều RAM hơn tự nó chưa nói lên hiệu quả.</p>
+          <p><strong>END,PASS</strong> &nbsp;Bo đã qua kiểm tra nội bộ. Vẫn cần xem có ảnh bị bỏ hoặc bản tin trễ hạn hay không.</p>
+          <p><strong>Giới hạn so sánh</strong> &nbsp;M5 kết hợp chờ, dự trữ và điều chỉnh hạn mức. Muốn biết riêng tác dụng của hạn mức thích nghi, hãy so thêm với M4 dùng hạn mức cố định.</p>
         </section>
       </div>
+      <aside class="panel logs">
+        <div class="row spread"><h2>Nhật ký UART</h2><button id="save" disabled>Lưu log</button></div>
+        <div id="logTabs" class="row"></div>
+        <pre id="log" tabindex="0"></pre>
+      </aside>
     </div>
-    <section class="card logs">
-      <div class="heading"><h2>Nhật ký UART</h2><button id="save" disabled>Lưu log</button></div>
-      <pre id="log" tabindex="0">Chưa nhận dữ liệu.</pre>
-    </section>
   </div>
-  <p class="note">Đóng IDF Monitor trước khi đo. Mỗi lượt chạy một cấu hình kernel trên bo thật. Các thanh bộ nhớ hiển thị mức giảm dung lượng trống khi chạy và mức giảm lớn nhất đã ghi nhận khi kết thúc.</p>
+  <footer id="foot">Đo trên bo sẽ khởi động lại ESP32-S3 qua USB–UART. Đóng IDF Monitor trước khi đo.</footer>
 </main>
+<template id="card">
+  <article class="panel run">
+    <div class="row spread"><div class="row"><b class="tag mode"></b><h2 class="name"></h2></div><span class="state"></span></div>
+    <p class="how"></p>
+    <div class="row spread numbers"><span><strong class="count"></strong><span class="total"></span></span><b class="drops"></b></div>
+    <div class="cells" aria-hidden="true"></div>
+    <div class="row spread small"><span class="duration"></span><span class="fps"></span></div>
+    <div class="row spread sensor"><strong>B · Nhiệt độ <span class="temp"></span></strong><b class="rate"></b></div>
+    <div class="row spread small"><span class="samples"></span><span class="late"></span></div>
+  </article>
+</template>
 </body>
 </html>

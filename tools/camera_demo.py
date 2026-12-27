@@ -11,14 +11,29 @@ from urllib.parse import parse_qs, urlsplit
 
 import serial
 from serial.tools import list_ports
-from check_run import EVENTS, fields
+from check_run import EVENTS, check, fields
 
 WEB = Path(__file__).resolve().with_name("camera_web")
+RESULTS = WEB.parents[1] / "results"
+EXAMPLES = {"M0": "board-01/ext-M0-01.txt", "M5": "board-01/ext-M5-01.txt"}
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
 }
+
+
+def examples():
+    """Only compare complete board runs of the same extended workload."""
+    runs = {}
+    for mode, name in EXAMPLES.items():
+        lines = (RESULTS / name).read_text(encoding="utf-8").splitlines()
+        check(lines, suite="ext", target="board")
+        boot = next(fields(line) for line in lines if line.startswith("BOOT,"))
+        if boot["mode"] != mode:
+            raise ValueError("Wrong mode in example")
+        runs[mode] = [line for line in lines if line.partition(",")[0] in EVENTS]
+    return runs
 
 
 def available_ports():
@@ -33,6 +48,7 @@ def stream_run(port, baud, send):
     connection.dtr = False
     connection.rts = False
     with connection:
+        records = []
         connection.reset_input_buffer()
         connection.rts = True
         time.sleep(0.12)
@@ -57,8 +73,14 @@ def stream_run(port, baud, send):
             kind = line.partition(",")[0]
             if kind not in EVENTS:
                 continue
+            records.append(line)
             send({"event": kind, "line": line, "values": fields(line)})
             if kind == "END":
+                try:
+                    check(records, target="board")
+                except (ValueError, KeyError) as error:
+                    raise RuntimeError(f"Lượt đo chưa hợp lệ ({error}). Mở nhật ký để kiểm tra.") from error
+                send({"event": "verified"})
                 return
         raise RuntimeError("Hết thời gian chờ. Kiểm tra cổng UART và firmware Memory Domain.")
 
@@ -95,6 +117,13 @@ class DemoHandler(BaseHTTPRequestHandler):
         if path in ASSETS:
             name, content_type = ASSETS[path]
             self.send_bytes((WEB / name).read_bytes(), content_type)
+        elif path == "/api/examples":
+            try:
+                data = examples()
+            except (OSError, ValueError, KeyError):
+                self.send_error(HTTPStatus.SERVICE_UNAVAILABLE, "Missing or invalid board logs")
+                return
+            self.send_bytes(json.dumps(data).encode("utf-8"), "application/json; charset=utf-8")
         elif path == "/api/ports":
             data = json.dumps({"ports": available_ports(), "preferred": self.server.preferred_port}).encode("utf-8")
             self.send_bytes(data, "application/json; charset=utf-8")
@@ -146,9 +175,13 @@ def main():
     parser.add_argument("--com", default="COM7", help="preferred UART port")
     parser.add_argument("--baud", type=int, default=115200)
     parser.add_argument("--http-port", type=int, default=8765)
+    parser.add_argument("--open", action="store_true", help="Open the local dashboard in a browser")
     args = parser.parse_args()
     with DemoServer(("127.0.0.1", args.http_port), args.com, args.baud) as server:
         print(f"Heap Lab Kernel · http://127.0.0.1:{server.server_port}", flush=True)
+        if args.open:
+            import webbrowser
+            webbrowser.open(f"http://127.0.0.1:{server.server_port}/")
         try:
             server.serve_forever()
         except KeyboardInterrupt:
