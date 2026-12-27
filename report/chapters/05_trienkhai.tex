@@ -78,7 +78,26 @@ for (;;) {
 Hàm \code{vMemDomainBlock()} gọi \code{vTaskPlaceOnEventList()}, nên tác vụ chuyển sang trạng thái Blocked như khi chờ một hàng đợi và không tốn CPU. Phía trả bộ nhớ gọi \code{vMemDomainWake()}, và hàm này dùng \code{xTaskRemoveFromEventList()} để đưa các tác vụ chờ trở lại danh sách sẵn sàng.
 
 \paragraph{Vì sao không mất đánh thức}
-Phép kiểm tra ngân sách và việc vào danh sách chờ nằm trong cùng một lần giữ \code{xKernelLock}. Bên trả bộ nhớ cũng phải giữ khóa này để hoàn phí và đánh thức. Do đó chỉ có hai thứ tự: hoặc phí được hoàn trước và phép kiểm tra thấy đủ chỗ, hoặc tác vụ đã nằm trong danh sách khi bên trả đi đánh thức. Cổng Xtensa của ESP-IDF hoãn việc chuyển ngữ cảnh tới khi vùng găng ngoài cùng kết thúc, nên gọi nhường CPU khi đang giữ khóa là an toàn.
+Phép kiểm tra ngân sách và việc vào danh sách chờ nằm trong cùng một lần giữ \code{xKernelLock}. Bên trả bộ nhớ cũng phải giữ khóa này để hoàn phí và đánh thức. Do đó chỉ có hai thứ tự (\cref{fig:atomic}): hoặc phí được hoàn trước và phép kiểm tra thấy đủ chỗ, hoặc tác vụ đã nằm trong danh sách khi bên trả đi đánh thức. Cổng Xtensa của ESP-IDF hoãn việc chuyển ngữ cảnh tới khi vùng găng ngoài cùng kết thúc, nên gọi nhường CPU khi đang giữ khóa là an toàn.
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  bx/.style={fill=navy,text=white,rounded corners=3pt,align=center,minimum width=3.25cm,minimum height=0.95cm},
+  arr/.style={-{Stealth[length=2.2mm]},line width=1.1pt,black!65}]
+\foreach \s/\t in {0/{Thứ tự 1: xin trước, trả sau},8.2/{Thứ tự 2: trả trước, xin sau}} {
+  \node[font=\footnotesize\bfseries] at (\s+3.6,0.65) {\t};
+  \foreach \x/\n in {1.7/Lõi 0,5.5/Lõi 1} {\node at (\s+\x,0.1) {\n}; \draw[black!35,line width=0.8pt] (\s+\x,-0.15) -- (\s+\x,-3.6);}}
+\node[bx] at (1.7,-0.95) {kiểm tra: thiếu\\vào danh sách chờ};
+\node[bx] (k) at (5.5,-2.55) {hoàn phí\\đánh thức};
+\draw[arr] (k.west) -- node[above] {thức dậy} (1.75,-2.55);
+\node[bx] at (13.7,-0.95) {hoàn phí\\đánh thức};
+\node[bx] at (9.9,-2.55) {kiểm tra: đủ chỗ\\không cần ngủ};
+\draw[black!30] (7.7,0.8) -- (7.7,-3.6);
+\end{tikzpicture}
+\caption[Vì sao không mất đánh thức]{Mỗi ô là một lần giữ khóa \code{xKernelLock}, nên hai ô không thể xen vào nhau. Cả hai thứ tự đều cho kết quả đúng, khác với \cref{fig:lost}.}
+\label{fig:atomic}
+\end{figure}
 
 \paragraph{Đánh thức tất cả}
 Một lần trả đánh thức mọi tác vụ đang chờ cùng miền và cùng loại bộ nhớ. Mỗi tác vụ tự kiểm tra lại; ai chưa đủ thì ngủ tiếp với phần thời gian còn lại. Chỉ đánh thức một tác vụ sẽ ít chuyển ngữ cảnh hơn, nhưng có thể chọn đúng tác vụ xin khối quá lớn trong khi tác vụ khác đã đủ chỗ. Danh sách được xếp theo độ ưu tiên, nên tác vụ ưu tiên cao được thử trước.
@@ -95,7 +114,24 @@ Lời hứa này có giới hạn rõ ràng: tối đa 16 khối cùng lúc, m�
 \section{Kế thừa ưu tiên theo ngân sách}
 \label{sec:inherit}
 
-Mutex có một chủ nên nhân biết phải nâng ai. Với ngân sách, nhân không biết tác vụ nào sẽ trả: bộ đệm do tác vụ sinh ảnh cấp lại được tác vụ lọc ảnh trả. M6 vì thế nâng \emph{mọi} tác vụ không chờ của miền lên độ ưu tiên của tác vụ đang chờ cao nhất.
+Mutex có một chủ nên nhân biết phải nâng ai. Với ngân sách, nhân không biết tác vụ nào sẽ trả: bộ đệm do tác vụ sinh ảnh cấp lại được tác vụ lọc ảnh trả. M6 vì thế nâng \emph{mọi} tác vụ không chờ của miền lên độ ưu tiên của tác vụ đang chờ cao nhất. So với \cref{fig:invidea}, L nay được chạy ngay khi H phải chờ (\cref{fig:lend}).
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+\foreach \y/\n in {0/H,-0.95/M,-1.9/L} \node[font=\small\bfseries] at (0.1,\y) {\n};
+\draw[kern,line width=1pt,fill=kern!8] (0.7,-0.3) rectangle (2.7,0.3); \node[text=kern,font=\footnotesize\bfseries] at (1.7,0) {chờ};
+\fill[navy] (2.7,-0.3) rectangle (4.7,0.3); \node[text=white] at (3.7,0) {chạy};
+\fill[doma] (1.0,-2.2) rectangle (2.7,-1.6); \node[text=white] at (1.85,-1.9) {chạy};
+\node[anchor=west] at (2.85,-1.9) {L mượn ưu tiên của H, chạy xong rồi trả bộ nhớ};
+\fill[doms] (4.7,-1.25) rectangle (11.9,-0.65); \node[text=white] at (8.3,-0.95) {chạy sau};
+\draw[-{Stealth[length=2.2mm]},line width=1.1pt,black!65] (2.7,-1.6) -- (2.7,-0.33);
+\draw[-{Stealth[length=2.2mm]},black!60] (0.6,-2.6) -- (12.4,-2.6) node[right] {thời gian};
+\end{tikzpicture}
+\caption[Kế thừa ưu tiên theo ngân sách]{Kế thừa ưu tiên theo ngân sách ở M6: thời gian chờ của H không còn phụ thuộc vào M (minh họa).}
+\label{fig:lend}
+\end{figure}
+
 
 Phần ưu tiên được mượn lưu riêng trong \code{ucBudgetPriority}, tách khỏi phần kế thừa của mutex. Hai chỗ trong \code{tasks.c} nơi FreeRTOS hạ ưu tiên sau khi nhả mutex được sửa để không hạ xuống dưới phần đang mượn. Phần mượn được tính lại mỗi khi danh sách chờ của miền thay đổi: có tác vụ vào chờ, được cấp, hết giờ, bị xóa hoặc bị tạm dừng. Cái giá là mỗi lần tính lại phải duyệt mọi tác vụ của miền, và tác vụ trung bình cùng miền cũng được nâng theo.
 

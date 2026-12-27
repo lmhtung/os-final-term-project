@@ -1,0 +1,172 @@
+\chapter{PHÁT BIỂU BÀI TOÁN VÀ CÁCH XỬ LÝ}
+\label{chap:baitoan}
+
+\section{Phát biểu bài toán}
+
+\subsection{Quyết định và mục tiêu}
+
+Mỗi khi một tác vụ thuộc miền $d$ xin $n$ byte loại $r$ với thời gian chờ tối đa $w$, nhân phải chọn một trong ba câu trả lời: \emph{cấp ngay}, \emph{cho chờ} hoặc \emph{từ chối}. Một chính sách $\pi$ là quy tắc chọn câu trả lời từ trạng thái sổ hiện tại. Đề tài tìm một chính sách sao cho
+\begin{equation}
+\min_{\pi}\ \big(F_B(\pi),\ D_A(\pi)\big),
+\label{eq:objective}
+\end{equation}
+trong đó $F_B$ là số chu kỳ tác vụ quan trọng xin bộ nhớ mà không được, và $D_A$ là số ảnh nhóm A phải bỏ. Hai mục tiêu này kéo về hai phía. Để A không bỏ ảnh thì nên cho A nhiều bộ nhớ, nhưng cho A quá nhiều thì B không còn. Đề tài không gộp chúng thành một tổng có trọng số, mà báo cáo riêng từng mục tiêu.
+
+\subsection{Hệ thống ràng buộc}
+
+\textbf{C1 --- Ngân sách.} Với miền có hạn mức, một yêu cầu đi vào heap chung chỉ được chấp nhận khi
+\begin{equation}
+U_{d,r} + P_{d,r} + c(n) \le Q_{d,r} \le H_{d,r}.
+\label{eq:admit}
+\end{equation}
+
+\textbf{C2 --- Đúng chủ.} Gọi $\mathcal{B}_{d,r}$ là tập các khối của miền $d$ đang được cấp trong heap chung. Khi không có thao tác nào dở dang, sổ phải khớp với thực tế:
+\begin{equation}
+U_{d,r} = \sum_{k \in \mathcal{B}_{d,r}} c(n_k),
+\label{eq:owner}
+\end{equation}
+bất kể tác vụ nào đã tạo hay đã trả khối $k$.
+
+\textbf{C3 --- Đúng trên hai lõi.} Các điều kiện trên phải giữ khi hai lõi cùng xin và cùng trả. Ngoài ra, một tác vụ không được ngủ tiếp khi bộ nhớ nó chờ đã được trả mà không ai đánh thức nó.
+
+\textbf{C4 --- API chuẩn giữ nguyên ý nghĩa.} \code{xQueueCreate()} và các hàm tương tự có $w = 0$, nên khi hết ngân sách vẫn trả \code{NULL} ngay như trước.
+
+\textbf{C5 --- Mọi lần chờ đều hữu hạn.} Thời gian chờ $w$ phải là số hữu hạn, để hệ thống luôn có lối thoát kể cả khi mọi tác vụ của một miền cùng chờ.
+
+Bên cạnh đó, chi phí thêm vào về thời gian CPU và bộ nhớ phải đo được, và phải bằng không khi tắt tính năng.
+
+\subsection{Các nguồn khó khăn của bài toán}
+
+\textbf{Khó khăn 1 --- Nhân gốc không biết ai đang xin.} Muốn kiểm tra (\ref{eq:admit}) thì phải biết $d$, nhưng \code{pvPortMalloc()} chỉ nhận một con số $n$. Muốn giữ (\ref{eq:owner}) thì phải biết chủ của khối, trong khi người trả có thể là tác vụ khác.
+
+\textbf{Khó khăn 2 --- Hai lõi chạy đồng thời.} Từ lúc kiểm tra đến lúc cấp xong hoặc ngủ, lõi kia có thể làm trạng thái sổ thay đổi. Đây là nguồn gốc của lỗi vượt trần và lỗi mất đánh thức ở \cref{sec:sync}.
+
+\textbf{Khó khăn 3 --- Có một miền không thể giới hạn.} SYSTEM không có trần, nên hạn mức của A và B không ngăn được SYSTEM lấy hết SRAM.
+
+\textbf{Khó khăn 4 --- Ngân sách có nhiều chủ.} Khi một tác vụ phải chờ, nhân không biết tác vụ nào trong miền sắp trả bộ nhớ. Vì vậy không áp dụng thẳng được cách kế thừa ưu tiên của mutex.
+
+\section{Từ khó khăn tới cơ chế}
+
+Mỗi khó khăn được xử lý bằng một cơ chế riêng (\cref{tab:mech}). Cách tổ chức này cho phép bật từng cơ chế một, rồi đo tác dụng của nó.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{4.0cm}YP{2.2cm}P{1.6cm}@{}}
+\toprule
+\textbf{Khó khăn, nhu cầu} & \textbf{Cơ chế} & \textbf{Ràng buộc} & \textbf{Trả lời} \\
+\midrule
+Không biết ai đang xin & Miền ghi trong TCB, phí ghi theo từng khối & C1, C2 & RQ1 \\\addlinespace[3pt]
+A lấy quá nhiều & Hạn mức tại cổng cấp phát & C1 & RQ2 \\\addlinespace[3pt]
+Hai lõi chạy đồng thời & Giữ chỗ bằng $P$; kiểm tra và vào danh sách chờ trong một lần giữ khóa & C1, C3 & RQ1, RQ3 \\\addlinespace[3pt]
+SYSTEM không thể giới hạn & Vùng dự trữ vật lý cho B & --- & RQ2 \\\addlinespace[3pt]
+Nhu cầu của A thay đổi & Trần thích nghi & C1 & RQ4 \\\addlinespace[3pt]
+Ngân sách có nhiều chủ & Kế thừa ưu tiên cho cả miền & C3 & RQ4 \\
+\bottomrule
+\end{tabularx}
+\caption[Từ khó khăn tới cơ chế]{Mỗi khó khăn được xử lý bằng một cơ chế và được kiểm tra bằng một câu hỏi nghiên cứu.}
+\label{tab:mech}
+\end{table}
+
+\section{Đường xử lý một yêu cầu}
+\label{sec:flow}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small,
+  st/.style={draw,rounded corners=2pt,align=center,minimum height=0.85cm,minimum width=4.6cm,inner sep=3pt},
+  dec/.style={draw,diamond,aspect=2.7,align=center,inner sep=1pt},
+  lock/.style={fill=kern!7,draw=kern,thick},
+  arr/.style={-{Latex[length=2mm]},thick}]
+\node[st] (req) at (0,0) {Yêu cầu $n$ byte, thời gian chờ $w$};
+\node[dec,lock] (pool) at (0,-1.9) {B xin $\le$ 256 byte\\SRAM và còn khối?};
+\node[dec,lock] (fit) at (0,-4.5) {Đủ ngân sách\\theo (\ref{eq:admit})?};
+\node[st,lock] (pend) at (0,-6.5) {Giữ chỗ: $P \leftarrow P + c$, lấy bản ghi};
+\node[st] (heap) at (0,-7.8) {\code{heap\_caps\_malloc()}, ngoài khóa};
+\node[st,lock] (commit) at (0,-9.1) {$P \leftarrow P - c$; có khối thì $U \leftarrow U + c$};
+\node[st,lock,minimum width=2.6cm] (take) at (-5.6,-1.9) {Trả khối\\dự trữ};
+\node[dec,lock] (can) at (6.1,-4.5) {Được chờ\\và còn giờ?};
+\node[st,lock,minimum width=3.3cm] (sleep) at (6.1,-1.9) {Vào danh sách chờ,\\nhường CPU};
+\node[st,minimum width=3.3cm] (null) at (6.1,-6.5) {Trả \code{NULL}};
+\draw[arr] (req) -- (pool);
+\draw[arr] (pool) -- node[above,font=\footnotesize]{có} (take);
+\draw[arr] (pool) -- node[right,font=\footnotesize]{không} (fit);
+\draw[arr] (fit) -- node[right,font=\footnotesize]{đủ} (pend);
+\draw[arr] (fit) -- node[above,font=\footnotesize]{thiếu} (can);
+\draw[arr] (can) -- node[right,font=\footnotesize]{có} (sleep);
+\draw[arr] (can) -- node[right,font=\footnotesize]{không} (null);
+\draw[arr] (sleep.north) |- ($(req.south)!0.45!(pool.north)$);
+\node[font=\footnotesize,anchor=south] at (4.6,-0.57) {được đánh thức};
+\draw[arr] (pend) -- (heap);
+\draw[arr] (heap) -- (commit);
+\end{tikzpicture}
+\caption[Đường xử lý một yêu cầu cấp phát]{Đường xử lý một yêu cầu cấp phát. Các bước nền đỏ chạy khi đang giữ khóa của nhân; lệnh cấp phát vật lý nằm ngoài khóa.}
+\label{fig:flow}
+\end{figure}
+
+\Cref{fig:flow} tóm tắt toàn bộ quyết định. Ba trường hợp thất bại được đếm riêng: hết ngân sách (\code{quota}), còn ngân sách nhưng không có khối liên tục (\code{no\_block}) và hết bản ghi (\code{no\_record}). Chỉ trường hợp đầu được chờ, vì chỉ ở trường hợp đó nhân mới biết chắc việc một khối của miền được trả sẽ làm điều kiện thay đổi.
+
+\section{Trần thích nghi của miền A}
+\label{sec:adaptive}
+
+Ở M5, trần mềm PSRAM của A bắt đầu từ $Q_{\min} = 2$ MiB và thay đổi theo bước $\Delta = 512$ KiB. Khi một tác vụ đã phải chờ rồi được đánh thức, trần tăng một bước:
+\begin{equation}
+Q \leftarrow \min\,(Q + \Delta,\ H).
+\label{eq:grow}
+\end{equation}
+Một yêu cầu lớn hơn cả trần hiện tại thì nâng trần ngay cho vừa. Ngược lại, sau mỗi lần trả, trần giảm khi A chỉ còn dùng không quá một nửa:
+\begin{equation}
+Q \leftarrow
+\begin{cases}
+Q_{\min} & \text{nếu } U + P = 0,\\
+\max\,(Q - \Delta,\ Q_{\min}) & \text{nếu } 0 < U + P \le Q/2,\\
+Q & \text{nếu } U + P > Q/2.
+\end{cases}
+\label{eq:shrink}
+\end{equation}
+Ngưỡng tăng và ngưỡng giảm cách xa nhau, để trần không dao động khi lượng dùng nằm quanh một mức. Cơ chế chỉ đổi giới hạn kế toán. Nó không di chuyển dữ liệu và không cắt vật lý PSRAM.
+
+\section{Ví dụ: ảnh thứ năm phải chờ}
+
+\Cref{tab:example} đi theo các bước của \cref{fig:flow} bằng số cụ thể, ở cấu hình M5. Mỗi ảnh chiếm 0,5 MiB và trần ban đầu là 2 MiB. Giả sử trong lúc bốn ảnh đầu được tạo, chưa ảnh nào được lọc xong.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}rYccc@{}}
+\toprule
+\textbf{Bước} & \textbf{Diễn biến} & $U$ \textbf{(MiB)} & $Q$ \textbf{(MiB)} & \textbf{Kết quả} \\
+\midrule
+1 & Tác vụ tạo ảnh đã xin đủ bốn ảnh & 2,0 & 2,0 & cấp ngay \\
+2 & Xin ảnh thứ năm: $2{,}0 + 0{,}5 > 2{,}0$ & 2,0 & 2,0 & ngủ \\
+3 & Tác vụ lọc ảnh trả một ảnh & 1,5 & 2,0 & đánh thức \\
+4 & Kiểm tra lại, trần tăng một bước theo (\ref{eq:grow}) & 2,0 & 2,5 & cấp \\
+5 & Xin ảnh thứ sáu: $2{,}0 + 0{,}5 \le 2{,}5$ & 2,5 & 2,5 & cấp ngay \\
+\bottomrule
+\end{tabularx}
+\caption[Ví dụ xin bộ nhớ cho sáu ảnh đầu tiên]{Ví dụ xin bộ nhớ cho sáu ảnh đầu tiên ở M5. Hai cột số là giá trị sau mỗi bước.}
+\label{tab:example}
+\end{table}
+
+Ví dụ này tách rõ hai cơ chế. \emph{Chờ} giúp ảnh thứ năm có chỗ, vì chỉ cần một ảnh cũ được trả. \emph{Thích nghi} giúp ảnh thứ sáu được cấp ngay mà không phải chờ. Trong lúc tác vụ tạo ảnh ngủ, tác vụ lọc ảnh và tác vụ đo nhiệt độ vẫn chạy bình thường.
+
+\section{Bảy cấu hình thí nghiệm}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}llY@{}}
+\toprule
+\textbf{Cấu hình} & \textbf{Thêm vào} & \textbf{Câu hỏi mà cấu hình này trả lời} \\
+\midrule
+M0 & Nhân gốc & Hệ thống hành xử ra sao khi không có gì? \\
+M1 & Ghi sổ theo miền & Việc ghi sổ tốn bao nhiêu? \\
+M2 & Hạn mức & Giới hạn A có giữ được bộ nhớ cho B? \\
+M3 & Chờ trong bộ lập lịch & Chờ có cứu được công việc bị bỏ? \\
+M4 & Dự trữ cho B & B sống được khi chính SYSTEM dùng hết SRAM? \\
+M5 & Trần PSRAM thích nghi & Trần tự điều chỉnh mang lại gì thêm? \\
+M6 & Kế thừa ưu tiên theo ngân sách & Có chặn được đảo ngược ưu tiên? \\
+\bottomrule
+\end{tabularx}
+\caption[Bảy cấu hình thí nghiệm]{Bảy cấu hình cộng dồn: mỗi cấu hình gồm mọi cơ chế của các cấu hình phía trên nó. M5 là cấu hình trình diễn mặc định.}
+\label{tab:modes}
+\end{table}
+
+Cấu hình được chọn lúc biên dịch. M0 tắt toàn bộ tính năng nên cũng là mốc so sánh về chi phí. Phần cốt lõi của đề tài là M2, M3 và M4; M5 và M6 là phần mở rộng.

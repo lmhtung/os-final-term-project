@@ -1,13 +1,58 @@
 \chapter{GIỚI THIỆU ĐỀ TÀI}
 \label{chap:gioithieu}
 
-\section{Bối cảnh}
+\section{Bối cảnh: một chip nhỏ làm nhiều việc}
 
-ESP32-S3 là vi điều khiển hai lõi có SRAM trong chip và có thể gắn thêm PSRAM bên ngoài. Trên bo N16R8 của đề tài, PSRAM có 8 MiB, còn SRAM trống cho ứng dụng chỉ khoảng 370 KiB. Hai loại bộ nhớ phục vụ hai nhu cầu khác nhau: ảnh lớn nằm trong PSRAM, còn ngăn xếp tác vụ, hàng đợi và semaphore mặc định nằm trong SRAM.
+ESP32-S3 là vi điều khiển hai lõi có SRAM trong chip và có thể gắn thêm PSRAM bên ngoài. Trên bo N16R8 của đề tài, PSRAM có 8 MiB, còn SRAM trống cho ứng dụng chỉ khoảng 370 KiB. Hai loại bộ nhớ phục vụ hai nhu cầu khác nhau. Ảnh lớn nằm trong PSRAM, còn ngăn xếp tác vụ, hàng đợi và semaphore mặc định nằm trong SRAM.
 
-Xét một ứng dụng có hai nhóm tác vụ chạy song song. Nhóm A nhận ảnh, lọc ảnh rồi trả bộ đệm. Nhóm B đọc nhiệt độ của chip mỗi 10 ms, mỗi lần chỉ cần một hàng đợi và một gói tin nhỏ, tổng cộng vài trăm byte SRAM. Khi ảnh đến nhanh hơn tốc độ xử lý, bộ đệm của A dồn lại. Nếu A đồng thời tạo nhiều hàng đợi, SRAM cũng cạn theo. Đến kỳ đo tiếp theo, B được bộ lập lịch cho chạy ngay vì có độ ưu tiên cao hơn, nhưng lệnh tạo hàng đợi trả về \code{NULL}. Bộ lập lịch đã làm đúng việc của mình, và B vẫn thất bại.
+Đề tài xét một ứng dụng có hai nhóm tác vụ chạy song song trên chip này (\cref{fig:context}). Nhóm A xử lý ảnh, gồm một tác vụ tạo ảnh và một tác vụ lọc ảnh. Nhóm B chỉ có một tác vụ, đọc nhiệt độ của chip mỗi 10 ms. Nhóm A cần nhiều bộ nhớ nhưng có thể chậm lại. Nhóm B chỉ cần vài trăm byte mỗi lần, nhưng phải có đúng lúc.
 
-Ví dụ này cho thấy độ ưu tiên CPU không kéo theo quyền dùng bộ nhớ. Đó là hai loại tài nguyên, và FreeRTOS chỉ quản lý loại thứ nhất theo tác vụ.
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  tk/.style={rounded corners=3pt,align=center,minimum width=5.6cm,minimum height=1.05cm,inner sep=3pt},
+  hw/.style={draw=navy,fill=white,rounded corners=3pt,align=center,inner sep=3pt}]
+\node[font=\small\bfseries,anchor=west,inner sep=0pt] at (0,0.95) {Ba tác vụ};
+\node[tk,fill=doma,text=white] at (2.8,0) {\textbf{A: tạo ảnh}\\mỗi ảnh 512 KiB trong PSRAM};
+\node[tk,fill=doma,text=white] at (2.8,-1.35) {\textbf{A: lọc ảnh}\\xong thì trả bộ đệm};
+\node[tk,fill=domb] at (2.8,-2.7) {\textbf{B: đo nhiệt độ mỗi 10 ms}\\vài trăm byte SRAM};
+\draw[-{Stealth[length=2.6mm]},line width=1.8pt,black!60] (5.85,-1.35) -- (7.15,-1.35);
+\draw[navy,line width=1.2pt,rounded corners=5pt,fill=navy!5] (7.4,0.6) rectangle (12.0,-3.3);
+\node[font=\small\bfseries,anchor=west,inner sep=0pt] at (7.4,0.95) {ESP32-S3};
+\foreach \x/\n in {8.6/Lõi 0,10.8/Lõi 1} \node[hw,fill=navy,text=white,minimum width=1.95cm,minimum height=1.0cm] at (\x,-0.2) {\textbf{\n}\\240 MHz};
+\node[hw,minimum width=4.15cm,minimum height=1.25cm] (sr) at (9.7,-2.15) {\textbf{SRAM trong chip}\\còn trống khoảng 370 KiB};
+\node[hw,minimum width=2.4cm,minimum height=1.25cm] (ps) at (14.1,-2.15) {\textbf{PSRAM ngoài}\\8 MiB};
+\draw[{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]},line width=1.1pt,black!65] (sr) -- (ps);
+\end{tikzpicture}
+\caption[Bối cảnh của đề tài]{Bối cảnh của đề tài: ba tác vụ thuộc hai nhóm dùng chung hai lõi CPU và hai loại bộ nhớ.}
+\label{fig:context}
+\end{figure}
+
+Phần mềm chia CPU và bộ nhớ cho các tác vụ này là nhân hệ điều hành, ở đây là FreeRTOS. Câu hỏi của đề tài là nhân có chia tốt cả hai loại tài nguyên hay không.
+
+\section{Vấn đề: được chạy đúng giờ mà vẫn thất bại}
+
+Khi ảnh đến nhanh hơn tốc độ xử lý, bộ đệm của A dồn lại. Nếu A đồng thời tạo nhiều hàng đợi, SRAM cũng cạn theo. Đến kỳ đo tiếp theo, B được bộ lập lịch cho chạy ngay vì có độ ưu tiên cao hơn, nhưng lệnh tạo hàng đợi trả về \code{NULL} (\cref{fig:nullb}). Bộ lập lịch đã làm đúng việc của mình, và B vẫn thất bại.
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+\node[anchor=east] at (2.4,0.3) {\textbf{B} đo nhiệt độ};
+\node[anchor=east] at (2.4,-0.7) {\textbf{A} xử lý ảnh};
+\node[anchor=east] at (2.4,-2.0) {\textbf{SRAM trống}};
+\foreach \x in {2.7,4.9} {\fill[domb] (\x,0.05) rectangle ++(0.5,0.5); \node[anchor=south] at (\x+0.25,0.55) {xin được};}
+\foreach \x in {7.1,9.3,11.5} {\fill[kern] (\x,0.05) rectangle ++(0.5,0.5); \node[anchor=south,text=kern,font=\footnotesize\bfseries] at (\x+0.25,0.55) {NULL};}
+\foreach \x in {3.2,5.4,7.6,9.8,12.0} \fill[doma] (\x,-0.95) rectangle ++(1.7,0.5);
+\fill[navy!25] (2.7,-2.5) -- (2.7,-1.5) -- (6.9,-2.43) -- (13.7,-2.43) -- (13.7,-2.5) -- cycle;
+\draw[-{Stealth[length=2.2mm]},black!60] (2.6,-2.5) -- (14.2,-2.5) node[below left] {thời gian};
+\end{tikzpicture}
+\caption[Tác vụ ưu tiên cao thất bại vì thiếu bộ nhớ]{Tác vụ B luôn được chạy đúng giờ, nhưng thất bại khi SRAM đã bị nhóm A dùng hết (minh họa).}
+\label{fig:nullb}
+\end{figure}
+
+Trong phép thử trên nhân gốc, khi một tác vụ của A chiếm hết SRAM, B thất bại ở cả 300 trên 300 chu kỳ (\cref{tab:hoard}). Đây là tình huống do nhóm cố ý dựng lên. Trong tải ảnh bình thường, SRAM vẫn còn chỗ và B không thất bại lần nào.
+
+Ví dụ này cho thấy độ ưu tiên CPU không kéo theo quyền dùng bộ nhớ. Đó là hai loại tài nguyên, và FreeRTOS chỉ phân biệt mức quan trọng của tác vụ ở loại thứ nhất.
 
 \section{Xuất phát điểm của nhóm}
 
@@ -20,7 +65,7 @@ Phiên bản đầu của đề tài (tháng 11/2026) là một bộ cấp phát
 
 Cả ba giới hạn đều do cơ chế nằm ngoài nhân. Phiên bản này chuyển cơ chế vào trong nhân FreeRTOS: danh tính nằm trong TCB, điểm kiểm soát nằm ở cổng cấp phát của nhân, và việc chờ do bộ lập lịch đảm nhiệm.
 
-\section{Các hệ điều hành khác giải quyết ra sao}
+\section{Các hệ điều hành khác giải quyết ra sao và khoảng trống}
 \label{sec:related-short}
 
 \begin{table}[H]
@@ -40,7 +85,13 @@ Linux, cgroup v2 \cite{linux_cgroupv2} & \code{memory.min} bảo vệ, \code{mem
 \label{tab:related}
 \end{table}
 
-\Cref{tab:related} cho thấy tính phí, chờ và dự trữ bộ nhớ đều đã có tiền lệ. Phần việc của đề tài là đưa cả ba vào nhân FreeRTOS của ESP-IDF mà không đổi API chuẩn, làm cho chúng chạy đúng trên hai lõi, rồi đo xem từng cơ chế đóng góp bao nhiêu.
+\Cref{tab:related} cho thấy tính phí, chờ và dự trữ bộ nhớ đều đã có tiền lệ. Tuy nhiên, FreeRTOS trong ESP-IDF còn thiếu cả ba:
+\begin{itemize}
+\item \textbf{Thiếu danh tính.} Cổng cấp phát không biết tác vụ đang xin thuộc nhóm nào, nên không thể giới hạn từng nhóm.
+\item \textbf{Thiếu cách chờ.} Khi hết bộ nhớ, tác vụ chỉ nhận lỗi, dù một tác vụ khác có thể sắp trả.
+\item \textbf{Thiếu lời hứa.} Không có phần bộ nhớ nào được giữ riêng cho nhóm quan trọng.
+\end{itemize}
+Phần việc của đề tài là đưa cả ba vào nhân FreeRTOS của ESP-IDF mà không đổi API chuẩn, làm cho chúng chạy đúng trên hai lõi, rồi đo xem từng cơ chế đóng góp bao nhiêu.
 
 \section{Bài toán, mục tiêu và phạm vi}
 
@@ -67,12 +118,12 @@ RQ5 & Bản vá tốn thêm bao nhiêu bộ nhớ và thời gian CPU? \\
 \label{tab:rq}
 \end{table}
 
-Phạm vi gồm ba miền cố định: SYSTEM, A và B. Đề tài giới hạn \emph{lượng} bộ nhớ mỗi miền được dùng và không cách ly địa chỉ: một con trỏ sai trong tác vụ của A vẫn có thể ghi vào dữ liệu của B. Đề tài giữ nguyên thuật toán cấp phát vật lý của ESP-IDF. Ảnh trong bài trình diễn do phần mềm sinh ra, nên camera thật và Wi-Fi nằm ngoài phạm vi. Nhiệt độ đọc từ cảm biến thật trong chip khi chạy trên bo, và là hằng số trên máy ảo.
+Đề tài giới hạn \emph{lượng} bộ nhớ, không cách ly địa chỉ (xem \cref{sec:assume}).
 
 \section{Đóng góp chính}
 
 \begin{itemize}
-\item \textbf{Một bản vá cho nhân FreeRTOS} gồm miền bộ nhớ trong TCB, cổng tính phí, danh sách chờ trong bộ lập lịch, vùng dự trữ, trần thích nghi và kế thừa ưu tiên.
+\item \textbf{Một bản vá cho nhân FreeRTOS} gồm sáu cơ chế ở \cref{tab:mech}.
 \item \textbf{Bảy cấu hình M0--M6}, mỗi cấu hình thêm đúng một cơ chế, nên mọi khác biệt về kết quả quy được về một nguyên nhân.
 \item \textbf{Một quy trình kiểm chứng} gồm bộ kiểm thử trong firmware, cài lỗi vào nhân, so mã máy với bản gốc và kiểm toán các đường cấp phát đi vòng.
 \item \textbf{Một lỗi có sẵn trong FreeRTOS của ESP-IDF} được phát hiện trong lúc kiểm thử, xảy ra cả khi không có bản vá (\cref{sec:bugs}).

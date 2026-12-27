@@ -1,0 +1,191 @@
+\chapter{NHÂN FREERTOS VÀ CƠ SỞ LÝ THUYẾT}
+\label{chap:lythuyet}
+
+Chương này trả lời ba câu hỏi trước khi bàn tới giải pháp. Nhân FreeRTOS gồm những gì? Nhân chia CPU ra sao? Và nhân chia bộ nhớ ra sao? Câu trả lời thứ hai và thứ ba khác hẳn nhau, và chính sự khác nhau đó là chỗ đề tài can thiệp.
+
+\section{Nhân FreeRTOS gồm những gì}
+\label{sec:kernel}
+
+Nhân hệ điều hành (\emph{kernel}) là lớp phần mềm nằm giữa ứng dụng và phần cứng. Ứng dụng không tự điều khiển CPU hay bộ định thời, mà gọi các hàm của nhân. \Cref{fig:kernel} vẽ các khối chính của nhân FreeRTOS trong ESP-IDF.
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  lay/.style={fill=keep,rounded corners=3pt,align=center,minimum width=15.2cm,minimum height=0.75cm},
+  kb/.style={draw=navy,fill=white,rounded corners=3pt,align=center,text width=3.2cm,minimum height=2.35cm,inner sep=3pt},
+  arr/.style={-{Stealth[length=2.2mm]},line width=1.1pt,black!65}]
+\node[lay] at (7.6,0) {\textbf{Ứng dụng:} tác vụ tạo ảnh, tác vụ lọc ảnh, tác vụ đo nhiệt độ};
+\draw[arr] (7.6,-0.4) -- (7.6,-0.88);
+\draw[navy,line width=1.3pt,rounded corners=5pt,fill=navy!7] (0,-0.9) rectangle (15.2,-5.6);
+\node[anchor=west,font=\small\bfseries,text=navy] at (0.1,-1.27) {NHÂN FREERTOS};
+\node[anchor=east] at (15.1,-1.27) {gọi qua API: \code{xTaskCreate}, \code{xQueueCreate}, \dots};
+\node[kb] at (1.95,-2.95) {\textbf{Tác vụ}\\[2pt]mỗi tác vụ có một TCB và một ngăn xếp\\[2pt]\code{tasks.c}};
+\node[kb] at (5.72,-2.95) {\textbf{Bộ lập lịch}\\[2pt]chọn tác vụ được chạy trên mỗi lõi\\[2pt]\code{tasks.c}};
+\node[kb] at (9.48,-2.95) {\textbf{Trao đổi}\\[2pt]hàng đợi, semaphore, mutex, bộ định thời\\[2pt]\code{queue.c}, \code{timers.c}};
+\node[kb,draw=kern,line width=1.3pt] at (13.25,-2.95) {\textbf{Cấp phát bộ nhớ}\\[2pt]\code{pvPortMalloc}, \code{vPortFree}\\[2pt]\code{heap\_idf.c}};
+\node[draw=navy,fill=white,rounded corners=3pt,align=center,minimum width=14.75cm,minimum height=1.0cm] at (7.6,-4.88) {\textbf{Lớp cổng (port), riêng cho từng loại chip}\\đổi ngữ cảnh, nhịp hệ thống, khóa giữa hai lõi};
+\draw[arr] (7.6,-5.6) -- (7.6,-6.08);
+\node[lay] at (7.6,-6.47) {\textbf{Phần cứng:} hai lõi CPU, bộ định thời, SRAM, PSRAM};
+\end{tikzpicture}
+\caption[Các khối chính của nhân FreeRTOS]{Các khối chính của nhân FreeRTOS trong ESP-IDF. Khối viền đỏ là nơi đề tài mở rộng, rồi nối với bộ lập lịch.}
+\label{fig:kernel}
+\end{figure}
+
+Mỗi \textbf{tác vụ} (task) là một công việc có thể tạm dừng rồi chạy tiếp. Để làm được vậy, nhân giữ cho mỗi tác vụ một ngăn xếp và một khối điều khiển tác vụ (Task Control Block, TCB). TCB lưu con trỏ ngăn xếp, độ ưu tiên, lõi được phép chạy và các phần tử để móc tác vụ vào những danh sách của nhân. Ba khối còn lại lần lượt trả lời: tác vụ nào được chạy, các tác vụ trao đổi dữ liệu ra sao, và đối tượng của nhân lấy bộ nhớ ở đâu.
+
+ESP-IDF dùng FreeRTOS V10.5.1 đã được Espressif sửa để chạy trên hai lõi \cite{espidf_freertos}. Nhân được liên kết tĩnh vào firmware, nên “sửa nhân” ở đây nghĩa là sửa mã nguồn của nhân rồi build lại firmware.
+
+\section{Nhân chia CPU như thế nào}
+
+Một tác vụ ở một trong bốn trạng thái. \emph{Running} là đang chạy, \emph{Ready} là sẵn sàng nhưng chưa có CPU, \emph{Blocked} là đang ngủ để chờ một sự kiện, và \emph{Suspended} là bị tạm dừng cho tới khi có tác vụ khác gọi dậy. Ba trạng thái đầu là vòng đời thường gặp, được vẽ ở \cref{fig:sched}.
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  st/.style={draw=navy,line width=0.9pt,fill=navy!6,rounded corners=3pt,align=center,minimum width=2.4cm,minimum height=1.0cm},
+  arr/.style={-{Stealth[length=2.2mm]},line width=1.1pt,black!65}]
+\node[st] (r) at (0,0) {\textbf{Ready}\\chờ CPU};
+\node[st,fill=navy,text=white] (x) at (4.7,0) {\textbf{Running}\\đang chạy};
+\node[st] (b) at (2.35,-3.0) {\textbf{Blocked}\\chờ sự kiện};
+\draw[arr] (r.north east) to[bend left=18] node[above] {được chọn} (x.north west);
+\draw[arr] (x.south west) to[bend left=12] node[below] {bị giành CPU} (r.south east);
+\draw[arr] (x.south) to[bend left=15] node[right,align=left] {phải chờ} (b.east);
+\draw[arr] (b.west) to[bend left=15] node[left,align=right] {có sự kiện\\hoặc hết giờ} (r.south);
+\begin{scope}[shift={(7.75,0.1)}]
+\node[anchor=west,inner sep=0pt,font=\footnotesize\bfseries] at (0,0.6) {Danh sách sẵn sàng};
+\foreach \y/\p in {0/6,-0.7/5,-1.4/4,-2.1/\dots,-2.8/0} {
+  \draw[black!45] (0,\y-0.28) rectangle (6.4,\y+0.28);
+  \node[fill=navy,text=white,minimum width=1.6cm,minimum height=0.56cm,inner sep=0pt] at (0.8,\y) {ưu tiên \p};}
+\node[fill=domb,rounded corners=2pt,inner sep=3pt] (t) at (2.75,0) {đo nhiệt độ};
+\node[fill=doma,text=white,rounded corners=2pt,inner sep=3pt] at (2.45,-1.4) {tạo ảnh};
+\node[fill=doma,text=white,rounded corners=2pt,inner sep=3pt] at (4.0,-1.4) {lọc ảnh};
+\node[fill=doms,text=white,rounded corners=2pt,inner sep=3pt] at (2.3,-2.8) {Idle};
+\draw[-{Stealth[length=2.2mm]},kern,line width=1.3pt] (t.east) -- (5.2,0) node[right,font=\footnotesize\bfseries,text=kern] {CPU};
+\end{scope}
+\end{tikzpicture}
+\caption[Vòng đời của tác vụ và danh sách sẵn sàng]{Vòng đời của tác vụ (trái) và danh sách sẵn sàng theo độ ưu tiên (phải). Số càng lớn thì độ ưu tiên càng cao.}
+\label{fig:sched}
+\end{figure}
+
+Trên mỗi lõi, bộ lập lịch chọn tác vụ sẵn sàng có độ ưu tiên cao nhất trong số các tác vụ được phép chạy ở lõi đó. Khi một tác vụ ưu tiên cao hơn thức dậy, nhân thu hồi CPU của tác vụ đang chạy \cite{silberschatz2018,espidf_freertos}. Nhờ vậy tác vụ quan trọng không phải chờ tác vụ kém quan trọng làm xong.
+
+Khi một tác vụ phải chờ, nhân móc nó vào hai nơi. Nơi thứ nhất là danh sách sự kiện của đối tượng mà nó chờ. Nơi thứ hai là danh sách trễ, để ngắt định thời đánh thức nó khi hết hạn. Hàng đợi, semaphore và mutex đều dùng cặp hàm nội bộ \code{vTaskPlaceOnEventList()} và \code{xTaskRemoveFromEventList()} cho việc này. Đề tài dùng lại đúng cặp hàm đó cho việc chờ bộ nhớ.
+
+\section{Nhân chia bộ nhớ như thế nào}
+\label{sec:alloc-path}
+
+Các lệnh tạo đối tượng động của FreeRTOS đều gọi \code{pvPortMalloc()} để xin bộ nhớ và \code{vPortFree()} để trả. Trong ESP-IDF, hai hàm này nằm ở tệp \code{heap\_idf.c}. Chúng chuyển thẳng yêu cầu tới bộ cấp phát theo khả năng (\emph{capability}) của hệ thống, và mặc định xin SRAM trong chip \cite{espidf_heap}. \Cref{fig:origalloc} cho thấy đường đi này không có chỗ nào hỏi tác vụ đang xin là ai.
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  arr/.style={-{Stealth[length=2.2mm]},line width=1.1pt,black!65}]
+\node[fill=doma,text=white,rounded corners=3pt,minimum width=3.6cm,minimum height=0.8cm] (a) at (2.2,0) {A (ưu tiên 4) xin};
+\node[fill=domb,rounded corners=3pt,minimum width=3.6cm,minimum height=0.8cm] (b) at (9.0,0) {B (ưu tiên 6) xin};
+\node[draw=navy,fill=navy!6,rounded corners=3pt,align=center,minimum width=11.2cm,minimum height=1.05cm] (m) at (5.6,-1.65) {\code{xQueueCreate} $\rightarrow$ \code{pvPortMalloc} $\rightarrow$ \code{heap\_caps\_malloc}\\không đọc TCB, không biết ai đang xin};
+\draw[arr] (a) -- (a |- m.north); \draw[arr] ($(b.south)+(-0.3,0)$) -- ($(b |- m.north)+(-0.3,0)$);
+\draw[-{Stealth[length=2.2mm]},kern,line width=1.3pt] ($(b |- m.north)+(0.3,0)$) -- node[right,font=\footnotesize\bfseries,text=kern] {NULL} ($(b.south)+(0.3,0)$);
+\draw[arr] (m.south) -- (5.6,-2.75);
+\foreach \i in {0,...,27} \fill[doma,draw=white] (\i*0.4,-2.8) rectangle +(0.4,-0.75);
+\draw[black!60] (0,-2.8) rectangle (11.2,-3.55);
+\node[fill=doma,text=white,font=\footnotesize\bfseries,inner sep=2pt] at (5.6,-3.17) {SRAM: A đang giữ hết};
+\end{tikzpicture}
+\caption[Đường cấp phát trong nhân gốc]{Đường cấp phát trong nhân gốc. Mọi tác vụ dùng chung một heap, nên B nhận \code{NULL} dù có độ ưu tiên cao hơn.}
+\label{fig:origalloc}
+\end{figure}
+
+\Cref{tab:cpumem} đặt hai loại tài nguyên cạnh nhau. Với CPU, nhân biết ai quan trọng hơn và biết cho tác vụ ngủ khi phải chờ. Với bộ nhớ, nhân không làm cả hai việc.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{4.4cm}YY@{}}
+\toprule
+\textbf{Nhân gốc} & \textbf{CPU} & \textbf{Bộ nhớ} \\
+\midrule
+Ai được trước? & Tác vụ có độ ưu tiên cao & Tác vụ xin trước \\
+Khi thiếu thì sao? & Ngủ, rồi được đánh thức & Nhận lỗi ngay \\
+Nhân có biết ai đang dùng? & Có, qua TCB & Không, theo cấu hình mặc định \\
+Có giới hạn theo nhóm? & Không & Không \\
+\bottomrule
+\end{tabularx}
+\caption[Cách nhân gốc chia CPU và bộ nhớ]{Cách nhân gốc chia CPU và chia bộ nhớ.}
+\label{tab:cpumem}
+\end{table}
+
+Đường đi này cũng có một điểm thuận lợi. Mọi đối tượng động của nhân đều đi qua một điểm duy nhất. Vì vậy, nếu đặt cơ chế kiểm soát ở đó thì tác vụ, hàng đợi, semaphore, nhóm sự kiện, bộ định thời và bộ đệm luồng đều nằm trong tầm kiểm soát, không phải sửa từng API.
+
+\section{SRAM, PSRAM và phân mảnh}
+
+SRAM nằm trong chip và đáp ứng mọi ràng buộc truy cập. PSRAM nằm ngoài chip, có dung lượng lớn hơn nhiều nhưng đi qua bộ nhớ đệm, và không phải lúc nào cũng dùng được cho DMA hay cho ngăn xếp \cite{espidf_psram}. Hai loại không thay thế được cho nhau, nên mỗi nhóm tác vụ cần hai ngân sách riêng.
+
+Một yêu cầu liên tục $n$ byte có thể thất bại dù tổng bộ nhớ trống vẫn lớn hơn $n$. Gọi $F$ là tổng dung lượng trống và $L$ là khối trống lớn nhất, mức phân mảnh ngoài là
+\begin{equation}
+\varphi = 1 - \frac{L}{F}, \qquad F > 0.
+\label{eq:frag}
+\end{equation}
+Trong phép thử phân mảnh của đề tài ở cấu hình gốc (chạy trên QEMU), PSRAM còn trống 7.034.496 byte nhưng khối lớn nhất chỉ 606.208 byte, tức $\varphi \approx 0{,}91$. Một yêu cầu 768 KiB thất bại khi bộ nhớ còn trống gần 7 MiB. Ví dụ này cho thấy có hai nguyên nhân thất bại khác hẳn nhau, là hết ngân sách và hết khối liên tục. Chờ chỉ chắc chắn có ích với nguyên nhân thứ nhất.
+
+Thời gian cấp phát cũng cần được chặn trên. Nhiều bộ cấp phát có trường hợp xấu nhất kém xa trung bình \cite{puaut2002}. TLSF cho chi phí $\Theta(1)$ \cite{masmano2004}, và RT-Mimalloc tiếp tục hạ thời gian dài nhất quan sát được \cite{giannessi2024}. Đề tài giữ bộ cấp phát của ESP-IDF, và giữ phần kiểm tra ngân sách thêm vào ở dạng vài phép cộng và so sánh.
+
+\section{Hạn mức, dự trữ và trần mềm}
+
+Ba khái niệm dưới đây thường bị dùng lẫn, nhưng chúng bảo đảm những điều khác nhau:
+\begin{itemize}
+\item \textbf{Hạn mức} (trần cứng) là lượng tối đa một nhóm được giữ. Nó ngăn nhóm này lấy quá nhiều, nhưng không hứa rằng nhóm kia sẽ có bộ nhớ.
+\item \textbf{Dự trữ} là phần bộ nhớ vật lý giữ riêng cho một nhóm. Nó là lời hứa có điều kiện: đúng với số khối và cỡ khối đã định trước.
+\item \textbf{Trần mềm} là mức có thể thay đổi theo tải, không bao giờ vượt trần cứng.
+\end{itemize}
+Bộ điều khiển bộ nhớ của Linux tách đúng ba khái niệm này thành \code{memory.max}, \code{memory.min} và \code{memory.high} \cite{linux_cgroupv2}. Ý tưởng để nhân bảo đảm tài nguyên theo nhóm cũng là nền tảng của \emph{resource kernel} \cite{rajkumar1997} và các nghiên cứu phân hoạch tài nguyên cho ứng dụng thời gian thực \cite{lipari2003}.
+
+\section{Hai bài toán đồng bộ}
+\label{sec:sync}
+
+Khi nhân bắt đầu cho tác vụ chờ bộ nhớ, hai bài toán kinh điển xuất hiện.
+
+\subsection{Mất đánh thức}
+
+Trên chip hai lõi, hai tác vụ chạy đồng thời thật sự, nên tắt ngắt trên một lõi không ngăn được lõi kia. \Cref{fig:lost} minh họa điều có thể xảy ra. Lõi 0 kiểm tra và thấy hết chỗ. Đúng lúc đó, lõi 1 trả một khối, thấy danh sách chờ rỗng nên không đánh thức ai. Sau đó lõi 0 mới đưa tác vụ vào danh sách, và tác vụ ngủ dù bộ nhớ đã có.
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  bx/.style={draw=black!55,fill=white,rounded corners=3pt,align=center,minimum width=4.6cm,minimum height=0.75cm}]
+\foreach \x/\n in {2.5/Lõi 0: tác vụ xin, 9.5/Lõi 1: tác vụ trả} {\node[font=\footnotesize\bfseries] at (\x,0) {\n}; \draw[black!35,line width=0.8pt] (\x,-0.3) -- (\x,-3.75);}
+\node[bx] at (2.5,-0.85) {1. kiểm tra: hết chỗ};
+\node[bx] at (9.5,-1.95) {2. trả khối, danh sách chờ\\đang rỗng: không gọi ai};
+\node[bx,draw=kern,line width=1.2pt,fill=kern!7] at (2.5,-3.05) {3. vào danh sách chờ, ngủ};
+\draw[-{Stealth[length=2.2mm]},black!60] (12.9,-0.5) -- node[right] {thời gian} (12.9,-3.6);
+\end{tikzpicture}
+\caption[Mất đánh thức giữa hai lõi]{Mất đánh thức: tác vụ ở lõi 0 ngủ sau khi bộ nhớ đã được trả, nên không còn ai gọi nó dậy.}
+\label{fig:lost}
+\end{figure}
+
+Muốn tránh, bước kiểm tra và bước vào danh sách chờ phải nằm trong cùng một lần giữ khóa, và bên trả cũng phải giữ đúng khóa đó. Nhân của ESP-IDF đã có sẵn một khóa quay chung bảo vệ các danh sách của bộ lập lịch, tên là \code{xKernelLock}.
+
+\subsection{Đảo ngược ưu tiên}
+
+Xét ba tác vụ có độ ưu tiên cao, trung bình và thấp, gọi là H, M và L (\cref{fig:invidea}). L giữ tài nguyên mà H đang chờ. M không liên quan tới tài nguyên đó, nhưng chiếm CPU làm L không chạy được. Kết quả là H bị chặn gián tiếp bởi một tác vụ kém quan trọng hơn.
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+\foreach \y/\n in {0/H,-0.95/M,-1.9/L} \node[font=\small\bfseries] at (0.1,\y) {\n};
+\draw[kern,line width=1pt,fill=kern!8] (0.7,-0.3) rectangle (9.6,0.3); \node[text=kern,font=\footnotesize\bfseries] at (5.1,0) {chờ tài nguyên};
+\fill[navy] (9.6,-0.3) rectangle (11.6,0.3); \node[text=white] at (10.6,0) {chạy};
+\fill[doms] (1.0,-1.25) rectangle (8.2,-0.65); \node[text=white] at (4.6,-0.95) {chiếm CPU};
+\fill[doma] (8.2,-2.2) rectangle (9.6,-1.6); \node[text=white] at (8.9,-1.9) {chạy};
+\node[anchor=east] at (8.1,-1.9) {giữ tài nguyên nhưng không được chạy};
+\draw[-{Stealth[length=2.2mm]},line width=1.1pt,black!65] (9.6,-1.6) -- node[right,pos=0.35] {trả} (9.6,-0.33);
+\draw[-{Stealth[length=2.2mm]},black!60] (0.6,-2.6) -- (12.4,-2.6) node[right] {thời gian};
+\end{tikzpicture}
+\caption[Đảo ngược ưu tiên]{Đảo ngược ưu tiên: H có ưu tiên cao nhất nhưng phải đợi M chạy xong (minh họa).}
+\label{fig:invidea}
+\end{figure}
+
+Giải pháp kinh điển là kế thừa ưu tiên: L tạm chạy ở độ ưu tiên của H cho tới khi nhả tài nguyên \cite{sha1990}. FreeRTOS có cơ chế này cho mutex, vốn chỉ có một chủ. Ngân sách bộ nhớ thì có nhiều chủ, vì bất kỳ tác vụ nào trong nhóm cũng có thể là tác vụ sắp trả khối nhớ. \Cref{sec:inherit} trình bày cách đề tài mở rộng ý tưởng này.
+
+\section{Nghiên cứu liên quan}
+
+Khảo sát của Musaddiq và cộng sự xem xét cách Contiki, TinyOS và FreeRTOS quản lý tài nguyên, trong đó có bộ nhớ \cite{musaddiq2018}. Tock gần với đề tài nhất về mục tiêu: phần heap nhân cấp cho một tiến trình nằm trong vùng nhớ của chính tiến trình đó, nên một tiến trình cạn bộ nhớ không ảnh hưởng tới tiến trình khác \cite{levy2017tock}. Tock làm được vậy nhờ tiến trình có vùng nhớ riêng; FreeRTOS không có, nên đề tài phải ghi sổ theo từng khối.
+
+Về phương pháp, đề tài gần với công trình của Inam và cộng sự, vốn đưa lập lịch phân cấp vào FreeRTOS với chủ trương sửa nhân ít nhất có thể, giữ nguyên API và đo chi phí của từng thao tác \cite{inam2011}. Công trình đó cách ly thời gian CPU, còn đề tài cách ly lượng bộ nhớ. MINION đi theo hướng thứ ba, dùng phần cứng để hạn chế vùng địa chỉ mà mỗi tiến trình truy cập được \cite{kim2018}. Hướng này bổ sung cho đề tài và không trùng: đề tài không ngăn được một lệnh ghi sai địa chỉ, còn MINION không giới hạn lượng bộ nhớ được cấp.

@@ -3,6 +3,8 @@
 
 \section{Các tải thí nghiệm}
 
+Bốn tải dưới đây lần lượt kiểm tra các mục tiêu và khó khăn đã nêu ở \cref{chap:baitoan}.
+
 \begin{itemize}
 \item \textbf{Đợt ảnh dồn dập.} A tạo 36--38 hàng đợi để chiếm SRAM, rồi xin liên tiếp 96 bộ đệm ảnh, mỗi bộ đệm 512 KiB PSRAM. Một tác vụ khác của A lọc Sobel từng ảnh rồi trả bộ đệm. B lấy mẫu nhiệt độ mỗi 10 ms.
 \item \textbf{Bên nhận chậm rồi hồi phục.} 144 ảnh, mỗi ảnh cách nhau 200 ms. Từ ảnh 24 đến ảnh 35, bên nhận chậm thêm 600 ms mỗi ảnh. A chờ bộ nhớ tối đa 1.000 ms.
@@ -44,7 +46,7 @@ Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca v�
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/frames.pdf}
-\caption[Tỉ lệ ảnh được xử lý ở hai tải]{Tỉ lệ ảnh được xử lý ở hai tải trên QEMU, trung bình 10 lượt. Thanh sai số là giá trị nhỏ nhất và lớn nhất. Màu xanh: mọi lượt đều xử lý đủ ảnh.}
+\caption[Số ảnh xử lý được ở hai tải]{Số ảnh xử lý được ở hai tải trên QEMU. Chấm là trung bình 10 lượt, con số bên cạnh là khoảng nhỏ nhất--lớn nhất. Màu đậm: mọi lượt đều xử lý đủ ảnh.}
 \label{fig:frames}
 \end{figure}
 
@@ -84,8 +86,8 @@ Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca v�
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.94\linewidth]{figures/psram.pdf}
-\caption[Trần và lượng PSRAM của miền A trên bo]{Trần và lượng PSRAM miền A đang giữ trong đợt 96 ảnh, đo trên bo với phiên bản nhân trước phần mở rộng, một lượt mỗi cấu hình.}
+\includegraphics[width=\linewidth]{figures/psram.pdf}
+\caption[Trần và lượng PSRAM của miền A trên bo]{Trần (đường đỏ đứt nét) và lượng PSRAM miền A đang giữ (vùng xanh) trong đợt 96 ảnh, đo trên bo với phiên bản nhân trước phần mở rộng, một lượt mỗi cấu hình.}
 \label{fig:psram}
 \end{figure}
 
@@ -93,8 +95,8 @@ Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca v�
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.88\linewidth]{figures/inversion.pdf}
-\caption[Thời gian chờ của tác vụ ưu tiên cao khi có đảo ngược ưu tiên]{Thời gian tác vụ ưu tiên cao phải chờ khi một tác vụ ưu tiên trung bình chiếm CPU 300 tick. Khoảng giá trị qua 10 lượt trên QEMU.}
+\includegraphics[width=0.75\linewidth]{figures/inversion.pdf}
+\caption[Thời gian chờ của tác vụ ưu tiên cao khi có đảo ngược ưu tiên]{Thời gian tác vụ ưu tiên cao (H) phải chờ khi một tác vụ ưu tiên trung bình chiếm CPU 300 tick. Khoảng giá trị qua 10 lượt trên QEMU.}
 \label{fig:inversion}
 \end{figure}
 
@@ -107,7 +109,7 @@ Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca v�
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/cost.pdf}
-\caption[Chi phí CPU của hai cặp thao tác trên bo]{Số chu kỳ CPU của hai cặp thao tác, 10.000 mẫu mỗi phép đo, trên bo với phiên bản nhân trước phần mở rộng.}
+\caption[Chi phí CPU của hai cặp thao tác trên bo]{Thời gian của hai cặp thao tác, 10.000 mẫu mỗi phép đo. Chấm là trung vị (P50), vạch kéo tới phân vị 99\% (P99). Đo trên bo với phiên bản nhân trước phần mở rộng.}
 \label{fig:cost}
 \end{figure}
 
@@ -122,7 +124,7 @@ Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca v�
 \rows{cost}
 \bottomrule
 \end{tabular}
-\caption[Số chu kỳ CPU của hai cặp thao tác]{Số liệu của \cref{fig:cost}, đơn vị chu kỳ CPU ở 240 MHz.}
+\caption[Số chu kỳ CPU của hai cặp thao tác]{Số liệu của \cref{fig:cost}, đổi sang chu kỳ CPU ở 240 MHz (240 chu kỳ là 1 µs).}
 \label{tab:cost}
 \end{table}
 
@@ -154,8 +156,8 @@ Mỗi TCB (byte) & +12 & +20 \\
 \item \textbf{Số đo trên bo thuộc phiên bản trước.} Bo mới chạy một lượt mỗi cấu hình, với nhân trước phần mở rộng. M6 chưa từng chạy trên bo. Chi phí của phiên bản hiện tại có thể khác và cần đo lại với nhiều lượt.
 \item \textbf{Tải bình thường không làm B thất bại.} Trong đợt ảnh, B đúng hạn 100\% ở mọi cấu hình, kể cả M0, vì tải chừa lại SRAM. Lợi ích của hạn mức và dự trữ chỉ hiện ra ở phép thử chiếm hết SRAM, một tình huống do nhóm dựng lên.
 \item \textbf{Ảnh là ảnh tổng hợp.} Chưa có camera thật và chưa có Wi-Fi, hai thành phần có thể cấp phát ngoài cổng của nhân.
-\item \textbf{Không cách ly địa chỉ.} Một con trỏ sai vẫn ghi được vào vùng của miền khác.
+\item \textbf{Không cách ly địa chỉ.} Con trỏ sai vẫn ghi được sang miền khác.
 \item \textbf{SYSTEM không có hạn mức}, và vùng dự trữ chỉ phục vụ khối không quá 256 byte.
-\item \textbf{Không chống phân mảnh.} Yêu cầu thất bại vì thiếu khối liên tục vẫn trả lỗi ngay ở mọi cấu hình.
-\item \textbf{Phạm vi kiểm thử.} Cấp phát trước khi bộ lập lịch chạy (T08) và thứ tự khóa (T18) chưa có ca tự động riêng. Không có cam kết công bằng giữa các tác vụ cùng độ ưu tiên.
+\item \textbf{Không chống phân mảnh.} Thiếu khối liên tục vẫn trả lỗi ngay.
+\item \textbf{Phạm vi kiểm thử.} T08 (cấp phát trước khi bộ lập lịch chạy) và T18 (thứ tự khóa) chưa có ca tự động. Các tác vụ cùng độ ưu tiên không được cam kết công bằng.
 \end{itemize}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Figures and tables of the report and the slides, computed from the raw logs.
+"""Figures and tables of the report, computed from the raw logs (slides: slides/make_figures.py).
 
     python report/make_figures.py        (needs matplotlib)
 
@@ -21,9 +21,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 from check_run import fields  # noqa: E402
 
 TABLES = ROOT / "report/tables"
-GRAY, RED, BLUE, GREEN, AMBER = "#9A9A9A", "#C02034", "#0072BD", "#2E8B3E", "#D89A00"
+GRAY, NAVY, RED, BLUE = "#8593A3", "#003366", "#C02034", "#4E79A7"
 MODES = [f"M{m}" for m in range(7)]
+NAMES = ["gốc", "ghi sổ", "hạn mức", "chờ", "dự trữ", "thích nghi", "kế thừa"]
 NUMBERS = {}
+LABEL = {"facecolor": "white", "edgecolor": "none", "pad": 0.8}  # keeps grid lines off the numbers
 
 REPORT = {
     "font.family": "serif", "font.serif": ["Times New Roman", "Liberation Serif"], "mathtext.fontset": "stix",
@@ -99,9 +101,8 @@ def tables(qemu, board):
                       if any(numbers(w2[m], "W2", "blocked_ticks")) else "0",
                       span([v / 1000 for v in numbers(w2[m], "W2", "age_max")], 2),
                       span(numbers(w2[m], "W2", "recovery_ticks"))] for m in MODES])
-    names = ["gốc", "ghi sổ", "hạn mức", "chờ", "dự trữ", "thích nghi"]
     rows = []
-    for mode, name in zip(MODES, names):
+    for mode, name in zip(MODES[:6], NAMES):
         run = board[mode]
         image, temp = run["IMAGE"][0], run["TEMP"][0]
         waits = run["ACCOUNT"][0]["waits"] if run["ACCOUNT"] else "0"
@@ -139,40 +140,56 @@ def tables(qemu, board):
         NUMBERS[f"cost_{op}"] = f"+{extra} cycles = {extra / 240:.2f} us; M0->M1 +{cost['M1'][op] - cost['M0'][op]}"
 
 
+def rows(ax, modes):
+    ax.set_yticks(range(len(modes)), [f"{m}  {NAMES[int(m[1])]}" for m in modes])
+    ax.set_ylim(len(modes) - 0.5, -0.5)
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", visible=True)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+
+
 def fig_frames(qemu, size):
     fig, axes = plt.subplots(1, 2, figsize=size, sharey=True)
-    for ax, suite, total, title in [(axes[0], "ext", 96, "Đợt 96 ảnh dồn dập"),
-                                    (axes[1], "w2", 144, "Bên nhận chậm rồi hồi phục, 144 ảnh")]:
+    for ax, suite, total, title in [(axes[0], "ext", 96, "Ảnh đến dồn dập: 96 ảnh"),
+                                    (axes[1], "w2", 144, "Bên nhận chậm lại: 144 ảnh")]:
         for i, mode in enumerate(MODES):
-            share = [100 * v / total for v in numbers(qemu[suite][mode], "IMAGE", "processed")]
-            mean = statistics.mean(share)
-            full = min(share) == 100
-            ax.bar(i, mean, 0.66, color=BLUE if full else GRAY)
-            if not full:
-                ax.errorbar(i, mean, [[mean - min(share)], [max(share) - mean]], color="#333333", lw=0.8, capsize=2)
-            ax.text(i, max(share) + 2.5, vn(mean, 0 if full else 1), ha="center", fontsize=8)
-        ax.set_xticks(range(7), MODES)
-        ax.set_title(title)
-        ax.set_ylim(0, 115)
-        ax.set_yticks(range(0, 101, 25))
-    axes[0].set_ylabel("Ảnh được xử lý (%)")
-    fig.tight_layout(w_pad=1.2)
+            values = numbers(qemu[suite][mode], "IMAGE", "processed")
+            mean, full = statistics.mean(values), min(values) == total
+            color = NAVY if full else GRAY
+            ax.plot([min(values), max(values)], [i, i], color=color, lw=1.6)
+            ax.plot(mean, i, "o", color=color, ms=6)
+            left = mean > total * 0.6
+            ax.annotate(span(values).replace("--", "–"), (min(values) if left else max(values), i), (-7 if left else 7, 0),
+                        textcoords="offset points", bbox=LABEL, ha="right" if left else "left", va="center",
+                        fontweight="bold" if full else "normal")
+        rows(ax, MODES)
+        ax.set_xlim(0, total * 1.05)
+        ax.set_xticks([0, total // 3, 2 * total // 3, total])
+        ax.set_title(title, fontweight="bold")
+        ax.set_xlabel("Số ảnh xử lý được")
+    fig.tight_layout(w_pad=1.5)
     return fig
 
 
 def fig_psram(board, size):
-    fig, ax = plt.subplots(figsize=size)
+    fig, axes = plt.subplots(1, 2, figsize=size, sharey=True)
     mib = 1024 * 1024
-    for mode, color, name in [("M4", GRAY, "M4, trần cố định"), ("M5", RED, "M5, trần thích nghi")]:
-        rows = board[mode]["FRAME"]
-        t = [int(r["elapsed_ms"]) / 1000 for r in rows]
-        ax.plot(t, [int(r["limit"]) / mib for r in rows], color=color, ls="--", label=f"{name}: hạn mức")
-        ax.plot(t, [int(r["used"]) / mib for r in rows], color=color, marker="o", ms=3.2, label=f"{name}: đang giữ")
-    ax.set_xlabel("Thời gian từ lúc bắt đầu tải (giây)")
-    ax.set_ylabel("PSRAM của miền A (MiB)")
-    ax.set_ylim(0, 8.4)
-    ax.set_xlim(0, 12.8)
-    ax.legend(loc="lower center", ncol=2 if size[0] > 4.5 else 1)
+    for ax, mode, title in [(axes[0], "M4", "M4: trần cố định"), (axes[1], "M5", "M5: trần thích nghi")]:
+        data = board[mode]["FRAME"]
+        t = [int(r["elapsed_ms"]) / 1000 for r in data]
+        used, limit = ([int(r[k]) / mib for r in data] for k in ["used", "limit"])
+        ax.fill_between(t, used, color=BLUE, alpha=0.3, lw=0)
+        ax.plot(t, used, color=BLUE, lw=1.4)
+        ax.plot(t, limit, color=RED, lw=1.4, ls="--")
+        ax.set_title(title, fontweight="bold")
+        ax.set_xlabel("Thời gian (giây)")
+        ax.set_xlim(0, 12.8)
+        ax.set_xticks([0, 4, 8, 12])
+        ax.set_ylim(0, 8.6)
+        ax.set_yticks([0, 2, 4, 6, 7.5], ["0", "2", "4", "6", "7,5"])
+    axes[0].set_ylabel("PSRAM của A (MiB)")
+    fig.tight_layout(w_pad=1.5)
     return fig
 
 
@@ -181,33 +198,33 @@ def fig_inversion(qemu, size):
     modes = MODES[3:]
     for i, mode in enumerate(modes):
         waits = numbers(qemu["ext"][mode], "INVERSION", "high_wait_ticks")
-        mean = statistics.mean(waits)
-        ax.barh(len(modes) - 1 - i, mean, 0.62, color=BLUE if mode == "M6" else GRAY)
-        ax.text(mean + 5, len(modes) - 1 - i, span(waits).replace("--", "–"), va="center", fontsize=8.5)
-    ax.axvline(300, color=RED, lw=1, ls="--")
-    ax.text(296, 3.48, "tác vụ trung bình chiếm CPU 300 tick", color=RED, ha="right", va="bottom", fontsize=8)
-    ax.set_yticks(range(4), modes[::-1])
-    ax.set_xlim(0, 360)
-    ax.set_ylim(-0.5, 3.95)
-    ax.set_xlabel("Thời gian tác vụ ưu tiên cao phải chờ bộ nhớ (tick, QEMU)")
-    ax.grid(axis="y", visible=False)
+        good = mode == "M6"
+        ax.plot(statistics.mean(waits), i, "o", color=NAVY if good else GRAY, ms=6)
+        ax.annotate(span(waits).replace("--", "–"), (statistics.mean(waits), i), (7 if good else -7, 0),
+                    textcoords="offset points", bbox=LABEL, ha="left" if good else "right", va="center",
+                    fontweight="bold" if good else "normal")
+    rows(ax, modes)
+    ax.set_xlim(0, 330)
+    ax.set_xticks([0, 100, 200, 300])
+    ax.set_xlabel("H phải chờ (tick)")
     return fig
 
 
 def fig_cost(board, size):
     fig, axes = plt.subplots(1, 2, figsize=size, sharey=True)
-    for ax, op, title in [(axes[0], "alloc_free", "Cấp và trả 256 byte"), (axes[1], "queue_pair", "Tạo và xóa queue")]:
+    for ax, op, title in [(axes[0], "alloc_free", "Cấp và trả 256 byte"), (axes[1], "queue_pair", "Tạo và xóa hàng đợi")]:
         for i, mode in enumerate(MODES[:6]):
             row = next(r for r in board[mode]["BENCH"] if r["op"] == op and r["bytes"] == "256")
-            for shift, key, color in [(-0.2, "p50", BLUE), (0.2, "p99", AMBER)]:
-                ax.bar(i + shift, int(row[key]), 0.38, color=color, label=key.upper() if i == 0 else None)
-        ax.set_xticks(range(6), MODES[:6])
-        ax.set_title(title)
-    axes[0].set_ylabel("Chu kỳ CPU (240 MHz)")
-    axes[0].set_ylim(0, 5200)
-    axes[0].yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: vn(int(v))))
-    axes[0].legend(loc="upper left", ncol=2)
-    fig.tight_layout(w_pad=1.2)
+            p50, p99 = int(row["p50"]) / 240, int(row["p99"]) / 240
+            color = GRAY if i == 0 else NAVY
+            ax.plot([p50, p99], [i, i], color=color, lw=1.4)
+            ax.plot(p50, i, "o", color=color, ms=6)
+            ax.annotate(vn(p50, 1), (p50, i), (-7, 0), textcoords="offset points", bbox=LABEL, ha="right", va="center")
+        rows(ax, MODES[:6])
+        ax.set_xlim(0, 19)
+        ax.set_title(title, fontweight="bold")
+        ax.set_xlabel("Micro giây")
+    fig.tight_layout(w_pad=1.5)
     return fig
 
 
@@ -217,14 +234,13 @@ def main():
     TABLES.mkdir(exist_ok=True)
     tables(qemu, board)
     (TABLES / "numbers.txt").write_text("".join(f"{k}: {v}\n" for k, v in NUMBERS.items()))
-    jobs = [("frames", fig_frames, qemu, (6.2, 2.5), (5.6, 2.15)), ("psram", fig_psram, board, (6.0, 2.9), (3.9, 2.45)),
-            ("inversion", fig_inversion, qemu, (5.6, 2.1), (3.9, 2.0)), ("cost", fig_cost, board, (6.2, 2.5), (4.4, 2.2))]
-    for style, folder, index in [(REPORT, "report", 3), (SLIDES, "slides", 4)]:
-        with plt.rc_context(style):
-            for job in jobs:
-                fig = job[1](job[2], job[index])
-                fig.savefig(ROOT / folder / "figures" / f"{job[0]}.pdf", metadata={"CreationDate": None})
-                plt.close(fig)
+    jobs = [("frames", fig_frames, qemu, (6.2, 2.5)), ("psram", fig_psram, board, (6.2, 2.3)),
+            ("inversion", fig_inversion, qemu, (4.4, 1.9)), ("cost", fig_cost, board, (6.2, 2.3))]
+    with plt.rc_context(REPORT):
+        for name, draw, data, size in jobs:
+            fig = draw(data, size)
+            fig.savefig(ROOT / "report/figures" / f"{name}.pdf", metadata={"CreationDate": None})
+            plt.close(fig)
     print((TABLES / "numbers.txt").read_text())
 
 

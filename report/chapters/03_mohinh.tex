@@ -1,0 +1,143 @@
+\chapter{MÔ HÌNH HỆ THỐNG}
+\label{chap:mohinh}
+
+Chương II đã cho thấy nhân gốc chia bộ nhớ mà không biết ai đang xin. Chương này mô tả hệ thống mà đề tài xây dựng: can thiệp vào tầng nào, chia tác vụ thành những nhóm nào, và đại lượng nào được theo dõi.
+
+\section{Các tầng mà đề tài tác động}
+
+\Cref{fig:layers} vẽ lại các tầng ở \cref{fig:kernel} và tô màu theo mức can thiệp. Phần đề tài tự viết nằm trong nhân, ở ba chỗ. TCB được thêm trường ghi nhóm của tác vụ. Bộ lập lịch được thêm danh sách chờ bộ nhớ. Hàm \code{pvPortMalloc()} được nối vào một cổng tính phí. Ba chỗ này được nối với nhau bởi bộ quản lý miền trong tệp \code{memdom.c}.
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  arr/.style={-{Stealth[length=2.2mm]},line width=1.1pt,black!65}]
+\foreach \x/\h in {0.15/Tầng,2.75/Có gì,7.0/Đề tài làm gì} \node[anchor=base west,font=\footnotesize\bfseries,inner xsep=0pt] at (\x,0.15) {\h};
+\foreach \y/\f/\n/\u/\w in {
+  0/keep/Ứng dụng/{tác vụ ảnh, nhiệt độ}/{viết tải thử, bộ kiểm thử},
+  -0.85/tweak/API/{\code{xQueueCreate}, \code{WithCaps}}/{giữ nguyên cách gọi},
+  -4.4/keep/Heap ESP-IDF/{\code{heap\_caps\_malloc}}/{dùng nguyên},
+  -5.25/keep/Phần cứng/{2 lõi, SRAM, PSRAM}/{dùng nguyên}} {
+  \fill[\f,rounded corners=2pt] (0,\y) rectangle (11.2,\y-0.75);
+  \foreach \x/\s in {0.15/{\textbf{\n}},2.75/{\u},7.0/{\w}} \node[anchor=base west,inner xsep=0pt] at (\x,\y-0.48) {\s};}
+\fill[navy,rounded corners=3pt] (0,-1.7) rectangle (11.2,-4.3);
+\node[anchor=base west,text=white,font=\small\bfseries,inner xsep=0pt] at (0.15,-3.08) {NHÂN};
+\foreach \y/\u/\w in {-2.2/{TCB của tác vụ}/{ghi tác vụ thuộc nhóm nào},-3.08/{bộ lập lịch}/{thêm danh sách chờ bộ nhớ},-3.96/{\code{pvPortMalloc}}/{đặt cổng tính phí}} {
+  \node[anchor=base west,text=white,inner xsep=0pt] at (2.75,\y) {\u}; \node[anchor=base west,text=white,inner xsep=0pt] at (7.0,\y) {\w};}
+\foreach \y in {-2.53,-3.41} \draw[white!45!navy] (2.75,\y) -- (11.0,\y);
+\node[fill=navy,text=white,rounded corners=3pt,align=center,text width=2.7cm,minimum height=2.6cm,inner sep=3pt] at (13.9,-3.0) {\textbf{Bộ quản lý miền}\\\code{memdom.c}\\[3pt]cấp ngay, cho chờ hay từ chối?};
+\draw[arr] (11.2,-2.1) -- (12.4,-2.1); \draw[arr] (12.4,-3.0) -- (11.2,-3.0);
+\draw[{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]},line width=1.1pt,black!65] (11.2,-3.9) -- (12.4,-3.9);
+\node[anchor=south] at (13.7,-1.65) {đọc nhóm từ TCB};
+\node[anchor=north] at (13.7,-4.35) {cho ngủ, đánh thức};
+\foreach \x/\f/\t in {0.6/navy/tự viết trong nhân,5.0/tweak/sửa nhỏ,8.0/keep/ngoài nhân} {\fill[\f] (\x,-6.6) rectangle ++(0.5,0.28); \node[anchor=west] at (\x+0.55,-6.46) {\t};}
+\end{tikzpicture}
+\caption[Các tầng và mức độ can thiệp của đề tài]{Các tầng của hệ thống và mức độ can thiệp của đề tài ở từng tầng.}
+\label{fig:layers}
+\end{figure}
+
+Tầng API chỉ bị sửa ít. Họ hàm \code{WithCaps} của ESP-IDF vốn gọi thẳng bộ cấp phát bên dưới, nên được nối lại để đi qua cổng; cách gọi của ứng dụng không đổi. Bộ cấp phát vật lý và phần cứng được dùng nguyên. Tổng cộng, đề tài thay đổi 11 tệp của thành phần FreeRTOS (\cref{tab:diff}).
+
+\section{Miền bộ nhớ và ngân sách}
+
+Một \emph{miền bộ nhớ} là một nhóm tác vụ có chung ngân sách. Hệ thống có ba miền. SYSTEM gồm nhân, trình điều khiển và các tác vụ khởi động. Miền này không có hạn mức, vì nhân không được phép bị chính cơ chế của mình chặn lại. A chứa các tác vụ xử lý ảnh, còn B chứa tác vụ giám sát. Mỗi miền có hai ngân sách tách biệt cho SRAM và PSRAM.
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Tài nguyên} & \textbf{SYSTEM} & \textbf{Miền A} & \textbf{Miền B} \\
+\midrule
+Trần cứng SRAM & không giới hạn & 304 KiB & 24 KiB \\
+Trần cứng PSRAM & không giới hạn & 7,5 MiB & 7,5 MiB \\
+Trần mềm PSRAM (từ M5) & --- & 2--7,5 MiB, bước 512 KiB & --- \\
+Số khối được ghi sổ cùng lúc & --- & 144 & 48 \\
+Vùng dự trữ (từ M4) & --- & --- & 16 khối 256 byte \\
+\bottomrule
+\end{tabular}
+\caption[Ngân sách của từng miền]{Ngân sách của từng miền, có hiệu lực từ M2. Số khối được ghi sổ cũng là một tài nguyên, nên mỗi miền có phần riêng.}
+\label{tab:budget}
+\end{table}
+
+Hai trần PSRAM trong \cref{tab:budget} cùng áp lên một vùng vật lý 8 MiB, nên chúng là giới hạn chứ không phải phần được chia sẵn. Chỉ vùng dự trữ của B mới là bộ nhớ vật lý giữ riêng.
+
+\section{Sổ phí của mỗi miền}
+
+Với mỗi miền $d$ và mỗi loại bộ nhớ $r$, nhân giữ bốn số. $U_{d,r}$ là lượng đang dùng, $P_{d,r}$ là lượng đã giữ chỗ nhưng chưa cấp xong, $Q_{d,r}$ là trần hiện tại và $H_{d,r}$ là trần cứng. Một yêu cầu $n$ byte bị tính phí
+\begin{equation}
+c(n) = 16 \left\lceil \frac{n}{16} \right\rceil .
+\label{eq:charge}
+\end{equation}
+Phí là bội số của 16 byte, và không tính phần đầu khối của bộ cấp phát bên dưới. Ví dụ, một yêu cầu 100 byte bị tính 112 byte.
+
+Đại lượng $P$ cần thiết vì lệnh cấp phát vật lý chạy ngoài khóa của nhân. Trong khoảng thời gian đó, khối nhớ chưa có nhưng chỗ của nó đã được hứa. Nếu bỏ qua $P$, hai lõi có thể cùng thấy đủ chỗ và cùng vượt trần.
+
+\section{Quy tắc về chủ sở hữu}
+\label{sec:owner}
+
+Bộ nhớ của một đối tượng có thể do ba tác vụ khác nhau đụng tới. \Cref{fig:owner} lấy ví dụ ngăn xếp của tác vụ lọc ảnh. Tác vụ SYSTEM tạo ra nó, chính tác vụ lọc ảnh dùng nó, và khi tác vụ này tự xóa thì tác vụ Idle mới là người trả. Nếu phí được hoàn cho người gọi lệnh trả, sổ sẽ sai. Vì vậy phí phải gắn với từng khối nhớ, không gắn với người gọi.
+
+\begin{figure}[H]
+\centering\setstretch{1.0}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize,
+  tk/.style={rounded corners=3pt,align=center,minimum width=3.6cm,minimum height=1.05cm,text=white},
+  arr/.style={-{Stealth[length=2.2mm]},line width=1.1pt,black!65}]
+\node[tk,fill=doms] (a) at (1.8,0) {\textbf{SYSTEM tạo}\\tác vụ cho miền A};
+\node[tk,fill=doma] (b) at (7.6,0) {\textbf{A dùng}\\chạy, rồi tự xóa};
+\node[tk,fill=doms] (c) at (13.4,0) {\textbf{Idle trả}\\dọn ngăn xếp};
+\draw[arr] (a) -- (b); \draw[arr] (b) -- (c);
+\node[anchor=east,font=\footnotesize\bfseries] at (3.7,-2.35) {Bản ghi của khối};
+\foreach \x/\w/\h/\v/\f in {3.9/2.2/địa chỉ/{\code{ptr}}/white,6.1/1.6/phí/{$c(n)$}/white,7.7/1.7/\textbf{chủ}/\textbf{A}/doma!35,9.4/1.8/loại/SRAM/white} {
+  \draw[navy,line width=0.9pt,fill=\f] (\x,-2.75) rectangle +(\w,0.8); \node at (\x+\w/2,-2.35) {\v}; \node[anchor=north] at (\x+\w/2,-2.78) {\h};}
+\draw[arr] (1.8,-0.55) -- (1.8,-1.4) -- node[above] {ghi phí cho A} (5.0,-1.4) -- (5.0,-1.93);
+\draw[-{Stealth[length=2.2mm]},doma,line width=1.4pt] (13.4,-0.55) |- node[pos=0.25,left,text=black] {hoàn phí cho A} (11.22,-2.35);
+\end{tikzpicture}
+\caption[Phí gắn với khối nhớ]{Phí gắn với khối nhớ qua một bản ghi. Người tạo, người dùng và người trả khác nhau, nhưng phí luôn về đúng miền A.}
+\label{fig:owner}
+\end{figure}
+
+Đề tài dùng bốn quy tắc:
+\begin{itemize}
+\item Tác vụ con thừa hưởng miền của tác vụ tạo ra nó.
+\item Chỉ tác vụ thuộc SYSTEM được tạo tác vụ ở miền khác. Một tác vụ của A không thể đưa công việc sang B để dùng ngân sách của B.
+\item Ngăn xếp và TCB của tác vụ mới được tính cho miền của chính tác vụ mới, kể cả khi SYSTEM là người tạo.
+\item Mỗi khối nhớ có một bản ghi gồm địa chỉ, phí, chủ và loại bộ nhớ. Ai trả khối đó thì phí vẫn hoàn về chủ ghi trong bản ghi.
+\end{itemize}
+
+\section{Các giả thiết hệ thống}
+\label{sec:assume}
+
+Để bài toán tập trung vào đóng góp chính, đề tài đặt ra năm giả thiết:
+
+\textbf{Giả thiết G1 --- Ba miền cố định.} Số miền và trần cứng được chọn lúc biên dịch. Miền của một tác vụ không đổi sau khi tạo.
+
+\textbf{Giả thiết G2 --- Giới hạn lượng, không cách ly địa chỉ.} Một con trỏ sai trong tác vụ của A vẫn ghi được vào dữ liệu của B.
+
+\textbf{Giả thiết G3 --- Chỉ tính phần đi qua cổng.} Đối tượng tạo bằng API của FreeRTOS và họ \code{WithCaps} được tính phí. Lệnh gọi thẳng \code{malloc()} hay \code{heap\_caps\_malloc()} nằm ngoài sổ; \cref{sec:audit} liệt kê những chỗ như vậy.
+
+\textbf{Giả thiết G4 --- Bộ cấp phát vật lý giữ nguyên.} Đề tài không chống phân mảnh. Yêu cầu thất bại vì thiếu khối liên tục vẫn nhận lỗi ngay.
+
+\textbf{Giả thiết G5 --- Ảnh do phần mềm sinh ra.} Camera thật và Wi-Fi nằm ngoài phạm vi. Nhiệt độ đọc từ cảm biến thật khi chạy trên bo, và là hằng số trên máy ảo.
+
+\section{Bảng ký hiệu}
+
+\begin{table}[H]
+\centering\small\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}P{2.4cm}P{3.2cm}Y@{}}
+\toprule
+\textbf{Ký hiệu} & \textbf{Loại} & \textbf{Định nghĩa} \\
+\midrule
+$d$ & Chỉ số & Miền: SYSTEM, A hoặc B \\
+$r$ & Chỉ số & Loại bộ nhớ: SRAM hoặc PSRAM \\
+$n$, $c(n)$ & Yêu cầu & Số byte được xin, và phí tương ứng \\
+$w$ & Yêu cầu & Thời gian chờ tối đa; API chuẩn có $w = 0$ \\
+$U_{d,r}$ & Trạng thái & Lượng đang dùng \\
+$P_{d,r}$ & Trạng thái & Lượng đã giữ chỗ, chưa cấp xong \\
+$Q_{d,r}$ & Biến điều khiển & Trần hiện tại; chỉ thay đổi với PSRAM của A từ M5 \\
+$H_{d,r}$ & Tham số & Trần cứng \\
+$F_B$ & Thước đo & Số chu kỳ B xin bộ nhớ mà không được \\
+$D_A$ & Thước đo & Số ảnh A phải bỏ \\
+\bottomrule
+\end{tabularx}
+\caption[Bảng ký hiệu]{Các ký hiệu dùng trong báo cáo.}
+\label{tab:symbols}
+\end{table}
