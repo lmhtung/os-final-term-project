@@ -11,18 +11,18 @@ Một lỗi trong nhân có thể nằm im qua hàng nghìn lần chạy. Chươ
 \toprule
  & \textbf{Máy ảo QEMU} & \textbf{Bo ESP32-S3 N16R8} \\
 \midrule
-Phiên bản nhân & Bản hiện tại, M0--M6 & Bản trước phần mở rộng, M0--M5 \\
-Số lượt & 140 lượt (7 cấu hình $\times$ 2 tải $\times$ 10) & 1 lượt mỗi cấu hình \\
+Cấu hình, tải & M0--M6, 2 tải & M0--M6, 2 tải \\
+Số lượt & 140 lượt, 10 lượt mỗi tổ hợp & 70 lượt, 5 lượt mỗi tổ hợp \\
 ESP-IDF & v6.1.1 & v6.1 \\
 Cảm biến nhiệt & Hằng số & Cảm biến thật trong chip \\
-Kết luận được phép rút ra & Cơ chế đúng hay sai & Thời gian, tốc độ, chi phí CPU \\
+Kết luận được phép rút ra & Cơ chế đúng hay sai & Hành vi, thời gian, chi phí CPU \\
 \bottomrule
 \end{tabularx}
 \caption[Hai môi trường đo và phạm vi kết luận]{Hai môi trường đo và loại kết luận rút ra được từ mỗi môi trường. Số liệu của hai bên không bao giờ được trộn vào cùng một phép tính.}
 \label{tab:env}
 \end{table}
 
-QEMU của Espressif \cite{espressif_qemu} chạy đúng tệp firmware dành cho chip, nhưng không mô phỏng số chu kỳ thật. Vì vậy mọi kết quả từ QEMU trong báo cáo chỉ trả lời câu hỏi đúng hay sai. Khi báo cáo dẫn một khoảng thời gian từ QEMU, khoảng đó chỉ dùng để so các cấu hình với nhau. Bo dùng CPU 240 MHz, nhịp hệ thống 1 kHz và PSRAM Octal 80 MHz. Bo chưa chạy lại phiên bản hiện tại của nhân; đây là giới hạn lớn nhất của báo cáo và được nhắc lại ở \cref{sec:limits}.
+QEMU của Espressif \cite{espressif_qemu} chạy đúng tệp firmware dành cho chip, nhưng không mô phỏng số chu kỳ thật. Vì vậy QEMU chỉ dùng để kiểm tra đúng hay sai, còn mọi số liệu ở \cref{chap:ketqua} đều đo trên bo. Bo dùng CPU 240 MHz, nhịp hệ thống 1 kHz và PSRAM Octal 80 MHz. Mỗi vòng đo chạy đủ 14 tổ hợp cấu hình và tải theo thứ tự ngẫu nhiên, để sự nóng lên của bo không dồn vào một cấu hình. Tệp \code{manifest.json} lưu mã băm của mã nguồn, firmware và ngưỡng đánh giá.
 
 \section{Bộ kiểm thử trong firmware}
 
@@ -49,20 +49,20 @@ Kế thừa ưu tiên & Đảo ngược ưu tiên; trả lại phần mượn sa
 \label{tab:tests}
 \end{table}
 
-Trong 140 lượt chạy trên QEMU, không lượt nào hỏng. \Cref{tab:stress} tóm tắt các phép thử nặng nhất, cộng qua mọi lượt.
+Cả 140 lượt trên QEMU và 70 lượt trên bo đều cho log hợp lệ và qua hết các ca kiểm thử. \Cref{tab:stress} tóm tắt các phép thử nặng nhất, cộng qua mọi lượt.
 
 \begin{table}[H]
 \centering\small\setstretch{1.15}
-\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
 \toprule
-\textbf{Phép thử} & \textbf{Số lần thử} & \textbf{Số lỗi} \\
+\textbf{Phép thử} & \textbf{QEMU} & \textbf{Bo} & \textbf{Số lỗi} \\
 \midrule
-Đua giữa trả bộ nhớ và vào danh sách chờ (T26) & 800.000 vòng & 0 lần mất đánh thức \\
-Cấp phát có kiểm tra dữ liệu (T17) & 2.187.331 lần & 0 khối hỏng, 0 lần vượt trần \\
-Trộn ngẫu nhiên chờ, hết giờ và mutex (MIX) & 960.000 vòng & 0 lần sai ưu tiên \\
+Đua giữa trả bộ nhớ và vào danh sách chờ (T26) & 800.000 & 400.000 & 0 lần mất đánh thức \\
+Cấp phát có kiểm tra dữ liệu (T17) & 2.187.331 & 1.093.169 & 0 khối hỏng \\
+Trộn ngẫu nhiên chờ, hết giờ và mutex (MIX) & 960.000 & 480.000 & 0 lần sai ưu tiên \\
 \bottomrule
 \end{tabularx}
-\caption[Kết quả các phép thử đồng thời]{Kết quả các phép thử đồng thời trên QEMU. Ở T26, 53--54\% số vòng tác vụ thật sự phải ngủ; phần còn lại bộ nhớ về trước.}
+\caption[Kết quả các phép thử đồng thời]{Số lần thử của các phép thử đồng thời ở hai môi trường. Ở T26, tác vụ thật sự phải ngủ trong 53--54\% số vòng trên QEMU và 73\% số vòng trên bo; phần còn lại bộ nhớ về trước.}
 \label{tab:stress}
 \end{table}
 
@@ -100,6 +100,8 @@ Một bộ kiểm thử luôn báo đạt chưa chứng minh được điều g�
 
 Kết quả này không đạt được ngay lần đầu. Lỗi 13 và lỗi 16 đã lọt qua phiên bản đầu của bộ kiểm thử. Cả hai là lỗi tranh chấp giữa hai lõi, loại lỗi khó thấy nhất. T17 vì vậy có thêm lượt chạy với ngân sách sát trần, và T26 được viết mới để cả hai lõi trễ ngẫu nhiên quanh đúng khe hẹp giữa lúc kiểm tra và lúc ngủ.
 
+Nhóm lặp lại phép thử này trên bo với 16 bản M6 cài lỗi, và cả 16 bản đều báo thất bại. Hai lượt đối chứng không cài lỗi, chạy trước và sau, đều đạt. Bằng chứng trên bo có hai chỗ yếu hơn. Lỗi 3 và lỗi 14 chỉ báo hỏng ở bước khởi động mà không chỉ ra ca cụ thể. Lỗi 10 phải thu lại log lâu hơn mới thấy tác vụ bị sót.
+
 \section{Bằng chứng nhân đã thay đổi, và chỉ khi được bật}
 
 Nhóm biên dịch từng tệp C đã vá và tệp gốc tương ứng của ESP-IDF với cùng một lệnh, rồi so toàn bộ mã máy, dữ liệu và thông tin liên kết:
@@ -116,4 +118,4 @@ Mười bốn bản firmware dành cho bo (7 cấu hình, 2 tải) đã build kh
 
 Cơ chế chỉ tính phí những gì đi qua cổng của nhân. Để biết còn gì nằm ngoài, một công cụ đọc bản đồ liên kết và bảng định vị lại của firmware rồi liệt kê mọi hàm gọi thẳng bộ cấp phát bên dưới. Trong firmware trình diễn M5 có 19 hàm như vậy, đều thuộc trình điều khiển và thư viện hệ thống: \code{malloc} của thư viện C, đăng ký ngắt, đọc flash, mbedTLS, watchdog và cảm biến nhiệt.
 
-Trong một lượt chạy thử trên QEMU, phần SRAM nằm ngoài A và B giữ nguyên 24.488 byte qua cả ba lần đọc trong lúc tải ảnh. Như vậy trong bài trình diễn này, A và B không lấy thêm bộ nhớ ngoài sổ. Kết luận này không tự động đúng cho firmware khác: một ứng dụng gọi \code{malloc()} trực tiếp sẽ ra ngoài sổ, và thêm Wi-Fi hay camera thì phải kiểm toán lại.
+Trong một lượt chạy thử, phần SRAM nằm ngoài A và B giữ nguyên 24.488 byte qua cả ba lần đọc trong lúc tải ảnh. Như vậy trong bài trình diễn này, A và B không lấy thêm bộ nhớ ngoài sổ. Kết luận này không tự động đúng cho firmware khác: một ứng dụng gọi \code{malloc()} trực tiếp sẽ ra ngoài sổ, và thêm Wi-Fi hay camera thì phải kiểm toán lại.

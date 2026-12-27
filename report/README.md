@@ -1,5 +1,6 @@
-# Báo cáo thực nghiệm
+# Báo cáo
 
-**[Mở bản báo cáo 40 trang trên ESP32-S3](main-1-M6.pdf)** · [Mã nguồn và cách biên dịch](board/) · [Kết quả thực nghiệm](../results/board-01/VERDICT.md)
+Hai bản cùng dùng [70 lượt đo trên ESP32-S3](../results/board-01/VERDICT.md):
 
-Biên dịch `board/main.tex` để tạo báo cáo hiện tại. Các tệp `main.tex`, `main.pdf`, `make_figures.py` và các thư mục `chapters/`, `figures/`, `tables/` ngay tại thư mục này thuộc bản trước. Bộ slide cũ dùng các bảng này.
+- **[main.pdf](main.pdf)**, 7 chương, thêm mô hình nhân FreeRTOS, mô hình hệ thống và phát biểu bài toán. Mã nguồn: `main.tex`, `chapters/`. Biên dịch bằng `latexmk -xelatex main.tex`; hình và bảng tạo bằng `python report/make_figures.py`. Slide dùng chung mã vẽ hình này.
+- **[main-1-M6.pdf](main-1-M6.pdf)**, 40 trang. [Mã nguồn và cách biên dịch](board/).

@@ -3,12 +3,12 @@
 Đề tài đã đưa việc quản lý bộ nhớ theo nhóm tác vụ vào bên trong nhân FreeRTOS của ESP-IDF, với ba kết quả chính:
 \begin{itemize}
 \item \textbf{Một bản vá thật cho nhân}, gồm 749 dòng thêm và 26 dòng bớt trong 11 tệp. Nhân biết mỗi tác vụ thuộc miền nào, tính phí mọi đối tượng tạo bằng API chuẩn, và cho tác vụ ngủ trong bộ lập lịch khi hết ngân sách. Khi tắt tính năng, mã máy trở về trùng khít bản gốc.
-\item \textbf{Câu trả lời tách được theo từng cơ chế.} Hạn mức giữ được B khi A chiếm hết SRAM. Dự trữ giữ được B cả khi SYSTEM làm điều đó. Chờ trong bộ lập lịch giúp xử lý đủ 96 ảnh thay vì 15--18 ảnh. Kế thừa ưu tiên giảm thời gian chờ khi có đảo ngược ưu tiên từ 312--313 xuống 12--13 tick.
-\item \textbf{Một quy trình kiểm chứng có khả năng bác bỏ.} Cả 16 lỗi cài vào nhân đều bị phát hiện, sau khi hai lỗi lọt qua ở lần đầu buộc nhóm viết lại bộ kiểm thử. Quy trình cũng tìm ra một lỗi có sẵn trong FreeRTOS của ESP-IDF.
+\item \textbf{Câu trả lời tách được theo từng cơ chế.} Hạn mức giữ được B khi A chiếm hết SRAM. Dự trữ giữ được B cả khi SYSTEM làm điều đó. Chờ trong bộ lập lịch đưa số ảnh xử lý được từ 17 lên 95--96 trên 96. Kế thừa ưu tiên giảm thời gian chờ khi có đảo ngược ưu tiên từ 338 xuống 38 ms.
+\item \textbf{Một quy trình kiểm chứng có khả năng bác bỏ.} Cả 16 lỗi cài vào nhân đều bị phát hiện, trên cả QEMU lẫn bo, sau khi hai lỗi lọt qua ở lần đầu buộc nhóm viết lại bộ kiểm thử. Trên bo, 12 trong 13 tiêu chí chốt trước được đáp ứng. Quy trình cũng tìm ra một lỗi có sẵn trong FreeRTOS của ESP-IDF.
 \end{itemize}
 
-Có một kết quả không như kỳ vọng. Trần thích nghi, phần có tên trong tiêu đề của đề tài, hoạt động đúng nhưng chưa mang lại lợi ích đo được so với trần cố định, và còn làm tác vụ sinh ảnh chờ lâu gấp đôi ở một tải. Điều có giá trị hơn trong các tải đã thử là ba cơ chế đơn giản: giới hạn, chờ và dự trữ.
+Có hai kết quả không như kỳ vọng. Thứ nhất, M3 và M4 vẫn mất một ảnh mỗi lượt ở tải dồn dập, vì một lần chờ vượt quá hạn 200 ms. Thứ hai, trần thích nghi, phần có tên trong tiêu đề của đề tài, hoạt động đúng nhưng lợi ích chưa rõ: M5 xử lý thêm được một ảnh ở tải dồn dập, nhưng làm tác vụ sinh ảnh chờ lâu hơn ở tải kia. Phần giá trị nhất là ba cơ chế đơn giản: giới hạn, chờ và dự trữ.
 
 Bài học về hệ điều hành mà nhóm rút ra là độ ưu tiên CPU không thay được cho quyền dùng bộ nhớ. Một tác vụ quan trọng cần cả hai, và chỉ nhân mới có đủ thông tin để bảo đảm cả hai cùng lúc.
 
-Việc cần làm trước tiên là đo lại phiên bản hiện tại trên bo với nhiều lượt cho mỗi cấu hình; firmware và công cụ đo đã sẵn sàng. Tiếp theo là dùng camera thật và Wi-Fi, tìm một tải mà trần thích nghi có ích, và kết hợp với phần cứng bảo vệ bộ nhớ để cách ly cả địa chỉ lẫn dung lượng.
+Việc cần làm trước tiên là tìm nguyên nhân của lần chờ quá hạn và đo với nhiều mức thời gian chờ khác nhau. Tiếp theo là dùng camera thật và Wi-Fi, và tìm một tải mà trần thích nghi có ích rõ ràng.

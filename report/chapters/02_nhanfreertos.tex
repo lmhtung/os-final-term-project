@@ -123,7 +123,7 @@ Một yêu cầu liên tục $n$ byte có thể thất bại dù tổng bộ nh�
 \varphi = 1 - \frac{L}{F}, \qquad F > 0.
 \label{eq:frag}
 \end{equation}
-Trong phép thử phân mảnh của đề tài ở cấu hình gốc (chạy trên QEMU), PSRAM còn trống 7.034.496 byte nhưng khối lớn nhất chỉ 606.208 byte, tức $\varphi \approx 0{,}91$. Một yêu cầu 768 KiB thất bại khi bộ nhớ còn trống gần 7 MiB. Ví dụ này cho thấy có hai nguyên nhân thất bại khác hẳn nhau, là hết ngân sách và hết khối liên tục. Chờ chỉ chắc chắn có ích với nguyên nhân thứ nhất.
+Trong phép thử phân mảnh của đề tài ở cấu hình gốc, PSRAM còn trống 7.034.496 byte nhưng khối lớn nhất chỉ 606.208 byte, tức $\varphi \approx 0{,}91$. Một yêu cầu 768 KiB thất bại khi bộ nhớ còn trống gần 7 MiB. Ví dụ này cho thấy có hai nguyên nhân thất bại khác hẳn nhau, là hết ngân sách và hết khối liên tục. Chờ chỉ chắc chắn có ích với nguyên nhân thứ nhất.
 
 Thời gian cấp phát cũng cần được chặn trên. Nhiều bộ cấp phát có trường hợp xấu nhất kém xa trung bình \cite{puaut2002}. TLSF cho chi phí $\Theta(1)$ \cite{masmano2004}, và RT-Mimalloc tiếp tục hạ thời gian dài nhất quan sát được \cite{giannessi2024}. Đề tài giữ bộ cấp phát của ESP-IDF, và giữ phần kiểm tra ngân sách thêm vào ở dạng vài phép cộng và so sánh.
 

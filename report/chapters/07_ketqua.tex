@@ -12,11 +12,11 @@ Bốn tải dưới đây lần lượt kiểm tra các mục tiêu và khó kh�
 \item \textbf{Đảo ngược ưu tiên.} Tác vụ ưu tiên thấp giữ hết ngân sách, tác vụ ưu tiên cao phải chờ, và một tác vụ ưu tiên trung bình chiếm CPU 300 tick.
 \end{itemize}
 
-Ngưỡng đạt của từng tiêu chí được chốt trước loạt 140 lượt, nhưng sau khi nhóm đã thấy các lượt chạy thử. Vì vậy trên QEMU các ngưỡng này có giá trị như kiểm tra hồi quy, không phải dự đoán độc lập.
+Mọi số liệu trong chương này đo trên bo ESP32-S3 với phiên bản hiện tại của nhân, 5 lượt cho mỗi cấu hình và mỗi tải. Nhóm chốt 13 tiêu chí đạt hay không đạt trước khi đo. Kết quả là 12 tiêu chí đạt và một tiêu chí không đạt, được phân tích ở \cref{sec:rq3}.
 
 \section{RQ1: Phí có được tính đúng chủ?}
 
-Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca về danh tính và hoàn phí áp dụng cho từng cấu hình đều đạt. Trường hợp đáng chú ý nhất là ngăn xếp của tác vụ tự xóa: SYSTEM tạo, A dùng, Idle trả, và phí vẫn về đúng A. Trên bo, phiên bản trước của nhân đi từ 4.224 byte lên 5.328 byte khi A tạo một loạt đối tượng, rồi trở về đúng 4.224 byte sau khi xóa.
+Trong 30 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca về danh tính và hoàn phí áp dụng cho từng cấu hình đều đạt. Trường hợp đáng chú ý nhất là ngăn xếp của tác vụ tự xóa: SYSTEM tạo, A dùng, Idle trả, và phí vẫn về đúng A. Khi A tạo một loạt đối tượng, sổ của A đi từ 4.224 byte lên 5.328 byte, rồi trở về đúng 4.224 byte sau khi xóa.
 
 \textbf{Nhận xét:} điểm mấu chốt là phí gắn với khối nhớ chứ không gắn với người gọi. Khi nhóm cố ý làm ngược lại (lỗi 1 ở \cref{tab:faults}), sổ của A còn thừa 2.224 byte ngay trong bài kiểm tra lúc khởi động.
 
@@ -33,7 +33,7 @@ Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca v�
 \rows{hoard}
 \bottomrule
 \end{tabular}
-\caption[Số lần B cấp phát thất bại khi SRAM bị chiếm hết]{Số chu kỳ B cấp phát thất bại trên tổng số chu kỳ, cộng qua 10 lượt trên QEMU. Ở cột đối chứng, SYSTEM cũng chiếm hết SRAM nhưng B dùng bộ nhớ tĩnh có sẵn.}
+\caption[Số lần B cấp phát thất bại khi SRAM bị chiếm hết]{Số chu kỳ B cấp phát thất bại trên tổng số chu kỳ, cộng qua 5 lượt. Ở cột đối chứng, SYSTEM cũng chiếm hết SRAM nhưng B dùng bộ nhớ tĩnh có sẵn.}
 \label{tab:hoard}
 \end{table}
 
@@ -42,11 +42,12 @@ Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca v�
 \answer{RQ2}{Không, nếu dùng nhân gốc: B thất bại ở mọi chu kỳ dù có độ ưu tiên cao hơn. Hạn mức bảo vệ B trước A; vùng dự trữ bảo vệ B trước cả SYSTEM, trong phạm vi 16 khối không quá 256 byte.}
 
 \section{RQ3: Chờ trong bộ lập lịch thay đổi điều gì?}
+\label{sec:rq3}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/frames.pdf}
-\caption[Số ảnh xử lý được ở hai tải]{Số ảnh xử lý được ở hai tải trên QEMU. Chấm là trung bình 10 lượt, con số bên cạnh là khoảng nhỏ nhất--lớn nhất. Màu đậm: mọi lượt đều xử lý đủ ảnh.}
+\caption[Số ảnh xử lý được ở hai tải]{Số ảnh xử lý được ở hai tải, giống nhau trong cả 5 lượt của mỗi cấu hình. Màu đậm: xử lý đủ ảnh.}
 \label{fig:frames}
 \end{figure}
 
@@ -59,57 +60,65 @@ Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca v�
 \rows{board}
 \bottomrule
 \end{tabular}
-\caption[Đợt 96 ảnh trên bo ESP32-S3]{Đợt 96 ảnh trên bo ESP32-S3, \textbf{phiên bản nhân trước phần mở rộng}, một lượt mỗi cấu hình. Ảnh/giây tính trên số ảnh đã xử lý.}
+\caption[Đợt 96 ảnh trên bo ESP32-S3]{Đợt 96 ảnh trên bo ESP32-S3. Thời gian và tốc độ là trung vị của 5 lượt, tốc độ tính trên số ảnh đã xử lý. Cột B cộng mẫu của cả 5 lượt.}
 \label{tab:board}
 \end{table}
 
-\textbf{Nhận xét:} ở M0--M2, A bỏ ảnh ngay khi không còn chỗ, nên chỉ xử lý được số ảnh vừa với PSRAM cộng vài ảnh kịp xong trong lúc đó. Từ M3, A ngủ cho tới khi bên lọc ảnh trả bộ đệm, và đủ 96 ảnh được xử lý. Kết quả trên bo và trên QEMU giống nhau về mặt này. M0 kết thúc nhanh hơn vì bỏ 79 ảnh, không phải vì xử lý nhanh hơn: tốc độ 7,87 và 7,76 ảnh/giây gần như nhau.
+\textbf{Nhận xét:} ở M0--M2, A bỏ ảnh ngay khi không còn chỗ, nên chỉ xử lý được 17 ảnh. Từ M3, A ngủ cho tới khi bên lọc ảnh trả bộ đệm, và số ảnh tăng lên 95--96. M0 kết thúc sớm hơn vì bỏ 79 ảnh, không phải vì xử lý nhanh hơn.
+
+\textbf{Tiêu chí không đạt:} nhóm đã kỳ vọng M3 và M4 xử lý đủ 96 ảnh, nhưng mỗi lượt đều mất một ảnh. Mỗi lần xin bộ đệm, A chỉ chờ tối đa 200 ms, và log ghi đúng một lần chờ quá hạn này trong mỗi lượt. Lần đó rơi vào khoảng từ ảnh thứ 8 đến ảnh thứ 16, khi 8 ảnh mất khoảng 1.110 ms thay vì 1.010 ms như các đoạn sau. Nhóm chưa xác định được vì sao đoạn này chậm hơn. Kết quả nhắc rằng chờ có thời hạn chỉ giảm khả năng mất ảnh, chứ không loại bỏ nó.
 
 \begin{table}[H]
 \centering\small\setstretch{1.15}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-\textbf{Cấu hình} & \textbf{Ảnh xử lý} & \textbf{Ảnh bỏ} & \textbf{A chờ (s)} & \textbf{Ảnh trễ nhất (s)} & \textbf{Hồi phục (ms)} \\
+\textbf{Cấu hình} & \textbf{Ảnh xử lý} & \textbf{Ảnh bỏ} & \textbf{A chờ (s)} & \textbf{Ảnh trễ nhất (s)} & \textbf{Hồi phục (s)} \\
 \midrule
 \rows{w2}
 \bottomrule
 \end{tabular}
-\caption[Tải bên nhận chậm rồi hồi phục]{Tải bên nhận chậm rồi hồi phục trên QEMU, khoảng giá trị qua 10 lượt. Thời gian là của máy ảo, chỉ dùng để so các cấu hình với nhau.}
+\caption[Tải bên nhận chậm rồi hồi phục]{Tải bên nhận chậm rồi hồi phục, khoảng giá trị qua 5 lượt. Hồi phục là thời gian từ khi bên nhận hết chậm tới khi độ trễ ảnh trở về không quá 400 ms.}
 \label{tab:w2}
 \end{table}
 
-\Cref{tab:w2} cho thấy cái giá của việc chờ. M3 và M4 không mất ảnh nào nhưng A bị chặn khoảng 3 giây trong một lượt dài gần 29 giây, và hệ thống mất thêm khoảng 100 ms để trở về độ trễ bình thường, vì phải xử lý cả những ảnh mà M0--M2 đã bỏ. Ảnh trễ nhất gần 5 giây ở mọi cấu hình, do khoảng 15 ảnh tồn đọng lấp đầy 7,5 MiB PSRAM. Nếu ứng dụng cần ảnh mới nhất hơn là đủ ảnh, bỏ ảnh là lựa chọn đúng hơn; nhờ thời gian chờ là một tham số, ứng dụng tự chọn được.
+\Cref{tab:w2} cho thấy cái giá của việc chờ. Ở tải này A được chờ tối đa 1.000 ms, và M3--M6 không mất ảnh nào. Tuy nhiên, A bị chặn 9,5--12,3 giây trong một lượt dài 29 giây. Hệ thống cũng cần 10,4 giây để trở về độ trễ bình thường, so với 4,3--4,4 giây ở M0--M2, vì phải xử lý cả những ảnh mà M0--M2 đã bỏ. Độ trễ trung bình của ảnh tăng gấp đôi, từ khoảng 1,1 lên 2,3 giây.
 
-\answer{RQ3}{Chờ biến việc mất ảnh thành việc chậm lại: số ảnh xử lý được tăng từ 15--18 lên đủ 96 ở tải dồn dập, và từ 132--133 lên đủ 144 ở tải có bên nhận chậm. Đổi lại, tác vụ sinh ảnh bị chặn vài giây.}
+Nếu ứng dụng cần ảnh mới nhất hơn là đủ ảnh, bỏ ảnh là lựa chọn đúng hơn. Vì thời gian chờ là một tham số, ứng dụng tự chọn được.
+
+\answer{RQ3}{Chờ biến phần lớn việc mất ảnh thành việc chậm lại: số ảnh tăng từ 17 lên 95--96 trên 96 ở tải dồn dập, và từ 126 lên đủ 144 ở tải có bên nhận chậm. Đổi lại, ảnh trễ hơn và tác vụ sinh ảnh bị chặn khoảng một phần ba thời gian trở lên.}
 
 \section{RQ4: Trần thích nghi và kế thừa ưu tiên}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/psram.pdf}
-\caption[Trần và lượng PSRAM của miền A trên bo]{Trần (đường đỏ đứt nét) và lượng PSRAM miền A đang giữ (vùng xanh) trong đợt 96 ảnh, đo trên bo với phiên bản nhân trước phần mở rộng, một lượt mỗi cấu hình.}
+\caption[Trần và lượng PSRAM của miền A trên bo]{Trần (đường đỏ đứt nét) và lượng PSRAM miền A đang giữ (vùng xanh) trong đợt 96 ảnh, lượt đầu tiên của mỗi cấu hình. Log ghi sau mỗi 8 ảnh, nên M4 với 95 ảnh có điểm cuối ở ảnh 88.}
 \label{fig:psram}
 \end{figure}
 
-\textbf{Nhận xét về trần thích nghi:} trần đi theo nhu cầu như thiết kế. Ở ảnh thứ 8, A giữ 5,5 MiB ở M5 so với 7,5 MiB ở M4; khi hết tải, trần tự hạ. Tuy nhiên cơ chế này không cải thiện kết quả nào mà nhóm đo được. Ở tải bên nhận chậm, M5 xử lý cùng số ảnh với M4 nhưng A phải chờ lâu gấp đôi (khoảng 6,3 giây so với 3,2 giây), vì trần thấp lúc đầu làm A chạm giới hạn sớm hơn. Lợi ích chỉ có thể xuất hiện khi một miền khác cần đúng phần PSRAM mà A chưa dùng, và báo cáo chưa có tải nào như vậy.
+\textbf{Nhận xét về trần thích nghi:} trần đi theo nhu cầu như thiết kế. Ở ảnh thứ 8, A giữ 5,5 MiB ở M5 so với 7,5 MiB ở M4; khi hết tải, trần tự hạ về 2 MiB.
+
+Về kết quả, M5 xử lý thêm một ảnh mỗi lượt so với M4 ở tải dồn dập (96 so với 95). Nhóm không coi đây là bằng chứng chắc chắn về lợi ích, vì ba lý do. Năm lượt của cùng một cấu hình gần như trùng nhau từng mili giây, nên chúng là một kết quả được lặp lại chứ không phải năm quan sát độc lập. Khoảng cách chỉ là một lần chờ vượt mốc 200 ms. Và trên QEMU, M4 cũng xử lý đủ 96 ảnh. Ở tải bên nhận chậm thì M5 bất lợi hơn: cùng đủ 144 ảnh nhưng A phải chờ 12,25 giây so với 9,47 giây, vì trần thấp lúc đầu làm A chạm giới hạn sớm hơn.
+
+Lợi ích rõ ràng hơn có thể xuất hiện khi một miền khác cần đúng phần PSRAM mà A chưa dùng. Báo cáo chưa có tải nào như vậy.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.75\linewidth]{figures/inversion.pdf}
-\caption[Thời gian chờ của tác vụ ưu tiên cao khi có đảo ngược ưu tiên]{Thời gian tác vụ ưu tiên cao (H) phải chờ khi một tác vụ ưu tiên trung bình chiếm CPU 300 tick. Khoảng giá trị qua 10 lượt trên QEMU.}
+\caption[Thời gian chờ của tác vụ ưu tiên cao khi có đảo ngược ưu tiên]{Thời gian tác vụ ưu tiên cao (H) phải chờ khi một tác vụ ưu tiên trung bình chiếm CPU 300 ms. Giá trị giống nhau trong cả 5 lượt.}
 \label{fig:inversion}
 \end{figure}
 
-\textbf{Nhận xét về kế thừa ưu tiên:} ở M3--M5, tác vụ ưu tiên cao chờ hết 300 tick của tác vụ trung bình rồi mới đến lượt. Ở M6, tác vụ đang giữ ngân sách được nâng ưu tiên, chạy xong phần việc còn lại và trả bộ nhớ, nên thời gian chờ còn 12--13 tick. Thời gian chờ không còn phụ thuộc vào tác vụ trung bình chạy bao lâu.
+\textbf{Nhận xét về kế thừa ưu tiên:} ở M3--M5, tác vụ ưu tiên cao chờ hết 300 ms của tác vụ trung bình rồi mới đến lượt, tổng cộng 338 ms. Ở M6, tác vụ đang giữ ngân sách được nâng ưu tiên, chạy xong phần việc còn lại và trả bộ nhớ, nên thời gian chờ còn 38 ms. Thời gian chờ không còn phụ thuộc vào tác vụ trung bình chạy bao lâu.
 
-\answer{RQ4}{Kế thừa ưu tiên giải quyết được đảo ngược ưu tiên do ngân sách: thời gian chờ giảm từ 312--313 xuống 12--13 tick. Trần thích nghi hoạt động đúng nhưng chưa cho lợi ích đo được so với trần cố định của M4.}
+\answer{RQ4}{Kế thừa ưu tiên giải quyết được đảo ngược ưu tiên do ngân sách: thời gian chờ giảm từ 338 xuống 38 ms. Trần thích nghi hoạt động đúng thiết kế, nhưng lợi ích so với trần cố định chưa rõ: thêm một ảnh ở một tải, chờ lâu hơn ở tải kia.}
 
 \section{RQ5: Chi phí của bản vá}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/cost.pdf}
-\caption[Chi phí CPU của hai cặp thao tác trên bo]{Thời gian của hai cặp thao tác, 10.000 mẫu mỗi phép đo. Chấm là trung vị (P50), vạch kéo tới phân vị 99\% (P99). Đo trên bo với phiên bản nhân trước phần mở rộng.}
+\caption[Chi phí CPU của hai cặp thao tác trên bo]{Thời gian của hai cặp thao tác, 10.000 mẫu mỗi phép đo. Chấm là trung vị (P50), vạch kéo tới phân vị 99\% (P99); mỗi giá trị là trung vị của 5 lượt.}
 \label{fig:cost}
 \end{figure}
 
@@ -128,7 +137,7 @@ Trong 60 lượt chạy bộ kiểm thử đầy đủ của M1--M6, mọi ca v�
 \label{tab:cost}
 \end{table}
 
-\textbf{Nhận xét về thời gian:} so với M0, M5 tốn thêm 1.181 chu kỳ cho một cặp cấp và trả (4,92 µs) và 1.216 chu kỳ cho một cặp tạo và xóa hàng đợi (5,07 µs). Khoảng 95\% phần tăng đã có ngay ở M1. Nói cách khác, gần như toàn bộ chi phí là của việc ghi sổ; hạn mức, chờ, dự trữ và trần thích nghi thêm vào rất ít khi không có tranh chấp. Tốc độ xử lý ảnh giảm khoảng 1\% (7,87 xuống 7,78 ảnh/giây), vì mỗi ảnh chỉ cần một cặp cấp và trả.
+\textbf{Nhận xét về thời gian:} so với M0, M5 và M6 tốn thêm 1.256 chu kỳ cho một cặp cấp và trả (5,23 µs) và 1.291 chu kỳ cho một cặp tạo và xóa hàng đợi (5,38 µs). Khoảng 96\% phần tăng đã có ngay ở M1. Nói cách khác, gần như toàn bộ chi phí là của việc ghi sổ; các cơ chế còn lại thêm vào rất ít khi không có tranh chấp. Thời gian chuyển ngữ cảnh không tăng (674--676 chu kỳ ở mọi cấu hình). Tốc độ xử lý ảnh của M4--M6 cũng không giảm so với M3 (7,84 và 7,82 ảnh/giây), vì mỗi ảnh chỉ cần một cặp cấp và trả.
 
 \begin{table}[H]
 \centering\small\setstretch{1.15}
@@ -145,7 +154,7 @@ Mỗi TCB (byte) & +12 & +20 \\
 \label{tab:memcost}
 \end{table}
 
-\textbf{Nhận xét về bộ nhớ:} tổng cộng khoảng 7 KiB SRAM, trong đó hơn một nửa là vùng dự trữ. Trên bo, SRAM trống trước khi chạy tải giảm từ 377.404 byte ở M0 xuống 369.852 byte ở M5 (phiên bản trước), tức khoảng 2\%.
+\textbf{Nhận xét về bộ nhớ:} tổng cộng khoảng 7 KiB SRAM, trong đó hơn một nửa là vùng dự trữ. Trong đợt 96 ảnh, SRAM trống trước khi chạy tải giảm từ 374.828 byte ở M0 xuống 364.956 byte ở M5, tức khoảng 2,6\%.
 
 \answer{RQ5}{Khoảng 5 µs cho mỗi cặp cấp và trả, khoảng 7 KiB SRAM tĩnh và 12--20 byte mỗi tác vụ. Chi phí này nhỏ với tải ảnh, nhưng đáng kể với tác vụ cấp phát hàng chục nghìn lần mỗi giây.}
 
@@ -153,8 +162,8 @@ Mỗi TCB (byte) & +12 & +20 \\
 \label{sec:limits}
 
 \begin{itemize}
-\item \textbf{Số đo trên bo thuộc phiên bản trước.} Bo mới chạy một lượt mỗi cấu hình, với nhân trước phần mở rộng. M6 chưa từng chạy trên bo. Chi phí của phiên bản hiện tại có thể khác và cần đo lại với nhiều lượt.
-\item \textbf{Tải bình thường không làm B thất bại.} Trong đợt ảnh, B đúng hạn 100\% ở mọi cấu hình, kể cả M0, vì tải chừa lại SRAM. Lợi ích của hạn mức và dự trữ chỉ hiện ra ở phép thử chiếm hết SRAM, một tình huống do nhóm dựng lên.
+\item \textbf{Một bo, năm lượt.} Các lượt gần như trùng nhau, nên khoảng giá trị hẹp chỉ nói rằng phép đo lặp lại được. Nó không cho biết kết quả trên bo khác, tải khác hay thời gian chờ dài nhất có thể xảy ra.
+\item \textbf{Tải bình thường không làm B thất bại.} Ở hai tải ảnh, B đúng hạn ở cả 129.129 mẫu của 70 lượt, kể cả ở M0, vì tải chừa lại SRAM. Lợi ích của hạn mức và dự trữ chỉ hiện ra ở phép thử chiếm hết SRAM, một tình huống do nhóm dựng lên.
 \item \textbf{Ảnh là ảnh tổng hợp.} Chưa có camera thật và chưa có Wi-Fi, hai thành phần có thể cấp phát ngoài cổng của nhân.
 \item \textbf{Không cách ly địa chỉ.} Con trỏ sai vẫn ghi được sang miền khác.
 \item \textbf{SYSTEM không có hạn mức}, và vùng dự trữ chỉ phục vụ khối không quá 256 byte.

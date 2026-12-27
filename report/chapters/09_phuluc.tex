@@ -5,7 +5,7 @@
 \textbf{Build và nạp cấu hình trình diễn M5} (cần ESP-IDF v6.1 hoặc v6.1.1, chạy trong PowerShell):
 \begin{lstlisting}[language={}]
 .\tools\build_demo.ps1 -Mode 5 -Port COM7 -Flash
-idf.py -p COM7 monitor        # press m to print the kernel state
+idf.py -B build/domain -p COM7 monitor        # press m to print the kernel state
 \end{lstlisting}
 
 \textbf{Chạy bộ kiểm thử đầy đủ không cần bo} (cấu hình M6 trên QEMU):
@@ -31,11 +31,13 @@ python report\make_figures.py     # tables and figures of this report
 \toprule
 \textbf{Số liệu trong báo cáo} & \textbf{Tệp gốc} \\
 \midrule
-\Cref{tab:board,tab:cost}, \cref{fig:psram,fig:cost} & \code{results/kernel-M0.txt} đến \code{kernel-M5.txt} \\
-\Cref{tab:hoard,tab:stress}, \cref{fig:frames,fig:inversion} & \code{results/qemu/ext-M*-*.txt} \\
-\Cref{tab:w2}, \cref{fig:frames} & \code{results/qemu/w2-M*-*.txt} \\
-Tiêu chí đạt và không đạt & \code{results/qemu/VERDICT.md} \\
+\Cref{tab:hoard,tab:board,tab:cost}, \cref{fig:psram,fig:inversion,fig:cost} & \code{results/board-01/ext-M*-*.txt} \\
+\Cref{tab:w2} & \code{results/board-01/w2-M*-*.txt} \\
+\Cref{fig:frames} & cả hai tải trong \code{results/board-01/} \\
+\Cref{tab:stress} & \code{results/qemu/} và \code{results/board-01/} \\
+Tiêu chí đạt và không đạt & \code{results/board-01/VERDICT.md} \\
 \Cref{tab:diff,tab:faults} & \code{docs/05-kiem-chung-kernel.md} \\
+16 lỗi cài vào nhân, chạy trên bo & \code{results/board-tests/README.md} \\
 \bottomrule
 \end{tabularx}
 \caption[Nguồn của từng số liệu]{Nguồn của từng số liệu trong báo cáo.}

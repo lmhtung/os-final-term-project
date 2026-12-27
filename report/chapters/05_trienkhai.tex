@@ -159,9 +159,9 @@ Lỗi thứ ba lộ ra trong phép thử tạo và xóa tác vụ liên tục tr
 
 Nhân đưa miền và lý do chờ vào cấu trúc \code{TaskStatus\_t}, nên công cụ ngoài đọc được mà không cần biết bố cục TCB. Dựa vào đó, lệnh \code{memtop} in một dòng cho mỗi tác vụ và một dòng cho mỗi miền khi người dùng gõ phím \code{m}:
 \begin{lstlisting}[language={}]
-TASK,name=sobel-A,domain=A,state=Ready,prio=4,base=4,reason=-
+TASK,name=sobel-A,domain=A,state=Running,prio=4,base=4,reason=-
 TASK,name=frames-A,domain=A,state=Blocked,prio=4,base=4,reason=MEMWAIT_QUOTA
 TASK,name=telemetry-B,domain=B,state=Blocked,prio=6,base=6,reason=-
-DOMAIN,id=A,bank=PSRAM,used=7864320,limit=7864320,...,waits=16,wait_ticks=140
+DOMAIN,id=A,bank=PSRAM,used=5767168,limit=5767168,...,waits=8,wait_ticks=584
 \end{lstlisting}
 Dòng thứ hai là bằng chứng trực quan nhất của đề tài: tác vụ \code{frames-A} đang ở trạng thái Blocked với lý do do nhân ghi vào, một trạng thái không tồn tại trong FreeRTOS gốc.

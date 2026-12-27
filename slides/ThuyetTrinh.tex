@@ -255,7 +255,7 @@ Giới hạn từng nhóm? & — & \hot{không có} \\
   \node[anchor=north east] at (13.7,-2.52) {thời gian (minh họa)};
 \end{tikzpicture}
 \par\vspace{0.3cm}
-{\small Thử trên kernel gốc, A chiếm hết SRAM:\enspace B thất bại {\color{hred}\bfseries\LARGE 300/300} chu kỳ (QEMU)\par}
+{\small Thử trên kernel gốc, A chiếm hết SRAM:\enspace B thất bại {\color{hred}\bfseries\LARGE 150/150} chu kỳ\par}
 \vspace{0.45cm}
 \final{Làm sao để tác vụ quan trọng có cả CPU lẫn bộ nhớ?}
 \end{frame}
@@ -470,7 +470,7 @@ API cũ giữ nguyên nghĩa, chi phí nhỏ và đo được
 \end{columns}
 \vspace{0.3cm}
 {\centering\small Dùng lại khóa và danh sách sự kiện sẵn có của bộ lập lịch, nên khi ngủ \textbf{không tốn CPU}\par\vspace{3pt}
-Đua thật trên hai lõi: \textbf{800.000} vòng, \hot{0} lần mất đánh thức (QEMU)\par}
+Đua thật trên hai lõi: \textbf{400.000} vòng trên bo, \hot{0} lần mất đánh thức\par}
 \end{frame}
 
 % ---------------------------------------------------------------- 13 dự trữ và trần
@@ -555,14 +555,14 @@ API cũ giữ nguyên nghĩa, chi phí nhỏ và đo được
 {\small\renewcommand{\arraystretch}{1.3}
 \begin{tabular}{@{}l@{\qquad}l@{\qquad}l@{}}
 \toprule
-\textbf{Nơi chạy} & \textbf{Kernel và số lượt} & \textbf{Dùng để kết luận} \\
+\textbf{Nơi chạy} & \textbf{Số lượt} & \textbf{Dùng để kết luận} \\
 \midrule
-Máy ảo QEMU & bản hiện tại, M0--M6, \textbf{140 lượt} & cơ chế đúng hay sai \\
-Bo ESP32-S3 & \hot{bản trước}, M0--M5, \hot{1 lượt} mỗi cấu hình & thời gian, chi phí \\
+Máy ảo QEMU & 140 lượt: 10 lượt mỗi cấu hình và mỗi tải & cơ chế đúng hay sai \\
+Bo ESP32-S3 & \textbf{70 lượt}: 5 lượt mỗi cấu hình và mỗi tải & hành vi, thời gian, chi phí \\
 \bottomrule
 \end{tabular}\par}
 \vspace{0.3cm}
-{\small Bản trước: trước khi thêm M6 và chia riêng sổ của A, B\par}
+{\small Chốt trước 13 tiêu chí rồi mới đo trên bo: \textbf{12 đạt}, \hot{1 không đạt}\par}
 \end{frame}
 
 % =====================================================================
@@ -574,8 +574,8 @@ Bo ESP32-S3 & \hot{bản trước}, M0--M5, \hot{1 lượt} mỗi cấu hình & 
 \vspace{0.45cm}\centering
 \begin{tikzpicture}[x=1cm, y=1cm]
   \foreach \x/\n/\t/\d in {
-    2.2/{140/140}/{lượt chạy đạt}/{sau mỗi bước, firmware\\kiểm tra không sót phí,\\bản ghi hay tác vụ},
-    7.15/{16/16}/{lỗi cài vào bị bắt}/{cố ý làm hỏng kernel\\để thử bộ kiểm thử;\\\textbf{lần đầu 2 lỗi lọt qua}},
+    2.2/{210/210}/{lượt chạy hợp lệ}/{140 lượt trên QEMU,\\70 lượt trên bo; không\\sót phí hay tác vụ},
+    7.15/{16/16}/{lỗi cài vào bị bắt}/{cố ý làm hỏng kernel,\\thử trên QEMU và bo;\\\textbf{lần đầu 2 lỗi lọt qua}},
     12.1/{99/99}/{hàm trùng khít}/{tắt tính năng (M0) thì\\mã máy giống bản gốc:\\mốc so sánh công bằng}} {
     \node[font=\bfseries\fontsize{27}{30}\selectfont, text=navy] at (\x,0) {\n};
     \node[font=\normalsize\bfseries] at (\x,-0.85) {\t};
@@ -600,60 +600,60 @@ Bo ESP32-S3 & \hot{bản trước}, M0--M5, \hot{1 lượt} mỗi cấu hình & 
   \foreach \i/\n/\a/\s in {0/M0\enspace kernel gốc/1/1, 1/M1\enspace ghi sổ/1/1, 2/\textbf{M2\enspace hạn mức}/0/1, 3/M3\enspace chờ/0/1, 4/\textbf{M4\enspace dự trữ}/0/0, 5/M5\enspace thích nghi/0/0, 6/M6\enspace kế thừa/0/0} {
     \node[anchor=west, inner sep=0pt] at (0,-\i*0.5) {\n};
     \foreach \x/\v in {3.45/\a, 5.65/\s} {
-      \ifnum\v=1 \node[bx, rounded corners=1pt, fill=hred, text=white, minimum width=2.1cm, minimum height=0.44cm, inner sep=0pt] at (\x,-\i*0.5) {300/300};
-      \else \node[bx, rounded corners=1pt, fill=navy!12, minimum width=2.1cm, minimum height=0.44cm, inner sep=0pt] at (\x,-\i*0.5) {\textbf{0}/300}; \fi}
+      \ifnum\v=1 \node[bx, rounded corners=1pt, fill=hred, text=white, minimum width=2.1cm, minimum height=0.44cm, inner sep=0pt] at (\x,-\i*0.5) {150/150};
+      \else \node[bx, rounded corners=1pt, fill=navy!12, minimum width=2.1cm, minimum height=0.44cm, inner sep=0pt] at (\x,-\i*0.5) {\textbf{0}/150}; \fi}
   }
 \end{tikzpicture}
-\par\vspace{2pt}{\footnotesize Cộng 10 lượt mỗi cấu hình, QEMU\par}
+\par\vspace{2pt}{\footnotesize Cộng 5 lượt mỗi cấu hình, trên bo\par}
 \column{0.41\textwidth}
 \small\raggedright
 \textbf{Hạn mức (M2)} chặn được A, vì A dừng ở 304 KiB.\par\vspace{9pt}
 \textbf{Dự trữ (M4)} chặn được cả SYSTEM, vốn không có trần.\par\vspace{9pt}
-\textbf{Có phải do thiếu CPU?} Không. SYSTEM vẫn chiếm SRAM nhưng B dùng bộ nhớ tĩnh: \textbf{0/300} ở mọi cấu hình.
+\textbf{Có phải do thiếu CPU?} Không. SYSTEM vẫn chiếm SRAM nhưng B dùng bộ nhớ tĩnh: \textbf{0/150} ở mọi cấu hình.
 \end{columns}
 \end{frame}
 
 % ---------------------------------------------------------------- 18 ảnh
 \begin{frame}{\parttitle}
-\ask{Cho A chờ thay vì báo lỗi thì được gì?}{Không mất ảnh nào nữa}
+\ask{Cho A chờ thay vì báo lỗi thì được gì?}{Từ 17 lên 95--96 ảnh, đổi lại phải chậm}
 \vspace{0.15cm}\centering
 \includegraphics[height=4.1cm]{frames.pdf}
-\par{\footnotesize 10 lượt mỗi cấu hình, QEMU; ghi giá trị nhỏ nhất–lớn nhất\par}
+\par{\footnotesize Trên bo, 5 lượt mỗi cấu hình cho cùng kết quả; chấm đậm: đủ ảnh\par}
 \vspace{0.2cm}
 {\small\renewcommand{\arraystretch}{1.25}
 \begin{tabular}{@{}l@{\quad}l@{}}
-\textbf{Trên bo thật} & 17/96 ảnh (M0) $\rightarrow$ \hot{96/96} ảnh (M3); tốc độ gần như nhau: 7,87 và 7,76 ảnh/giây\\
-\textbf{Cái giá} & chậm lại: bên nhận chậm thì A bị chặn khoảng 3,2 giây (M3, QEMU)
+\textbf{Không đạt} & M3, M4 vẫn mất \hot{1 ảnh} mỗi lượt: một lần chờ quá hạn 200 ms\\
+\textbf{Cái giá} & bên nhận chậm: A bị chặn 9,5 giây (M3); ảnh trễ trung bình gấp đôi, 1,1 $\rightarrow$ 2,3 giây
 \end{tabular}\par}
 \end{frame}
 
 % ---------------------------------------------------------------- 19 trần thích nghi
 \begin{frame}{\parttitle}
-\ask{Trần thích nghi có giúp thêm không?}{Chạy đúng thiết kế, nhưng chưa thấy lợi ích}
+\ask{Trần thích nghi có giúp thêm không?}{Chạy đúng thiết kế, nhưng lợi ích chưa rõ}
 \vspace{0.15cm}\centering
 \includegraphics[height=3.65cm]{psram.pdf}
-\par{\footnotesize\lbox{\kline[dash pattern=on 3pt off 2pt]{hred}\,trần của A\quad\sw{doma!35}A đang giữ}\enspace trên bo, kernel bản trước, 1 lượt\par}
+\par{\footnotesize\lbox{\kline[dash pattern=on 3pt off 2pt]{hred}\,trần của A\quad\sw{doma!35}A đang giữ}\enspace trên bo, lượt đầu tiên\par}
 \vspace{0.25cm}
 {\small\renewcommand{\arraystretch}{1.25}
 \begin{tabular}{@{}l@{\quad}l@{}}
-\textbf{Số ảnh} & M4 và M5 như nhau: 96/96\\
-\textbf{A phải chờ} & khi bên nhận chậm, M5 lâu \hot{gấp đôi}: 6,3 so với 3,2 giây (QEMU)\\
+\textbf{Ảnh dồn dập} & M5 hơn M4 một ảnh (96 và 95), chỉ do một lần chờ quá hạn\\
+\textbf{Bên nhận chậm} & cùng đủ 144 ảnh, nhưng A phải chờ lâu \hot{hơn}: 12,3 so với 9,5 giây\\
 \textbf{Khi nào có ích?} & khi miền khác cần đúng phần PSRAM A chưa dùng; \textbf{nhóm chưa thử tải này}
 \end{tabular}\par}
 \end{frame}
 
 % ---------------------------------------------------------------- 20 đảo ngược ưu tiên
 \begin{frame}{\parttitle}
-\ask{Kế thừa ưu tiên có hiệu quả không?}{Có: thời gian chờ giảm khoảng 25 lần}
+\ask{Kế thừa ưu tiên có hiệu quả không?}{Có: thời gian chờ giảm từ 338 xuống 38 ms}
 \vspace{0.45cm}
 \begin{columns}[c, onlytextwidth]
 \column{0.56\textwidth}
 \centering
 \includegraphics[width=\linewidth]{inversion.pdf}
-\par{\footnotesize 10 lượt mỗi cấu hình, QEMU; 1 tick = 1 ms\par}
+\par{\footnotesize Trên bo, 5 lượt mỗi cấu hình cho cùng kết quả\par}
 \column{0.40\textwidth}
 \small\raggedright
-\textbf{M3--M5:} H phải đợi M chạy hết 300 tick rồi L mới được trả bộ nhớ.\par\vspace{10pt}
+\textbf{M3--M5:} H phải đợi M chạy hết 300 ms rồi L mới được trả bộ nhớ.\par\vspace{10pt}
 \textbf{M6:} L được chạy ngay, nên H chỉ đợi phần việc còn lại của L.\par\vspace{10pt}
 \textbf{Ý nghĩa:} thời gian chờ \hot{không còn phụ thuộc} M chạy bao lâu.
 \end{columns}
@@ -667,22 +667,22 @@ Bo ESP32-S3 & \hot{bản trước}, M0--M5, \hot{1 lượt} mỗi cấu hình & 
 \column{0.61\textwidth}
 \centering
 \includegraphics[width=\linewidth]{cost.pdf}
-\par{\footnotesize Chấm: trung vị; vạch: tới phân vị 99\%. Trên bo, bản trước\par}
+\par{\footnotesize Chấm: trung vị; vạch: tới phân vị 99\%. Trên bo, 5 lượt\par}
 \column{0.36\textwidth}
 \small\renewcommand{\arraystretch}{1.3}
 \begin{tabularx}{\linewidth}{@{}Y r@{}}
 \toprule
 \textbf{M5 so với M0} & \\
 \midrule
-Cấp và trả & \textbf{+4,9 µs} \\
-Tốc độ xử lý ảnh & −1\% \\
+Cấp và trả & \textbf{+5,2 µs} \\
+Chuyển ngữ cảnh & không tăng \\
 Sổ, danh sách chờ & 2.992 byte \\
 Vùng dự trữ & 4.096 byte \\
 Mỗi TCB & +12 byte \\
 \bottomrule
 \end{tabularx}
 \par\vspace{8pt}\raggedright
-\textbf{Tốn ở đâu?} 95\% đã có từ M1: chi phí nằm ở \hot{việc ghi sổ}.
+\textbf{Tốn ở đâu?} 96\% đã có từ M1: chi phí nằm ở \hot{việc ghi sổ}.
 \end{columns}
 \end{frame}
 
@@ -693,18 +693,18 @@ Mỗi TCB & +12 byte \\
 \begin{tcolorbox}[enhanced, colback=black!88, colframe=black!88, arc=3pt, left=8pt, right=6pt, top=6pt, bottom=6pt]
 \color{white}\ttfamily\footnotesize\renewcommand{\arraystretch}{1.3}\setlength{\tabcolsep}{9pt}
 \begin{tabular}{@{}lllll@{}}
-TASK & sobel-A & domain=A & Ready & reason=-\\
+TASK & sobel-A & domain=A & Running & reason=-\\
 \color{tweak}TASK & \color{tweak}frames-A & \color{tweak}domain=A & \color{tweak}Blocked & \color{tweak}reason=MEMWAIT\_QUOTA\\
 TASK & telemetry-B & domain=B & Blocked & reason=-\\
-DOMAIN & A & PSRAM & \multicolumn{2}{l}{used=7864320 limit=7864320}
+DOMAIN & A & PSRAM & \multicolumn{2}{l}{used=5767168 limit=5767168}
 \end{tabular}
 \end{tcolorbox}
 \vspace{3pt}
-{\centering\footnotesize Trích một lượt M5 trên QEMU, bỏ bớt cột\par}
+{\centering\footnotesize Trích một lượt M5 trên bo, bỏ bớt cột\par}
 \vspace{0.35cm}
 {\centering\small\renewcommand{\arraystretch}{1.35}
 \begin{tabular}{@{}l@{\quad}l@{}}
-\code{frames-A} & đang \textbf{ngủ vì hết ngân sách}: A đã dùng đủ 7,5 MiB\\
+\code{frames-A} & đang \textbf{ngủ vì hết ngân sách}: A đã dùng hết trần lúc đó là 5,5 MiB\\
 \code{sobel-A} & vẫn lọc ảnh, sắp trả bộ nhớ và đánh thức \code{frames-A}\\
 \code{MEMWAIT\_QUOTA} & \hot{lý do chờ do nhóm thêm vào kernel}, FreeRTOS gốc không có
 \end{tabular}\par}
@@ -722,17 +722,17 @@ DOMAIN & A & PSRAM & \multicolumn{2}{l}{used=7864320 limit=7864320}
 \toprule
 \textbf{Khi gặp} & \textbf{Nên dùng} & \textbf{Kết quả đo được} \\
 \midrule
-A hoặc SYSTEM lấy hết SRAM & \chip{navy}{Hạn mức + dự trữ} & B thất bại 300/300 $\rightarrow$ \textbf{0/300} \\
-Việc đến nhanh hơn xử lý & \chip{navy}{Chờ trong kernel} & 15--18 $\rightarrow$ \textbf{96/96} ảnh \\
-Người giữ bộ nhớ bị chiếm CPU & \chip{navy}{Kế thừa ưu tiên} & chờ 312--313 $\rightarrow$ \textbf{12--13} tick \\
-Nhu cầu của A thay đổi & \chip{doms}{Trần thích nghi} & chưa thấy lợi ích \\
+A hoặc SYSTEM lấy hết SRAM & \chip{navy}{Hạn mức + dự trữ} & B thất bại 150/150 $\rightarrow$ \textbf{0/150} \\
+Việc đến nhanh hơn xử lý & \chip{navy}{Chờ trong kernel} & 17 $\rightarrow$ \textbf{95--96} trên 96 ảnh \\
+Người giữ bộ nhớ bị chiếm CPU & \chip{navy}{Kế thừa ưu tiên} & chờ 338 $\rightarrow$ \textbf{38} ms \\
+Nhu cầu của A thay đổi & \chip{doms}{Trần thích nghi} & lợi ích chưa rõ \\
 \bottomrule
 \end{tabular}\par}
 \vspace{0.4cm}
 {\small\renewcommand{\arraystretch}{1.25}
 \begin{tabular}{@{}l@{\enspace}l@{}}
-\textbf{Hạn chế:} & bản hiện tại chưa đo lại trên bo; ảnh tổng hợp; không ngăn ghi sai địa chỉ\\
-\textbf{Hướng tiếp:} & đo nhiều lượt trên bo, camera và Wi-Fi thật, tìm tải cần trần thích nghi
+\textbf{Hạn chế:} & đo trên một bo; ảnh tổng hợp; không ngăn ghi sai địa chỉ\\
+\textbf{Hướng tiếp:} & thử nhiều mức thời gian chờ, camera và Wi-Fi thật, tải cần trần thích nghi
 \end{tabular}\par}
 \end{frame}
 

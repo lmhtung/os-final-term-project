@@ -12,15 +12,14 @@ import make_figures as base  # noqa: E402
 
 
 def main():
-    qemu = base.load_qemu()
-    board = {m: base.read(ROOT / f"results/kernel-{m}.txt") for m in base.MODES[:6]}
+    board = base.load("board-01")
     folder = ROOT / "slides/figures"
     folder.mkdir(exist_ok=True)
-    jobs = [("frames", base.fig_frames, qemu, (5.7, 2.15)), ("psram", base.fig_psram, board, (5.7, 1.95)),
-            ("inversion", base.fig_inversion, qemu, (3.1, 1.75)), ("cost", base.fig_cost, board, (5.0, 2.0))]
+    jobs = [("frames", base.fig_frames, (5.7, 2.15)), ("psram", base.fig_psram, (5.7, 1.95)),
+            ("inversion", base.fig_inversion, (3.1, 1.75)), ("cost", base.fig_cost, (5.0, 2.2))]
     with base.plt.rc_context(base.SLIDES):
-        for name, draw, data, size in jobs:
-            fig = draw(data, size)
+        for name, draw, size in jobs:
+            fig = draw(board, size)
             fig.savefig(folder / f"{name}.pdf", metadata={"CreationDate": None})
             base.plt.close(fig)
 
